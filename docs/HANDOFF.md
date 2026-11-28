@@ -36,7 +36,8 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
     筆音クミ en は VCCV (`-ka` `ak` 型) で別の割り当てが要る (1.1 GB、OneDrive)。ARPAsing も未対応。
   - まだ: 英語の VCCV・ARPAsing、音源自身の音高の揺れ (modulation)、flags、解析の disk cache、音源の配布 (候補は
     `docs/utau-voices-2026-11-28.md`: 日本語は波音リツ・足立レイ、英中韓は筆音クミ。重音テトは TWINDRILL に聞くのが先)。
-    `findEngines` は OpenUtau の Singers を DiffSinger の声として探すが、そこには UTAU 音源も入る。utau の folder にも勧められる。
+    `findEngines` は OpenUtau の Singers に UTAU 音源 (oto.ini) があれば `utau.voicesFolder` にも勧める (2026-11-28。DiffSinger の声と同じ folder でよい。
+    今の UTAU の folder に音源があれば選択肢の印を外して出す)。**画面ではまだ見ていない**。この機械の Singers (OneDrive の Documents) には oto.ini のない 藍音クラ だけで、勧めるものはない。
   - **CI (2026-11-28 run 46128986717)**: Windows・macOS は緑 (WORLD のビルドと `UtauTests` も)。Linux は
     `cantoria_world.cpp` の `size_t` が gcc で未定義で赤 → `<cstddef>` と `std::size_t` で直した (`459cd25`)。
     次の run 46129385955 で 3 OS とも緑、Linux も 383 件通り skip 0 (`UtauTests` も歌った)。

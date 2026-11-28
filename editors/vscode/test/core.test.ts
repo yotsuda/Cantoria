@@ -576,17 +576,18 @@ describe('finding the engines where their programs put them', () => {
         const set = new Set(files);
         const exists = (p: string) => set.has(p) || files.some(f => f.startsWith(p + sep));
         const listDirs = (dir: string) => [...new Set(files.filter(f => f.startsWith(dir + sep)).map(f => f.slice(dir.length + 1).split(sep)).filter(parts => parts.length > 1).map(parts => parts[0]))];
-        return { exists, listDirs };
+        const listFiles = (dir: string) => files.filter(f => f.startsWith(dir + sep) && !f.slice(dir.length + 1).includes(sep)).map(f => f.slice(dir.length + 1));
+        return { exists, listDirs, listFiles };
     };
     const find = (files: string[], platform = 'win32', home = H, e: Record<string, string | undefined> = env) => {
         const sep = platform === 'win32' ? '\\' : '/';
         const w = world(files, sep);
-        return findEngines(platform, home, e, w.listDirs, w.exists, (...p: string[]) => p.join(sep));
+        return findEngines(platform, home, e, w.listDirs, w.exists, (...p: string[]) => p.join(sep), w.listFiles);
     };
 
     it('finds nothing on a computer with none, and never NEUTRINO', () => {
         assert.deepEqual(find([]), {});
-        assert.deepEqual(find(['C:\\NEUTRINO\\bin\\neutrino.exe', `${H}\\Documents\\OpenUtau\\Singers\\utau\\oto.ini`]), {});
+        assert.deepEqual(find(['C:\\NEUTRINO\\bin\\neutrino.exe', `${H}\\Documents\\OpenUtau\\Singers\\utau\\readme.txt`]), {});
     });
 
     it('finds VOICEVOX as its installer leaves it: the engine in the folder, or downloaded into its user data', () => {
@@ -608,6 +609,17 @@ describe('finding the engines where their programs put them', () => {
             { diffsingerVoicesFolder: 'D:\\OneDrive - Work\\Documents\\OpenUtau\\Singers' });
         // A voice of another kind there (UTAU: no dsconfig.yaml) does not make it a DiffSinger voices folder.
         assert.deepEqual(find([`${H}\\OneDrive\\Documents\\OpenUtau\\Singers\\Kura\\character.yaml`]), {});
+    });
+
+    it('finds UTAU voicebanks in OpenUtau\'s Singers, beside its DiffSinger voices or alone', () => {
+        const singers = `${H}\\Documents\\OpenUtau\\Singers`;
+        assert.deepEqual(find([`${singers}\\Teto\\oto.ini`]), { utauVoicesFolder: singers });
+        // An oto.ini a folder down, as a multi-pitch bank keeps it; the name matched whatever its case.
+        assert.deepEqual(find([`${singers}\\Ritsu\\A3\\OTO.INI`]), { utauVoicesFolder: singers });
+        assert.deepEqual(find([`${singers}\\Teto\\oto.ini`, `${singers}\\TIGER\\dsconfig.yaml`]), { diffsingerVoicesFolder: singers, utauVoicesFolder: singers });
+        // A DiffSinger voice alone does not make it an UTAU voices folder.
+        assert.deepEqual(find([`${singers}\\TIGER\\dsconfig.yaml`]), { diffsingerVoicesFolder: singers });
+        assert.deepEqual(find(['/Users/u/Library/OpenUtau/Singers/Teto/oto.ini'], 'darwin', '/Users/u', {}), { utauVoicesFolder: '/Users/u/Library/OpenUtau/Singers' });
     });
 
     it('looks in each system\'s own places', () => {

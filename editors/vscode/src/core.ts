@@ -417,7 +417,7 @@ export function voicevoxRunIn(folder: string, exists: (p: string) => boolean, jo
 }
 
 /** What "Find Engines on This Computer" found: a folder for each setting it could fill. */
-export interface FoundEngines { voicevoxFolder?: string; diffsingerVoicesFolder?: string; diffsingerVocoderFolder?: string }
+export interface FoundEngines { voicevoxFolder?: string; diffsingerVoicesFolder?: string; diffsingerVocoderFolder?: string; utauVoicesFolder?: string }
 
 /**
  * The engines that stand where their own programs put them (owner's request 2026-11-18: one step
@@ -430,6 +430,8 @@ export interface FoundEngines { voicevoxFolder?: string; diffsingerVoicesFolder?
  * - DiffSinger: OpenUtau's `Singers` (its PathManager: Documents\OpenUtau on Windows once installed,
  *   ~/Library/OpenUtau on a Mac, $XDG_DATA_HOME or ~/.local/share/OpenUtau on Linux), where it
  *   holds a DiffSinger voice; and a vocoder among its `Dependencies`.
+ * - UTAU: the same `Singers`, where OpenUtau holds UTAU voicebanks too (a folder with an `oto.ini`,
+ *   as utauVoicesIn lists them): one folder can be both, each engine reading only its own voices.
  *   SEEN 2026-11-18 with VOICEVOX.Web.Setup.0.26.3.exe: installed to %LOCALAPPDATA%\Programs\VOICEVOX
  *   with no vv-engine in it, and at its first start the engine came down to
  *   %APPDATA%\voicevox\vvpp-engines\VOICEVOX_Engine+<uuid>\run.exe (its manifest's command is
@@ -438,7 +440,8 @@ export interface FoundEngines { voicevoxFolder?: string; diffsingerVoicesFolder?
  * `home` is the user's folder; `env` the environment's variables that name the others.
  */
 export function findEngines(platform: string, home: string, env: Record<string, string | undefined>,
-    listDirs: (dir: string) => string[], exists: (p: string) => boolean, join: (...parts: string[]) => string): FoundEngines {
+    listDirs: (dir: string) => string[], exists: (p: string) => boolean, join: (...parts: string[]) => string,
+    listFiles: (dir: string) => string[]): FoundEngines {
     const found: FoundEngines = {};
     const local = env.LOCALAPPDATA ?? join(home, 'AppData', 'Local'), roaming = env.APPDATA ?? join(home, 'AppData', 'Roaming');
     const installs = platform === 'win32' ? [join(local, 'Programs', 'VOICEVOX')]
@@ -462,6 +465,8 @@ export function findEngines(platform: string, home: string, env: Record<string, 
         .find(singers => diffSingerVoicesIn(singers, listDirs, exists, join).length > 0);
     found.diffsingerVocoderFolder = openUtau.flatMap(data => listDirs(join(data, 'Dependencies')).sort().map(name => join(data, 'Dependencies', name)))
         .find(folder => exists(join(folder, 'vocoder.yaml')));
+    found.utauVoicesFolder = openUtau.map(data => join(data, 'Singers'))
+        .find(singers => utauVoicesIn(singers, listDirs, listFiles, exists, join).length > 0);
     for (const key of Object.keys(found) as (keyof FoundEngines)[]) { if (found[key] === undefined) { delete found[key]; } }
     return found;
 }

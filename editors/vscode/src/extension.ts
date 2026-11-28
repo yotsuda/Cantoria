@@ -503,25 +503,27 @@ async function offerToMoveUp(): Promise<boolean> {
 /**
  * Looks where the engines' own programs put them (core's findEngines) and offers what stands
  * there for the settings that are empty or name something else: VOICEVOX as its installer left
- * it, OpenUtau's DiffSinger voices and a vocoder among its dependencies. Nothing is set unasked.
+ * it, OpenUtau's DiffSinger voices and UTAU voicebanks, and a vocoder among its dependencies. Nothing is set unasked.
  */
 async function findEnginesHere(): Promise<void> {
-    const found = findEngines(process.platform, os.homedir(), process.env, listDirs, fs.existsSync, path.join);
-    const names: Record<keyof typeof found, string> = { voicevoxFolder: 'VOICEVOX', diffsingerVoicesFolder: 'DiffSinger voices (OpenUtau\'s Singers)', diffsingerVocoderFolder: 'DiffSinger vocoder (among OpenUtau\'s Dependencies)' };
+    const found = findEngines(process.platform, os.homedir(), process.env, listDirs, fs.existsSync, path.join, listFiles);
+    const names: Record<keyof typeof found, string> = { voicevoxFolder: 'VOICEVOX', diffsingerVoicesFolder: 'DiffSinger voices (OpenUtau\'s Singers)', diffsingerVocoderFolder: 'DiffSinger vocoder (among OpenUtau\'s Dependencies)', utauVoicesFolder: 'UTAU voicebanks (OpenUtau\'s Singers)' };
     // The setting each finding goes into.
-    const setting: Record<keyof typeof found, string> = { voicevoxFolder: 'voicevox.installFolder', diffsingerVoicesFolder: 'diffsinger.voicesFolder', diffsingerVocoderFolder: 'diffsinger.vocoderFolder' };
+    const setting: Record<keyof typeof found, string> = { voicevoxFolder: 'voicevox.installFolder', diffsingerVoicesFolder: 'diffsinger.voicesFolder', diffsingerVocoderFolder: 'diffsinger.vocoderFolder', utauVoicesFolder: 'utau.voicesFolder' };
     const fresh = (Object.keys(found) as (keyof typeof found)[]).filter(key => settings().get<string>(setting[key], '').trim() !== found[key]);
     output.appendLine(`find engines: ${(Object.keys(found) as (keyof typeof found)[]).map(key => `${key} ${found[key]}`).join('; ') || 'none where their programs put them'}`);
     if (fresh.length === 0) {
         const all = Object.keys(found).length;
         const choice = await vscode.window.showInformationMessage(all > 0
             ? 'Cantoria: the engines found on this computer are the ones already set.'
-            : 'Cantoria: no engine stands where its own program puts it. VOICEVOX is looked for as its installer leaves it, DiffSinger voices in OpenUtau\'s Singers folder; NEUTRINO, and anything unpacked elsewhere, is chosen by its folder.', HOW_TO_INSTALL);
+            : 'Cantoria: no engine stands where its own program puts it. VOICEVOX is looked for as its installer leaves it, DiffSinger voices and UTAU voicebanks in OpenUtau\'s Singers folder; NEUTRINO, and anything unpacked elsewhere, is chosen by its folder.', HOW_TO_INSTALL);
         if (choice === HOW_TO_INSTALL) { openInstallGuide(); }
         return;
     }
     const picks = await vscode.window.showQuickPick(
-        fresh.map(key => ({ label: names[key], description: found[key], picked: true, key })),
+        // Checked unless the folder it would replace already sings (the UTAU one, set or not, may hold voicebanks of its own).
+        fresh.map(key => ({ label: names[key], description: found[key], key,
+            picked: key !== 'utauVoicesFolder' || utauVoicesIn(utauFolder(), listDirs, listFiles, fs.existsSync, path.join).length === 0 })),
         { canPickMany: true, title: 'Cantoria: Engines Found on This Computer', placeHolder: 'The ones to sing with' });
     for (const pick of picks ?? []) {
         await settings().update(setting[pick.key], found[pick.key], vscode.ConfigurationTarget.Global);
