@@ -1,8 +1,9 @@
 # 歌詞に書く表情 — 語彙と文法の案 (2026-11-29)
 
 オーナーの発案 (2026-11-29):「歌詞の表情は音符側に `@` で付けているが、歌詞の方に直接 `@` で指定できる方がいい」。
-このファイルは、各エンジンが実際に何を受け取れるかを仕様と実測で確かめ、そこから語彙と文法を詰めた **案** である。
-決めるのはオーナー。文法は Lily# のもので、決まったら Lily# への依頼 (`docs/repro/REQUESTS.md`) にする。
+このファイルは、各エンジンが実際に何を受け取れるかを仕様と実測で確かめ、そこから語彙と文法を詰めたもの。
+書きやすさの判断はオーナーから任された (2026-11-29、§5 の頭)。文法は Lily# のもので、Lily# への依頼
+(`docs/repro/REQUESTS.md`) にする。
 
 ## 1. いまあるもの
 
@@ -45,9 +46,10 @@ Lily# の三層 (`LilySharp/docs/lyrics-singer-design.md` §11):
 選び方: (a) 歌の言葉として意味が一つに決まる、(b) **三つ以上のエンジンで歌える** (二つ以下は層 3 の設定で書けば足りる)、
 (c) 声楽の譜面で実際に使う言葉があればそれ (sotto voce・breathy・ord. は現代の声楽譜で使う)。
 
-### 4.1 状態 — 次に打ち消すまで続く
+### 4.1 声の状態 — 音節か verse のブロックにかかる
 
-強弱と同じく、書いた音節から続き、`@ord` (ordinario、声楽譜の「ord.」) で戻る。同じ軸の別の語は置き換える。
+かかる範囲は 5 で決める (音節、またはブロック全体。持ち越さない)。同じ軸の語が二つ重なったら内側 (音節) が勝つ。
+`@ord` はブロックの状態をその音節だけ外す。
 
 | 語 | 意味 | 軸 | DiffSinger | VOICEVOX | NEUTRINO | Sinsy | UTAU |
 |---|---|---|---|---|---|---|---|
@@ -56,10 +58,10 @@ Lily# の三層 (`LilySharp/docs/lyrics-singer-design.md` §11):
 | `@tense` | 張った・押した声 | 張り | tension↑ ○ ※Nishiren のみ | ✗ | ✗ | ✗ | ○ 傾き |
 | `@relaxed` | 力の抜けた柔らかい声 | 張り | tension↓ ○ ※Nishiren のみ | ✗ | ✗ | ✗ | ○ |
 | `@dark` / `@bright` | 暗い・明るい音色 (scuro / chiaro) | 色 | gender ○ (3 声とも) | ✗ | ✗ | ○ alpha | ○ 伸縮 |
-| `@ord` | 全部を元へ | — | | | | | |
+| `@ord` | この音節はブロックの状態なしで (ordinario、声楽譜の「ord.」) | — | | | | | |
 
-`@breathy` は (b) を満たさない (2 エンジン) が、歌の表情の代表で DiffSinger の多くの声が持つので入れる案。
-`@tense` / `@relaxed` も 2 エンジンで、入れるかはオーナーが選ぶ (入れなければ `@sing(tension 5)` で書ける)。
+`@breathy`・`@tense`・`@relaxed` は (b) を満たさない (2 エンジン) が入れる (2026-11-29 に決めた): 歌の表情の代表で、
+語の意味がはっきりしていれば書き手 (人も AI も) は迷わない。歌えない声は音節を指して言うので、黙って消えはしない。
 
 ### 4.2 その音節だけ — 一回きり
 
@@ -83,15 +85,29 @@ Lily# の三層 (`LilySharp/docs/lyrics-singer-design.md` §11):
 
 ## 5. 文法の案
 
+**決めた方針 (2026-11-29、オーナー「あなたも書く機会があるテキストだ。あなたにとっても書きやすく使いやすい文法に」)**:
+書き手には AI もいる。AI が誤りやすいのは (1) 遠くで開いて遠くで閉じる状態 (閉じ忘れ、途中を書き換えたときに効いている状態の
+読み違い)、(2) 数えること (かなの音節数)、(3) 同じことを書く場所が二つあること。だから:
+
+- **見えない状態を持ち越さない。** かかる範囲は必ず目に見える構造で閉じる: **音節**か **verse のブロック `{ }`**。
+  `@ord` まで続く案 (前の版) はやめた。
+- 範囲は二段だけ。句にかけたいときは音節ごとに書く (`ゆ@breathy き@breathy や@breathy`)。長くなるが、音節を写しても
+  動かしても意味が変わらず、差分にそのまま出る。句の範囲の書き方は、要ると分かってから足せる (足しても今の書き方は壊れない)。
+- 数を書かせない (`@breathy(4)` のような音節数はない)。
+
 ```
-LyricText = { Word , [ '[' Reading ']' ] } , [ '[/' Phonemes '/]' ] , { '@' , ExpressionName } ;
+LyricText  = { Word , [ '[' Reading ']' ] } , [ '[/' Phonemes '/]' ] , { '@' , ExpressionName } ;
+LyricVerse = 'verse' , … Integer … , { '@' , ExpressionName } , '{' , { LyricMeasure } , '}' ;
 ```
 
 - **音節の最後**、読み・音素の後に付ける: `ゆ@breathy`、`漢[かん]@whisper`、`병[/pp.y.eo.NG/]@crisp`。
+  順が違えば誤りで、正しい順を言う (`@` の後に `[` が来た、など)。
 - 連ねる: `き@whisper@breathOut`。音符の `@` の連ね方と同じ。
-- 状態 (4.1) は書いた音節から、`@ord` か同じ軸の別の語か、**歌詞のブロック (verse) の終わり**まで続く。
-  `ゆ@breathy き や こん こ@ord` — 「ゆきやこん」が息まじり、「こ」から元。
-- 一回きり (4.2) はその音節だけ。メリスマで音節が何音もまたぐときは、その全部 (`@breathOut` は最後の音の終わり)。
+- **音節の語はその音節だけ**。メリスマで音節が何音もまたぐときは、その全部 (`@breathOut` は最後の音の終わり)。
+- **ブロックの語はブロック全体**: `verse 2@whisper { … }` — 2 番を全部囁きで。ブロックを持たない歌詞の行には、その行の頭
+  (`lyrics … sings lead@whisper { … }` の形。正確な位置は Lily# が決める)。
+- 重なり: 同じ軸なら音節が勝つ (`verse 2@whisper { … こ@breathy … }` の「こ」は息まじり)。`き@ord` はブロックの状態を
+  その音節だけ外す。軸の違う語は重なる (`@whisper` のブロックの中の `@crisp`)。
 - 単語の途中の音節 (`Twin- kle`) にも付く。音節ごとに書く。
 - `@` で始まる語や `@` を含む語を歌詞として書きたいとき: 引用符で囲む (Lily# の文字列と同じ扱いにするのが自然。
   Lily# 側で決める)。
@@ -111,10 +127,26 @@ LyricText = { Word , [ '[' Reading ']' ] } , [ '[/' Phonemes '/]' ] , { '@' , Ex
 - 声ごとの差 (TIGER に breathiness がない) は、声の `Parameters` から Cantoria が判断する。拡張の一覧・診断で
   「この声は `@breathy` を歌えない」と見せられる (`singProblems` と同じ道)。
 
-## 7. 進め方の案
+## 7. 進め方
 
-1. オーナーが語彙 (4) と文法 (5) を決める。
+1. ~~オーナーが語彙と文法を決める~~ → 書きやすさは任された (2026-11-29)。語彙 (4) と文法 (5) はこの版で決めた。
+   変えたいところがあればオーナーが言う。
 2. Cantoria で契約に `Expressions` を足し、DiffSinger (Nishiren: 全部の軸がある) と UTAU で歌い分けを作る。
    オーナーの耳で量を決める。
 3. Lily# へ依頼 (REQUESTS.md の 3)。
 4. 残りのエンジン (VOICEVOX・Sinsy・NEUTRINO) へ広げる。ついでに `@vibrato` と bend も f0 で全エンジンへ。
+
+## 8. GRAMMAR_FOR_LLM に載せる形 (Lily# への依頼に添える)
+
+```
+Expressions on lyrics (voice only; the page draws nothing). Glue them LAST on a syllable, after
+its [reading] and [/phonemes/]:  ゆ@breathy  漢[かん]@whisper  heart@crisp  き@whisper@breathOut
+A syllable's word covers that syllable only (all notes of a melisma). To cover a whole verse,
+write it on the verse:  verse 2@whisper { … }.  A syllable inside overrides the same kind;
+き@ord sings that syllable without the verse's. Nothing carries on past its syllable or block.
+Voice:  @breathy @whisper | @tense @relaxed | @dark @bright      (one of each kind at a time)
+Once:   @breathOut (the end fades into breath)  @crisp (clear, longer consonant)  @kobushi
+Pitch marks (@scoop @fall @glissando @vibrato …) stay on NOTES: they are drawn on the page.
+For an exact amount, an engine's setting on a note: c4@sing(breathiness 6).
+A voice that cannot sing a word says so at the syllable, and sings the rest.
+```
