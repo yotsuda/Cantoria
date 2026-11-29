@@ -1,0 +1,120 @@
+# 歌詞に書く表情 — 語彙と文法の案 (2026-11-29)
+
+オーナーの発案 (2026-11-29):「歌詞の表情は音符側に `@` で付けているが、歌詞の方に直接 `@` で指定できる方がいい」。
+このファイルは、各エンジンが実際に何を受け取れるかを仕様と実測で確かめ、そこから語彙と文法を詰めた **案** である。
+決めるのはオーナー。文法は Lily# のもので、決まったら Lily# への依頼 (`docs/repro/REQUESTS.md`) にする。
+
+## 1. いまあるもの
+
+Lily# の三層 (`LilySharp/docs/lyrics-singer-design.md` §11):
+
+1. 何も書かない → エンジンに任せる。
+2. **音楽の言葉**を音符に → 意味はエンジンによらず一つ。Cantoria が各エンジンに翻訳する。今は `@vibrato` と、
+   ページに描かれる bend の記号 (`@scoop` `@plop` `@fall` `@doit` `@glissando` `@slide`)。
+3. **エンジンの設定**を名前で → `@sing(breathiness 6)` (音符に。次の指定まで続く)、singer 行の `with breathiness 3`。
+   Cantoria の `ISingParameters`。
+
+今回増やすのは **2 の語彙**で、置き場所を **歌詞** にする。3 は細かく詰めたい人の道として残す。
+
+## 2. 各エンジンが受け取れるもの (確かめた結果)
+
+| エンジン | 受け取れるもの | 確かめ方 |
+|---|---|---|
+| DiffSinger | breathiness・voicing・tension・energy (variance の予測への足し算)、gender (key shift)、velocity (子音の速さ)、f0 (bend・vibrato は実装済み)。**声ごとに違う**: Qixuan = breathiness・voicing・gender・velocity (tension・energy なし)、Nishiren = breathiness・voicing・tension・gender・velocity、TIGER = gender・velocity だけ | 各声の `dsconfig.yaml` の `use_*_embed` (2026-11-29)。Cantoria の `DiffSingerSinger.Parameters` |
+| VOICEVOX (歌) | `sing_frame_audio_query` の **f0・volume (フレームごと)・音素ごとの frame_length** を書き換えて `frame_synthesis` に渡せる。スタイル (ノーマル・あまあま・ツンツン・セクシー・ヒソヒソ・ヘロヘロ・なみだめ…) は呼び出しごとに 1 つ | **実測 (2026-11-29、0.26.2、ずんだもん 3003)**: f0 を 0 にした区間は周期性 0.96 → 0.25、ゼロ交差 3125 → 5360/s で**無声 (囁き) になる**。volume ×0.25 で −10.8 dB。f0 に揺れを足すとそのまま歌う。**歌の「ヒソヒソ」(3038) は周期性 0.84 で有声のまま** (音色が変わるだけで囁きではない) |
+| NEUTRINO v3 | 中間ファイル `.timing.lab` (音素の時刻)・`.f0` を書き換えて続きを走らせられる (Cantoria はもう timing を直して `--skip-timing` で続けている)。息・張りの入力はない。ダイナミクスの編集は調声支援ツールの最新版で削られた (melspec になったため) | 調声支援ツール v1.11 の README (ピッチ・タイミング・ビブラートの編集)、`NeutrinoSinger` の注記 (2026-11-12 の実測)。**f0 = 0 が囁きになるかは未測定** |
+| Sinsy (hts_engine) | Cantoria が hts_engine を自分で回すので、生成した **lf0** を合成の前に書き換えられる。lf0 を無声にした所は雑音の励振 (MSD)。全域通過定数 alpha (今 0.55) で声道長 (gender に近い)。stream は MGC・LF0・LPF で **bap がない** = 息の混ざり具合は作れない | `nitech_jp_song070_f001.htsvoice` のヘッダー、hts_engine API の仕様。shim は今 lf0 に触っていない (要改修) |
+| UTAU (Cantoria の WORLD) | 合成を全部 Cantoria が持つ: f0、非周期性 (息)、スペクトルの傾き (張り)、周波数の伸縮 (gender)、音量、子音の長さ | `UtauSinger` (WORLD の解析・合成) |
+
+ついでに分かったこと: **今ある `@vibrato` と bend は DiffSinger と UTAU だけが歌っている**が、VOICEVOX (実測)・NEUTRINO
+(f0 ファイル)・Sinsy (lf0) も f0 を書き換えれば歌える。表情の語彙と同じ仕組み (f0 の曲線) で全エンジンに広げられる。
+
+## 3. 線の引き方
+
+- **音符の `@`** = ページに描かれる記号。音の高さの動き (`@scoop` `@fall` `@glissando` …)、アーティキュレーション
+  (`@accent` `@staccato` …)、`@vibrato`、強弱。器楽にも付き、描かれたものを歌い手は歌う
+  (`singing-design.md` の bend の WHY と同じ理由)。**今のまま。**
+- **歌詞の `@`** = 声だけの表情。ページに描かれないか、描かれても言葉にかかるもの (sotto voce、breathy …)。
+  直すのは語なので語の所に書く — 音素の上書き `[/…/]` を音節に置いた理由と同じ。
+
+一つのことを書く場所は一つ: 歌詞の `@` に音符の記号 (`@scoop`) を書いたら誤り、逆も誤り。どちらにも
+「こちらに書く」と言う。
+
+## 4. 語彙の案
+
+選び方: (a) 歌の言葉として意味が一つに決まる、(b) **三つ以上のエンジンで歌える** (二つ以下は層 3 の設定で書けば足りる)、
+(c) 声楽の譜面で実際に使う言葉があればそれ (sotto voce・breathy・ord. は現代の声楽譜で使う)。
+
+### 4.1 状態 — 次に打ち消すまで続く
+
+強弱と同じく、書いた音節から続き、`@ord` (ordinario、声楽譜の「ord.」) で戻る。同じ軸の別の語は置き換える。
+
+| 語 | 意味 | 軸 | DiffSinger | VOICEVOX | NEUTRINO | Sinsy | UTAU |
+|---|---|---|---|---|---|---|---|
+| `@breathy` | 息まじり | 息 | breathiness↑ (なければ voicing↓) ○ ※TIGER ✗ | ✗ | ✗ | ✗ (bap なし) | ○ 非周期性 |
+| `@whisper` | 囁き (無声) | 息 | voicing を最小 △ ※Qixuan・Nishiren | ○ f0=0 (実測) | ? f0=0 (未測定) | ○ lf0 を無声 | ○ |
+| `@tense` | 張った・押した声 | 張り | tension↑ ○ ※Nishiren のみ | ✗ | ✗ | ✗ | ○ 傾き |
+| `@relaxed` | 力の抜けた柔らかい声 | 張り | tension↓ ○ ※Nishiren のみ | ✗ | ✗ | ✗ | ○ |
+| `@dark` / `@bright` | 暗い・明るい音色 (scuro / chiaro) | 色 | gender ○ (3 声とも) | ✗ | ✗ | ○ alpha | ○ 伸縮 |
+| `@ord` | 全部を元へ | — | | | | | |
+
+`@breathy` は (b) を満たさない (2 エンジン) が、歌の表情の代表で DiffSinger の多くの声が持つので入れる案。
+`@tense` / `@relaxed` も 2 エンジンで、入れるかはオーナーが選ぶ (入れなければ `@sing(tension 5)` で書ける)。
+
+### 4.2 その音節だけ — 一回きり
+
+| 語 | 意味 | DiffSinger | VOICEVOX | NEUTRINO | Sinsy | UTAU |
+|---|---|---|---|---|---|---|
+| `@breathOut` | 語尾を息で抜く (音節の終わりが息に消える) | voicing を終わりへ下げる △ ※voicing の声 | ○ 終わりの f0=0 + volume を下げる | ? | ○ 終わりを無声 | ○ |
+| `@crisp` | 子音をはっきり (長く) | velocity < 1 ○ (全声) | ○ 子音の frame_length を延ばす | ○ timing.lab | △ ラベルの時刻 (未確認) | ○ |
+| `@kobushi` | こぶし (伸ばす音の中で短く音を回す) | ○ f0 | ○ f0 | ○ f0 ファイル | ○ lf0 | ○ |
+
+`@kobushi` は音の高さの飾りだが、ページに描かれず歌だけのものなので歌詞側。`@scoop` (しゃくり) が音符側なのは
+ページに描かれるから — 置き場所は「描かれるか」で決まる。
+
+### 4.3 入れないもの (理由つき)
+
+- **裏声 (`@falsetto`)**: どのエンジンにも入力がない。breathy + relaxed で似せるのは「別のものを裏声と呼ぶ」ことになる。
+- **がなり・エッジ (`@growl` `@fry`)**: UTAU (WORLD で f0 の揺らぎと非周期性) でしか作れない。
+- **強さの数値 (`@breathy(2)`)**: 最初は入れない。程度を詰めたいときは層 3 の `@sing(breathiness 6)` がある。
+  語ごとの既定の量は Cantoria が決め、オーナーの耳で合わせる (ビブラートの試行と同じ進め方)。
+- **VOICEVOX のスタイル (あまあま・ツンツン…)**: エンジン固有の声の名前で、音楽の言葉ではない。singer 行で声として
+  選ぶもの (今の `"voicevox/…"` の名前の内)。
+
+## 5. 文法の案
+
+```
+LyricText = { Word , [ '[' Reading ']' ] } , [ '[/' Phonemes '/]' ] , { '@' , ExpressionName } ;
+```
+
+- **音節の最後**、読み・音素の後に付ける: `ゆ@breathy`、`漢[かん]@whisper`、`병[/pp.y.eo.NG/]@crisp`。
+- 連ねる: `き@whisper@breathOut`。音符の `@` の連ね方と同じ。
+- 状態 (4.1) は書いた音節から、`@ord` か同じ軸の別の語か、**歌詞のブロック (verse) の終わり**まで続く。
+  `ゆ@breathy き や こん こ@ord` — 「ゆきやこん」が息まじり、「こ」から元。
+- 一回きり (4.2) はその音節だけ。メリスマで音節が何音もまたぐときは、その全部 (`@breathOut` は最後の音の終わり)。
+- 単語の途中の音節 (`Twin- kle`) にも付く。音節ごとに書く。
+- `@` で始まる語や `@` を含む語を歌詞として書きたいとき: 引用符で囲む (Lily# の文字列と同じ扱いにするのが自然。
+  Lily# 側で決める)。
+- 知らない語・音符の記号 (`ゆ@scoop`) は誤り。エンジンが歌えない語は、その音節を指して一言 (層 2 の約束:
+  「できないエンジンは書き手に伝える」)。歌は止めない。
+
+**ページには描かない** (まずは)。描くなら、状態の語は歌詞の上に小さく斜体で (`breathy` … `ord.`)、声楽譜の書き方。
+これは後で決めればよい。
+
+## 6. Cantoria の契約
+
+- `SungNote` に `Expressions` (語の集まり) を足す。状態は Lily# が解いて、**各音符に、その音符で効いている語を全部**
+  載せる (`@vibrato` と同じく、契約は「この音符をどう歌うか」で、続く範囲の解決は呼び手)。一回きりの語は音節の
+  最初の音符に (`breathOut` は Cantoria が音節の最後の音符を探す)。
+- 各エンジンが語を自分の手段に訳す (上の表)。訳せない語は `SingReport.Note` で「`breathy` はこの声では歌えない」。
+- 同じ音符に層 3 の設定 (`breathiness 6`) もあるときは、**設定が勝つ** (細かく書いた方を優先)。
+- 声ごとの差 (TIGER に breathiness がない) は、声の `Parameters` から Cantoria が判断する。拡張の一覧・診断で
+  「この声は `@breathy` を歌えない」と見せられる (`singProblems` と同じ道)。
+
+## 7. 進め方の案
+
+1. オーナーが語彙 (4) と文法 (5) を決める。
+2. Cantoria で契約に `Expressions` を足し、DiffSinger (Nishiren: 全部の軸がある) と UTAU で歌い分けを作る。
+   オーナーの耳で量を決める。
+3. Lily# へ依頼 (REQUESTS.md の 3)。
+4. 残りのエンジン (VOICEVOX・Sinsy・NEUTRINO) へ広げる。ついでに `@vibrato` と bend も f0 で全エンジンへ。

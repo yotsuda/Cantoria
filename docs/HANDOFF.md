@@ -151,6 +151,11 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
     (CPU 5.61)、warm 17.0 s (CPU 19.7)。macOS の CI の試験も auto = CoreML で通った。
     **オーナーの耳: CPU と CoreML の vocoder に違いはない** (2026-11-28、cpu-1.wav と coreml-Models-vocoder-1.wav)。残り: 本物の Mac の GPU。
 
+- **歌詞に書く表情 (`ゆ@breathy`) の案** (2026-11-29、オーナーの発案「歌詞の方に直接 @ で表情を」)。`docs/expressions-2026-11-29.md`:
+  各エンジンが受け取れるものを確かめた表 (VOICEVOX は実測: f0=0 で囁きになる、volume が効く、歌の「ヒソヒソ」は有声のまま)、
+  語彙 (状態 `@breathy` `@whisper` `@tense` `@relaxed` `@dark` `@bright` … `@ord`、一回きり `@breathOut` `@crisp` `@kobushi`)、
+  文法 (音節の最後、状態は `@ord` か verse の終わりまで)、契約 (`SungNote.Expressions`)。**オーナーの決定待ち**。
+
 **次の一手**:
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、
    Download a Voice に 2 つの申し出が出て NIT SONG070 が入り、Lily# から `sinsy/nitech_jp_song070_f001` で歌うことを見る
