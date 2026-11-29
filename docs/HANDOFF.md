@@ -155,7 +155,12 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、
    Download a Voice に 2 つの申し出が出て NIT SONG070 が入り、Lily# から `sinsy/nitech_jp_song070_f001` で歌うことを見る
    (まだ画面で見ていない)。E の残り (cevio、acestudio、guide) はどれもオーナーの求めがあれば。
-   ACE Studio は外から呼べる手段 (実験版の MCP・CLI) を出したので計画外から外した。NNSVS は計画外、
+   ACE Studio は外から呼べる手段 (実験版の MCP・CLI) を出したので計画外から外した。
+   **YAMAHA Omnivocal は入れられない** (2026-11-29 に調べた。Cubase LE 16 付属、`C:\Program Files\Common Files\VST3\Omnivocal.vst3` 1.0.5):
+   声 (`C:\ProgramData\Yamaha\Omnivocal\voicebanks`) は暗号化されていて、VST3 として呼ぶしかない。ところがプラグインは
+   ホストを確かめ、対応外の DAW では「Omnivocal is designed for specific environments and is currently not supported in this DAW」
+   と断る (バイナリ内の文言)。歌詞も Cubase のノートの Text 属性から受け取る。Cubase のふりをして動かすのは意図された制限を
+   破ることになるのでしない。Yamaha が他のホストや API を開いたら考え直す。NNSVS は計画外、
    楽器は Cantoria の範囲外 (調べたものは `docs/instruments-2026-11-28.md`) (どれも 2026-11-28、roadmap E)。
 1. **韓国語の友人の答えを待っている** (ユーザーは韓国語も中国語も話せない)。聞き取りのページと答えの読み方は
    `docs/listening-2026-11-21.md`。答えが届いたら、そこの表で「今」が選ばれたかを見る。K1・K8〜K11 は調査の後に読みを変えた。
