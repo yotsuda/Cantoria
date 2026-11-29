@@ -160,7 +160,13 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
    声 (`C:\ProgramData\Yamaha\Omnivocal\voicebanks`) は暗号化されていて、VST3 として呼ぶしかない。ところがプラグインは
    ホストを確かめ、対応外の DAW では「Omnivocal is designed for specific environments and is currently not supported in this DAW」
    と断る (バイナリ内の文言)。歌詞も Cubase のノートの Text 属性から受け取る。Cubase のふりをして動かすのは意図された制限を
-   破ることになるのでしない。Yamaha が他のホストや API を開いたら考え直す。NNSVS は計画外、
+   破ることになるのでしない。Yamaha が他のホストや API を開いたら考え直す。
+   **初音ミクは今は入れられない** (2026-11-29 に調べた。この機械には入っていない): 初音ミク NT (Ver.2) の Piapro Studio NT2 は
+   VST3・AU・単体のアプリだけで、外から呼ぶ API・CLI はない。Crypton は合成エンジン M9 を SDK にする「NTSDK (TBD)」を
+   開発中 (ADC Japan 2026、C API・wasm・CLI のサンプル。B2B か B2C か、声が付くか、時期は未定)。出たら最有力のエンジン候補。
+   中間の道は `.ppsf` (Piapro Studio の楽譜。VOCALOID 6 の `.vpr` も読む) を書き出して人が開く形だが、形式は非公開。
+   ミクの声で学習した有志の DiffSinger・UTAU の声は Crypton の規約に反するので扱わない。
+   NNSVS は計画外、
    楽器は Cantoria の範囲外 (調べたものは `docs/instruments-2026-11-28.md`) (どれも 2026-11-28、roadmap E)。
 1. **韓国語の友人の答えを待っている** (ユーザーは韓国語も中国語も話せない)。聞き取りのページと答えの読み方は
    `docs/listening-2026-11-21.md`。答えが届いたら、そこの表で「今」が選ばれたかを見る。K1・K8〜K11 は調査の後に読みを変えた。
