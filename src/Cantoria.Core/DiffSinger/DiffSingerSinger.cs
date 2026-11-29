@@ -16,7 +16,7 @@ namespace Cantoria.DiffSinger;
 /// Sings through a DiffSinger voice in the OpenUtau format, in this process over ONNX Runtime.
 /// The models stay loaded for this object's life (the first render pays for loading them).
 /// </summary>
-public sealed class DiffSingerSinger : ISinger, ISingParameters, IDisposable
+public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpressions, IDisposable
 {
     private const int HeadFrames = 8;
     private const int TailFrames = 8;
@@ -74,6 +74,93 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, IDisposable
         }
     }
 
+    /// <summary>
+    /// The expressions this voice sings (Expressions.cs), by what its acoustic model was trained
+    /// to be told: breath by its breathiness (else its voicing), a whisper and a breath out by its
+    /// voicing, tension by its tension, colour by its gender (key shift), a crisp consonant by its
+    /// velocity; a kobushi is a bend, which every voice sings.
+    /// </summary>
+    public IReadOnlyList<string> SungExpressions
+    {
+        get
+        {
+            var a = _voice.Acoustic;
+            return Expressions.All.Where(w => w switch
+            {
+                Expressions.Breathy => a.UseBreathinessEmbed || a.UseVoicingEmbed,
+                Expressions.Whisper or Expressions.BreathOut => a.UseVoicingEmbed,
+                Expressions.Tense or Expressions.Relaxed => a.UseTensionEmbed,
+                Expressions.Dark or Expressions.Bright => a.UseKeyShiftEmbed,
+                Expressions.Crisp => a.UseSpeedEmbed,
+                _ => true,
+            }).ToList();
+        }
+    }
+
+    // How much each expression moves what the voice is told, at its fullest (a trial, 2026-11-29:
+    // to be set by ear). The variance curves are dB offsets on the voice's own; gender and
+    // velocity the model's own inputs.
+    private const float BreathyDb = 12, BreathyByVoicingDb = -8, WhisperVoicingDb = -40, WhisperBreathDb = 20,
+        BreathOutVoicingDb = -30, BreathOutBreathDb = 10, TensionStep = 5, ColourStep = 0.35f, CrispVelocity = 0.65f;
+
+    /// <summary>What the expressions the notes write add to a curve the acoustic model is told, a frame
+    /// (gender, the variance curves) — or, for velocity, the factor on it; null when none touches it.</summary>
+    private float[]? ExpressionRow(string name, IReadOnlyList<SungNote> notes, int frames, double frameMs, double startMs)
+    {
+        float[]? Of(string word) => Expressions.Frames(notes, word, frames, frameMs, startMs);
+        var parts = new List<(float[] Amount, float By)>();
+        void Add(string word, float by)
+        {
+            if (Of(word) is { } amount)
+            {
+                parts.Add((amount, by));
+            }
+        }
+        var a = _voice.Acoustic;
+        switch (name)
+        {
+            case "breathiness":
+                Add(Expressions.Breathy, BreathyDb);
+                Add(Expressions.Whisper, WhisperBreathDb);
+                Add(Expressions.BreathOut, BreathOutBreathDb);
+                break;
+            case "voicing":
+                // Breath is more breath and a little less tone (more breath alone was hardly heard on
+                // Nishiren, 2026-11-29); a voice with no breathiness has only the voicing to move.
+                Add(Expressions.Breathy, a.UseBreathinessEmbed ? BreathyByVoicingDb / 2 : BreathyByVoicingDb);
+                Add(Expressions.Whisper, WhisperVoicingDb);
+                Add(Expressions.BreathOut, BreathOutVoicingDb);
+                break;
+            case "tension":
+                Add(Expressions.Tense, TensionStep);
+                Add(Expressions.Relaxed, -TensionStep);
+                break;
+            case "gender":
+                Add(Expressions.Bright, ColourStep);
+                Add(Expressions.Dark, -ColourStep);
+                break;
+            case "velocity":
+                if (Of(Expressions.Crisp) is { } crisp)
+                {
+                    return crisp.Select(c => 1 - (1 - CrispVelocity) * c).ToArray();
+                }
+                return null;
+        }
+        if (parts.Count == 0)
+        {
+            return null;
+        }
+        var row = new float[frames];
+        foreach (var (amount, by) in parts)
+        {
+            for (int i = 0; i < frames; i++)
+            {
+                row[i] += amount[i] * by;
+            }
+        }
+        return row;
+    }
+
     /// <summary>The voice this singer sings with.</summary>
     public DiffSingerVoice Voice => _voice;
 
@@ -129,6 +216,10 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, IDisposable
         // (SingCurves): done on the whole score, before it is cut - a value held from one phrase
         // into the next is the next one's too.
         score = SingCurves.Resolve(score, Parameters, Name);
+        // The expressions written on lyrics (Expressions.cs): what this voice cannot sing said, the
+        // rest laid on each syllable's notes, a kobushi made a bend.
+        Expressions.TellUnsung(score.Notes, SungExpressions, Name);
+        score = Expressions.Resolve(score, Name);
         string language = score.Language.Split('-')[0];
         if (language is not ("ja" or "en" or "zh" or "ko"))
         {
@@ -288,7 +379,7 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, IDisposable
             var phrase = words.GetRange(first, count).Select(w => Shifted(w, startSeconds)).ToList();
             double? breathRoom = first + count < words.Count ? EndBreathRoom(words[first + count - 1], words[first + count]) : null;
             var key = new PhraseKey(speaker, language,
-                [.. phrase.Select(w => $"{string.Join(' ', w.Phonemes)}|{w.Notes.Count}{Vibrato.KeyOf(w.Notes)}{Bend.KeyOf(w.Notes)}{SingCurves.KeyOf(w.Notes)}"), .. singKey],
+                [.. phrase.Select(w => $"{string.Join(' ', w.Phonemes)}|{w.Notes.Count}{Vibrato.KeyOf(w.Notes)}{Bend.KeyOf(w.Notes)}{SingCurves.KeyOf(w.Notes)}{Expressions.KeyOf(w.Notes)}"), .. singKey],
                 phrase.SelectMany(w => w.Notes).Select(n => new PhraseNote(n.Start, n.Duration, n.Pitch, n.Breath)).ToList(),
                 breathRoom);
             var kept = _phrases.TryGet(key, out var found) ? found : null;
@@ -553,13 +644,25 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, IDisposable
         }
         if (acoustic.UseKeyShiftEmbed)
         {
-            inputs.Add(Row("gender", SingCurves.Frames(notes, "gender", totalFrames, frameMs, renderStartMs)
-                ?? Enumerable.Repeat((float)sing.GetValueOrDefault("gender", 0), totalFrames).ToArray()));
+            var gender = SingCurves.Frames(notes, "gender", totalFrames, frameMs, renderStartMs)
+                ?? Enumerable.Repeat((float)sing.GetValueOrDefault("gender", 0), totalFrames).ToArray();
+            // An expression's colour (dark, bright) moves it, within what the model was trained on.
+            if (ExpressionRow("gender", notes, totalFrames, frameMs, renderStartMs) is { } colour)
+            {
+                gender = gender.Select((v, i) => Math.Clamp(v + colour[i], -1f, 1f)).ToArray();
+            }
+            inputs.Add(Row("gender", gender));
         }
         if (acoustic.UseSpeedEmbed)
         {
-            inputs.Add(Row("velocity", SingCurves.Frames(notes, "velocity", totalFrames, frameMs, renderStartMs)
-                ?? Enumerable.Repeat((float)sing.GetValueOrDefault("velocity", 1), totalFrames).ToArray()));
+            var velocity = SingCurves.Frames(notes, "velocity", totalFrames, frameMs, renderStartMs)
+                ?? Enumerable.Repeat((float)sing.GetValueOrDefault("velocity", 1), totalFrames).ToArray();
+            // A crisp consonant is a slower one.
+            if (ExpressionRow("velocity", notes, totalFrames, frameMs, renderStartMs) is { } factor)
+            {
+                velocity = velocity.Select((v, i) => Math.Clamp(v * factor[i], 0.5f, 2f)).ToArray();
+            }
+            inputs.Add(Row("velocity", velocity));
         }
         foreach (var (name, wanted) in new[] { ("energy", acoustic.UseEnergyEmbed), ("breathiness", acoustic.UseBreathinessEmbed), ("voicing", acoustic.UseVoicingEmbed), ("tension", acoustic.UseTensionEmbed) })
         {
@@ -581,6 +684,11 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, IDisposable
             else if (sing.TryGetValue(name, out double offset) && offset != 0)
             {
                 row = row.Select(v => v + (float)offset).ToArray();
+            }
+            // The expressions written on lyrics move it further, on top of any setting.
+            if (ExpressionRow(name, notes, totalFrames, frameMs, renderStartMs) is { } moved)
+            {
+                row = row.Select((v, i) => v + moved[i]).ToArray();
             }
             inputs.Add(Row(name, row));
         }

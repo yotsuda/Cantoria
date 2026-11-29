@@ -41,6 +41,9 @@ namespace Cantoria;
 /// and after the last it holds, outside the note it is nothing. <c>[(0, -200), (0.12, 0)]</c>
 /// scoops up into the note; <c>[(0.6, 0), (1, -700)]</c> falls off a note of one second. A trial,
 /// sung by DiffSinger voices only (<see cref="Cantoria.DiffSinger.Bend"/>).</param>
+/// <param name="Expressions">Words of singing written on the note's syllable (<see cref="Cantoria.Expressions.All"/>:
+/// <c>breathy</c>, <c>whisper</c>, <c>breathOut</c>, …), on the note with the lyric; they cover its
+/// melisma notes too. A trial; an engine that does not sing a word says so (<see cref="ISingExpressions"/>).</param>
 public sealed record SungNote(
     double Start,
     double Duration,
@@ -58,7 +61,8 @@ public sealed record SungNote(
     IReadOnlyDictionary<string, SingValue>? SingTo = null,
     IReadOnlyDictionary<string, (double Start, double End)>? Curve = null,
     string? Phonemes = null,
-    IReadOnlyList<(double At, double Cents)>? Bend = null)
+    IReadOnlyList<(double At, double Cents)>? Bend = null,
+    IReadOnlyList<string>? Expressions = null)
 {
     /// <summary>Seconds at which the note ends.</summary>
     public double End => Start + Duration;

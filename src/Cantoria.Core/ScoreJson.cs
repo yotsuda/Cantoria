@@ -34,7 +34,8 @@ public static class ScoreJson
         var notes = (dto.Notes ?? []).Select(n => new SungNote(
             n.Start, n.Duration, n.Pitch, n.Lyric, n.Melisma ?? false, n.Breath ?? false, n.Level, n.LevelEnd, n.Inhale ?? false, n.Hyphen ?? false,
             n.Vibrato, n.VibratoRate, SingOf(n.Sing), SingOf(n.SingTo),
-            Phonemes: string.IsNullOrWhiteSpace(n.Phonemes) ? null : n.Phonemes.Trim(), Bend: BendOf(n.Bend))).ToList();
+            Phonemes: string.IsNullOrWhiteSpace(n.Phonemes) ? null : n.Phonemes.Trim(), Bend: BendOf(n.Bend),
+            Expressions: n.Expressions is { Count: > 0 } e ? [.. e.Where(w => !string.IsNullOrWhiteSpace(w)).Select(w => w.Trim())] : null)).ToList();
         return new SungScore(notes, dto.Language ?? "ja", dto.SampleRate ?? 44100, SingOf(dto.Sing)).Tidy();
     }
 
@@ -89,6 +90,7 @@ public static class ScoreJson
                 Vibrato = n.Vibrato, VibratoRate = n.VibratoRate,
                 Sing = SingElements(n.Sing), SingTo = SingElements(n.SingTo), Phonemes = n.Phonemes,
                 Bend = n.Bend is { Count: > 0 } b ? [.. b.Select(p => new[] { p.At, p.Cents })] : null,
+                Expressions = n.Expressions is { Count: > 0 } e ? [.. e] : null,
             }).ToList(),
         };
         return JsonSerializer.Serialize(dto, Options);
@@ -124,5 +126,6 @@ public static class ScoreJson
         public Dictionary<string, JsonElement>? SingTo { get; set; }
         public string? Phonemes { get; set; }
         public List<double[]>? Bend { get; set; }
+        public List<string>? Expressions { get; set; }
     }
 }

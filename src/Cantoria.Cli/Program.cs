@@ -626,11 +626,15 @@ static async Task<int> Serve(string[] rest)
                     {
                         // The settings a voice takes ("sing" in a score), for an editor's list: each
                         // with where it can change, what it does and its range.
-                        var taken = (SingerOf(request.Voice) as ISingParameters)?.Parameters ?? [];
+                        // With them, the expressions written on lyrics it sings (Expressions.cs): an editor
+                        // marks a syllable whose word this voice does not sing.
+                        var asking = SingerOf(request.Voice);
+                        var taken = (asking as ISingParameters)?.Parameters ?? [];
                         stdout.WriteLine(JsonSerializer.Serialize(new
                         {
                             id,
                             parameters = taken.Select(p => new { name = p.Name, scope = p.Scope.ToString().ToLowerInvariant(), what = p.What, min = p.Min, max = p.Max, @default = p.Default, unit = p.Unit, word = p.Word ? true : (bool?)null, values = p.Values }),
+                            expressions = (asking as ISingExpressions)?.SungExpressions ?? [],
                         }, json));
                         continue;
                     }

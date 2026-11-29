@@ -24,7 +24,7 @@ namespace Cantoria.Utau;
 /// consonant sounds before its note) and is cut from what is sung. The audio is at the voicebank's
 /// sample rate.</para>
 /// </summary>
-public sealed class UtauSinger : ISinger, IDisposable
+public sealed class UtauSinger : ISinger, ISingExpressions, IDisposable
 {
     /// <summary>WORLD's frame period, ms.</summary>
     public const double FrameMs = 5;
@@ -59,6 +59,91 @@ public sealed class UtauSinger : ISinger, IDisposable
     }
 
     public string Name => $"utau/{_options.Name}";
+
+    /// <summary>Every expression (Expressions.cs): the synthesis is Cantoria's own, from WORLD's pitch,
+    /// spectral envelope and aperiodicity (<see cref="Shaped"/>).</summary>
+    public IReadOnlyList<string> SungExpressions => Expressions.All;
+
+    /// <summary>How much of each expression a frame of the pitch curve's clock: null where none is written.</summary>
+    private sealed record Shapes(float[]? Breathy, float[]? Whisper, float[]? Tense, float[]? Relaxed, float[]? Dark, float[]? Bright, float[]? BreathOut, float[]? Crisp)
+    {
+        public bool Any => new[] { Breathy, Whisper, Tense, Relaxed, Dark, Bright, BreathOut, Crisp }.Any(a => a is not null);
+    }
+
+    // How far each expression moves the synthesis at its fullest (a trial, 2026-11-29: to be set by ear).
+    private const double BreathyMix = 0.5, BreathOutMix = 0.85, TiltPerOctaveDb = 3, ColourSemitones = 1, CrispDb = 4;
+
+    private static Shapes ShapesOf(SungScore score, int frames, double lead)
+    {
+        float[]? Of(string word) => Expressions.Frames(score.Notes, word, frames, FrameMs, -lead * 1000);
+        return new Shapes(Of(Expressions.Breathy), Of(Expressions.Whisper), Of(Expressions.Tense), Of(Expressions.Relaxed),
+            Of(Expressions.Dark), Of(Expressions.Bright), Of(Expressions.BreathOut), Of(Expressions.Crisp));
+    }
+
+    /// <summary>
+    /// One frame of a recording made over by the expressions at frame <paramref name="c"/> of the pitch
+    /// curve's clock: breath mixed into the aperiodicity (breathy, a breath out); a whisper, and the
+    /// last of a breath out, made unvoiced; tension as a tilt of the envelope (tense lifts the highs,
+    /// relaxed lowers them, the frame's power kept); colour as the envelope moved along the
+    /// frequencies (bright up, dark down); a crisp consonant louder. Gives the frame's pitch back.
+    /// </summary>
+    private static double Shaped(Shapes s, int c, double f0, double[] sp, double[] ap, int row, int width, int fs, int fft, bool consonant)
+    {
+        static double A(float[]? a, int i) => a is null ? 0 : a[Math.Clamp(i, 0, a.Length - 1)];
+        double breath = Math.Min(1, A(s.Breathy, c) * BreathyMix + A(s.BreathOut, c) * BreathOutMix), whisper = A(s.Whisper, c);
+        double mix = Math.Min(1, breath + whisper);
+        if (mix > 0)
+        {
+            for (int b = 0; b < width; b++)
+            {
+                ap[row + b] += (1 - ap[row + b]) * mix;
+            }
+        }
+        if (whisper > 0.5 || A(s.BreathOut, c) > 0.9)
+        {
+            f0 = 0;
+        }
+        double colour = A(s.Bright, c) - A(s.Dark, c);
+        if (colour != 0)
+        {
+            // The envelope at f is what it was at f / k: k > 1 lifts the formants.
+            double k = Math.Pow(2, colour * ColourSemitones / 12);
+            var moved = new double[width];
+            for (int b = 0; b < width; b++)
+            {
+                double x = Math.Min(b / k, width - 1);
+                int b0 = (int)x, b1 = Math.Min(b0 + 1, width - 1);
+                moved[b] = sp[row + b0] + (sp[row + b1] - sp[row + b0]) * (x - b0);
+            }
+            Array.Copy(moved, 0, sp, row, width);
+        }
+        double tilt = A(s.Tense, c) - A(s.Relaxed, c);
+        if (tilt != 0)
+        {
+            double before = 0, after = 0;
+            for (int b = 0; b < width; b++)
+            {
+                before += sp[row + b];
+                double hz = Math.Max(200, (double)b * fs / fft);
+                sp[row + b] *= Math.Pow(10, tilt * TiltPerOctaveDb * Math.Log2(hz / 1000) / 10);
+                after += sp[row + b];
+            }
+            double keep = after > 0 ? before / after : 1;
+            for (int b = 0; b < width; b++)
+            {
+                sp[row + b] *= keep;
+            }
+        }
+        if (consonant && A(s.Crisp, c) is > 0 and var crisp)
+        {
+            double gain = Math.Pow(10, crisp * CrispDb / 10);
+            for (int b = 0; b < width; b++)
+            {
+                sp[row + b] *= gain;
+            }
+        }
+        return f0;
+    }
 
     public async Task<SungAudio> SingAsync(SungScore score, CancellationToken ct = default)
     {
@@ -107,7 +192,10 @@ public sealed class UtauSinger : ISinger, IDisposable
             return new SungAudio(output[(int)(lead * fs)..], fs);
         }
 
+        // A kobushi made a bend, each syllable's expressions laid on its melisma notes (Expressions.cs).
+        score = Expressions.Resolve(score, Name);
         var curve = PitchCurve(score, lead, (lead + score.End + TailSeconds) * 1000);
+        var shapes = ShapesOf(score, curve.Length, lead);
         Vibrato.Apply(curve, FrameMs, -lead * 1000, Vibrato.Of(score.Notes));
         Bend.Apply(curve, FrameMs, -lead * 1000, Bend.Of(score.Notes));
 
@@ -118,7 +206,7 @@ public sealed class UtauSinger : ISinger, IDisposable
             ct.ThrowIfCancellationRequested();
             var s = segments[k];
             var (from, to, fadeIn, fadeOut, skip) = timings[k];
-            var y = Render(s.Oto, fs, from, to, curve, lead, skip * 1000, s.Held);
+            var y = Render(s.Oto, fs, from, to, curve, lead, skip * 1000, s.Held, shapes.Any ? shapes : null, !s.FromVowel);
             int at = (int)Math.Round((from + lead) * fs);
             int inLen = Math.Max(1, (int)(fadeIn * fs)), outLen = Math.Max(1, (int)(fadeOut * fs));
             for (int i = 0; i < y.Length; i++)
@@ -231,7 +319,8 @@ public sealed class UtauSinger : ISinger, IDisposable
     /// <summary>A recording made as long as from..to (seconds on the score's clock) on the curve's pitch, its first
     /// <paramref name="skipMs"/> left out. <paramref name="held"/>: only to the end of its unstretched part (its
     /// release left out), what follows its preutterance stretched (<see cref="UtauSegment.Held"/>).</summary>
-    private double[] Render(Oto oto, int fs, double from, double to, float[] curve, double lead, double skipMs = 0, bool held = false)
+    private double[] Render(Oto oto, int fs, double from, double to, float[] curve, double lead, double skipMs = 0, bool held = false,
+        Shapes? shapes = null, bool fromConsonant = false)
     {
         var src = Analyse(oto, fs);
         double endMs = held ? Math.Clamp(oto.Consonant, 3 * FrameMs, src.LengthMs) : src.LengthMs;
@@ -263,6 +352,10 @@ public sealed class UtauSinger : ISinger, IDisposable
             int c0 = (int)c, c1 = Math.Min(c0 + 1, curve.Length - 1);
             double midi = curve[c0] + (curve[c1] - curve[c0]) * (c - c0);
             f0[j] = voiced ? 440 * Math.Pow(2, (midi - 69) / 12) : 0;
+            if (shapes is not null)
+            {
+                f0[j] = Shaped(shapes, c0, f0[j], sp, ap, j * width, width, fs, src.FftSize, fromConsonant && t <= fixedMs);
+            }
         }
         var y = new double[Math.Max(1, (int)(outMs / 1000 * fs))];
         WorldNative.Synthesize(f0, frames, sp, ap, src.FftSize, FrameMs, fs, y.Length, y);

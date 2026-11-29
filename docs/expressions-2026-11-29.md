@@ -117,15 +117,40 @@ LyricVerse = 'verse' , … Integer … , { '@' , ExpressionName } , '{' , { Lyri
 **ページには描かない** (まずは)。描くなら、状態の語は歌詞の上に小さく斜体で (`breathy` … `ord.`)、声楽譜の書き方。
 これは後で決めればよい。
 
-## 6. Cantoria の契約
+## 6. Cantoria の契約 (2026-11-29 に作った。`src/Cantoria.Core/Expressions.cs`)
 
-- `SungNote` に `Expressions` (語の集まり) を足す。状態は Lily# が解いて、**各音符に、その音符で効いている語を全部**
-  載せる (`@vibrato` と同じく、契約は「この音符をどう歌うか」で、続く範囲の解決は呼び手)。一回きりの語は音節の
-  最初の音符に (`breathOut` は Cantoria が音節の最後の音符を探す)。
-- 各エンジンが語を自分の手段に訳す (上の表)。訳せない語は `SingReport.Note` で「`breathy` はこの声では歌えない」。
-- 同じ音符に層 3 の設定 (`breathiness 6`) もあるときは、**設定が勝つ** (細かく書いた方を優先)。
-- 声ごとの差 (TIGER に breathiness がない) は、声の `Parameters` から Cantoria が判断する。拡張の一覧・診断で
-  「この声は `@breathy` を歌えない」と見せられる (`singProblems` と同じ道)。
+- 楽譜の音符に `"expressions": ["breathy", "crisp"]` (`SungNote.Expressions`)。**音節の音符 (歌詞のある音符) に**、
+  その音節に効いている語を全部載せる。verse のブロックの語は Lily# が各音節に配る (続く範囲の解決は呼び手。
+  `@vibrato` と同じく、契約は「この音符をどう歌うか」)。メリスマの音符へは Cantoria が広げる (`Expressions.Resolve`)。
+  音素の上書き `phonemes` と同じ置き方。大文字小文字は問わない。
+- `Resolve` が: 知らない語を言って捨てる、同じ軸の二つは後に書いた方を歌い言う、`kobushi` を音節の最初の音符の
+  bend にする (bend が書いてあればそちらを歌い言う、0.3 s 未満の音符では言って捨てる)。
+- 量は時間の曲線 (`Expressions.Frames`、0〜1): 声の語は音節の 0.08 s 前 (子音) から終わりまで、0.05 s で出入りし、
+  0.35 s 以下の休みを挟む同じ語はつながる。`breathOut` は音節の最後の 1/3 秒 (音節の半分まで) で 0→1、release まで。
+  `crisp` は音節の頭 (子音) の前後。
+- 層 3 の設定 (`breathiness 6`) と重なったら**足し合わせる** (前の版の「設定が勝つ」はやめた: `SingCurves.Resolve` は
+  一度でも書かれた名前を全音符に配るので、勝たせると表情がどこでも消える)。
+- 声が歌える語は `ISingExpressions.SungExpressions`。CLI の `serve` の `parameters` の答えに `"expressions": [...]` として
+  載る。Lily# はこれで「この声は `@breathy` を歌えない」を音節に出す (`singProblems` と同じ道)。Cantoria 自身は歌う
+  ときに、歌えない語を声ごとに一度だけ言う (`Expressions.TellUnsung`。音符の番号は句ごとに変わるので入れない)。
+- 句のキャッシュの鍵に語を入れた (DiffSinger、PhrasedSinger)。**ついでに直した**: PhrasedSinger (UTAU が通る) の鍵に
+  vibrato と bend が入っておらず、bend だけを変えた句がキャッシュの古い音で返っていた。
+
+各エンジンの今:
+
+| エンジン | 歌う語 | 訳し方 (量は試行、耳で合わせる) |
+|---|---|---|
+| DiffSinger | 声の入力しだい (`SungExpressions`)。Nishiren は全部、Qixuan は tense・relaxed 以外、TIGER は dark・bright・crisp・kobushi | breathy: breathiness +12 dB・voicing −4 (breathiness がなければ voicing −8)。whisper: voicing −40・breathiness +20。breathOut: voicing −30・breathiness +10 (尾で)。tense/relaxed: tension ±5。bright/dark: gender ±0.35。crisp: velocity ×0.65。kobushi: bend |
+| UTAU | 全部 | breathy: 非周期性を 1 へ 50 % 寄せる。whisper: 非周期性 1・無声。breathOut: 尾で 85 % 寄せ、最後は無声。tense/relaxed: 包絡を ±3 dB/oct 傾ける (フレームの電力は保つ)。bright/dark: 包絡を周波数方向に ±1 半音動かす。crisp: 子音 (CV の頭) を +4 dB。kobushi: bend |
+| NEUTRINO・VOICEVOX・Sinsy | まだない | 言われて、語なしで歌う。§2 の通り f0 (囁き・こぶし・breathOut) と timing (crisp) では作れる |
+
+**測った (2026-11-29、雪やこんこの 2 句目にだけ語、1 句目と plain の 2 句目と比べた。周期性は 0〜1 で 1 が有声)**:
+Nishiren — plain の 2 句目は −19.1 dB・周期性 0.98。breathy −21.6 dB・0.94。whisper −31.0 dB・**0.25** (最初の
+voicing −12・breathiness +4 では −30 dB で 0.95 = 小さくなっただけで有声のまま、−40・+10 で 0.25 だが −40 dB。今の値で
+plain より 12 dB 下)。tense はゼロ交差 1341 → 1948/s、relaxed 509/s。kobushi はこん で +130 セントまで回る。
+重音テト (UTAU) — plain 0.98。breathy 0.76、whisper 0.33、tense のゼロ交差 2081 → 3243/s、relaxed 1547/s、
+breathOut の最後の「こ」0.85、kobushi +110 / −40 セント。dark・bright はどちらの声でも差が小さい (耳で)。
+聞き比べ用 `scratchpad\expr\{nishiren,teto}-{語}.wav` (消えうる。楽譜は同じ所の `{語}.json`)。
 
 ## 7. 進め方
 

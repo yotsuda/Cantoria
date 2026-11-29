@@ -16,9 +16,12 @@ namespace Cantoria;
 /// <param name="disk">Where phrases are kept beyond this engine's life; null keeps them in memory only.</param>
 /// <param name="left">Where a phrase let go of mid-song waits for the next score's word (<see cref="LeftPhrase"/>):
 /// one shared by the singers of an engine process; null, this singer's own.</param>
-public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null, PhraseDisk? disk = null, LeftPhrase? left = null) : ISinger, ISingParameters, IDisposable
+public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null, PhraseDisk? disk = null, LeftPhrase? left = null) : ISinger, ISingParameters, ISingExpressions, IDisposable
 {
     private readonly LeftPhrase _left = left ?? new LeftPhrase();
+
+    /// <summary>The expressions the engine behind sings: none, unless it says some.</summary>
+    public IReadOnlyList<string> SungExpressions => (inner as ISingExpressions)?.SungExpressions ?? [];
 
     /// <summary>The settings the engine behind takes: none, unless it says some.</summary>
     public IReadOnlyList<SingParameter> Parameters => (inner as ISingParameters)?.Parameters ?? [];
@@ -46,6 +49,9 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
             throw new SingerException("the score is not sound: " + string.Join("; ", problems));
         }
         check?.Invoke(score);
+        // The expressions written on lyrics this engine does not sing are said once here, for the
+        // whole score; the engine reads the rest from each phrase's notes.
+        Expressions.TellUnsung(score.Notes, SungExpressions, Name);
         // What the score sets and this voice does not take is said, and the score is sung without
         // it; what it does take goes to the engine with every phrase, and into every phrase's key.
         // A setting written on a note is said too: this engine has one value a phrase at most.
@@ -91,7 +97,9 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
                     sing[name] = SingValue.Of(value);
                 }
                 var key = new PhraseKey(null, $"{score.Language}@{score.SampleRate}{SingSettings.KeyOf(sing)}",
-                    phrase.Select(n => $"{n.Lyric}|{n.Melisma}|{n.Inhale}|{n.Hyphen}").ToList(),
+                    // What is written on the notes besides the words, for an engine that sings it (UTAU:
+                    // vibrato, bends, expressions): a phrase changed only there is not the one kept.
+                    phrase.Select(n => $"{n.Lyric}|{n.Melisma}|{n.Inhale}|{n.Hyphen}{DiffSinger.Vibrato.KeyOf([n])}{DiffSinger.Bend.KeyOf([n])}{Expressions.KeyOf([n])}").ToList(),
                     phrase.Select(n => new PhraseNote(n.Start, n.Duration, n.Pitch, n.Breath)).ToList(),
                     null);
                 phrases.Add((start, notes[to].End - start, phrase, key, sing));
