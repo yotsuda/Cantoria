@@ -448,9 +448,8 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
     /// What is said of the syllables the voice's dictionary has no entry for, which it leaves
     /// silent while it sings the rest: each with its note (counted from 0, as
     /// <see cref="SungScore.Validate"/> counts) and time, the first twelve in the sentence, all of
-    /// them in its notes. ⚠️ Lily# reads `does not sing` and every `"…" (note N at` out of the
-    /// sentence to warn on those notes (its singerCore.ts and Audio.SingerFailure) until it reads
-    /// the kind (request 3): keep those words till then.
+    /// them in its notes. A caller warns on those notes by the data (<see cref="SaidKind.NotInDictionary"/>),
+    /// not by the sentence.
     /// </summary>
     public static Said NotInDictionary(string voice, string dictionaryFile, IReadOnlyList<(int Note, double Start, string Lyric)> syllables)
     {
@@ -465,8 +464,8 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
 
     /// <summary>
     /// The first note whose written phonemes (<see cref="SungNote.Phonemes"/>) hold a symbol one of
-    /// the voice's models does not know, said as <see cref="NoSoundFor"/> says it (Lily# reads the
-    /// same words to point at the note), with what was written (<c>written</c>); null when all are known.
+    /// the voice's models does not know, said as <see cref="NoSoundFor"/> says it, with what was
+    /// written (<c>written</c>); null when all are known.
     /// </summary>
     public static Said? NotAPhoneme(string voice, IReadOnlyList<(int Note, double Start, string Lyric, string Written, IReadOnlyList<string> Phonemes)> words,
         IReadOnlyList<(string Model, string File, Func<string, bool> Knows)> models)
@@ -491,9 +490,8 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
     /// (<paramref name="models"/>: the model's name, its phoneme file, whether it knows a symbol).
     /// Null when every syllable can be sung. The sentence names the first such syllable, its note
     /// (counted from 0, as <see cref="SungScore.Validate"/> counts) and time, the model and the
-    /// phoneme, then the others; its notes are all of them, its <c>phoneme</c> the first's. ⚠️ Lily#
-    /// reads `has no sound for "…" (note N` out of the sentence to point at the note (its
-    /// singerCore.ts and Audio.SingerFailure) until it reads the kind (request 3): keep those words till then.
+    /// phoneme, then the others; its notes are all of them, its <c>phoneme</c> the first's. A caller
+    /// points at the notes by the data (<see cref="SaidKind.NoSound"/>), not by the sentence.
     /// </summary>
     public static Said? NoSoundFor(string voice, IReadOnlyList<(int Note, double Start, string Lyric, IReadOnlyList<string> Phonemes)> words,
         IReadOnlyList<(string Model, string File, Func<string, bool> Knows)> models)

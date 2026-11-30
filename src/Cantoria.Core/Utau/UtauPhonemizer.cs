@@ -36,8 +36,8 @@ public static class UtauPhonemizer
     public const double Touching = 0.001;
 
     /// <summary>The recordings the score sings, in time order.</summary>
-    /// <exception cref="SingerException">A mora the voicebank has no recording for; the message names the note
-    /// in the words Lily# looks for (<c>has no sound for "…" (note N</c>).</exception>
+    /// <exception cref="SingerException">A mora the voicebank has no recording for (<see cref="SaidKind.NoSound"/>,
+    /// with its note and the aliases tried).</exception>
     public static List<UtauSegment> Segments(SungScore score, UtauVoicebank bank, string voice)
     {
         if (score.Language == "en")

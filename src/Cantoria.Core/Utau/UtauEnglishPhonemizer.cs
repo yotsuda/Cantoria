@@ -64,7 +64,7 @@ public static class UtauEnglishPhonemizer
 
     /// <summary>The recordings the score sings, in time order.</summary>
     /// <exception cref="SingerException">A word that cannot be read, or a vowel the voicebank has no recording for;
-    /// the message names the note (<c>has no sound for "…" (note N</c>).</exception>
+    /// <see cref="SaidKind.NoSound"/>, with its note.</exception>
     public static List<UtauSegment> Segments(SungScore score, UtauVoicebank bank, string voice)
     {
         var notes = score.Notes;

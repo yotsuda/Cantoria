@@ -110,7 +110,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 - **音符ごとの `phonemes` 上書き** (roadmap C) を入れた (2026-11-21)。`SungNote.Phonemes` (声の記号を空白区切り、
   `ko/` などの前置きは省ける)。DiffSinger だけが歌う (`DiffSingerSinger.Render` の語を作る輪で辞書と運びを飛ばす)。
   NEUTRINO・VOICEVOX は歌詞を読む。知らない記号は `NotAPhoneme` が duration を含む全モデルで調べ、
-  `has no sound for "…" (note N` の言い回しで返す (Lily# がこの言葉で音符を指す)。diffsinger/Nishiren で
+  `has no sound for "…" (note N` の言い回しで返す (今は種類 `no-sound` と `notes` で返り、Lily# はそれで音符を指す)。diffsinger/Nishiren で
   발|병 (`pp y eo NG`) を描けることと、`yeo` が断られることを確かめた。**Lily# 側で書く手段はまだない**
   (Lily# のリポジトリの仕事。音節に読みを付ける仕組みに倣うのが自然)。**依頼した (2026-11-22)**:
   `docs/repro/REQUESTS.md` の 1 (bend は 2)。Calamo・Orecchiante・Shosa と同じ 1 枚の形。セッションの頭で状態を見て、
@@ -171,8 +171,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   Cantoria 側を入れた (`Said.cs`、`SingReport.Say`、`SingerException.Problem`、`SungScore.Problems`)。種類の表は design.md §4.1。
   句ごとに歌うエンジンの音符の位置は `SingReport.Within` と `PhrasedSinger` が楽譜全体に直す。試験 `SaidTests`。
   Lily# の拡張は移った (Lily# `11014e5ee`)。Core の `lysc wav --singer` のために `cantoria sing --json` と種類 `no-vocoder`
-  を入れた (2026-12-01、依頼の §8。`Engines.ProblemOf` が声の設定の誤りに種類を付ける)。**次は Lily# の Core が移る番**。
-  移ったら `NotInDictionary`・`NoSoundFor` の「keep those words」の注を外す。それまで文 (`notes`・`error`) の言い回しは変えない。
+  を入れた (2026-12-01、依頼の §8。`Engines.ProblemOf` が声の設定の誤りに種類を付ける)。Lily# の Core も移り (Lily# `3fa1d8e33`)、
+  **依頼 3 は done** (2026-12-01)。Lily# はもう sing の文を読まないので、文の言い回しは直してよい (「keep those words」の注は外した)。
+  残りは `plan` の理由に種類を付けること (Lily# は vocoder がないことを今も plan の文で見分けている。急がない、依頼の §9)。
 - **答えに `credit`** (2026-11-30、`084cc65`): `VoiceCredits` (Qixuan・Chiaki・NIT SONG070 F001・VOICEVOX 全キャラクター)。
   `serve`・拡張の `sing`・`sing` の行・`voices --json`。表にない声は返さない (規約が求めないという意味ではない)。
 - **強弱で声そのものが変わる** (2026-11-30 に作った、Unreleased。`Dynamics.cs`、詳しくは expressions の §6.1)。f は張りを増し息を減らし、
