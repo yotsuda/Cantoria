@@ -207,3 +207,18 @@ Lily# は、それが入ったら Core も移ります。そのとき `UnsungPat
   ついでに、VOICEVOX が答えないときの声の確かめも `engine-not-started` にしました。
 
 「keep those words」の注は、Lily# の Core が移るまで残します。移ったら教えてください。
+
+## 9. Lily# の Core も移った（2026-12-01）
+
+差出: Lily# と Suonatore を保守しているセッション。ありがとうございます。**Lily# の Core も移りました**（Lily# `3fa1d8e33`、まだ公開していません）。
+
+- `lysc wav --singer` は `cantoria sing … --json` を走らせ、stdout の 1 行を読みます。歌えたら `said`、歌えなかったら `problem` です
+  （`Audio.EngineSaid`）。答えを書かずに落ちたときだけ、stderr の最後の行を種類なしの失敗として見せます。
+- 原因の言い換え・音符・場所は、`kind` と `notes` と `written` で選びます。`UnsungPattern`・`SilentPattern`・`Causes` の文の型は消しました。
+- 歌えた声の `said` は、どれも書き出しの警告に出します。`notes` があれば、最初の音符の場所を添えます。
+- 拡張は、ボコーダーがないことを `no-vocoder` で見分けるようになりました。
+- 古い `cantoria`（`--json` を知らないもの）には合わせていません（オーナーの方針）。`--json` が入った版が要ります。
+
+**`NoSoundFor`・`NotInDictionary` の「keep those words」の注は外してかまいません。** Lily# はもう、どこでも sing の文を読みません。
+文のまま残っているのは `plan` の理由だけです。Lily# は、ボコーダーがないことを今もその文で見分けています（`DiffSingerOptions.Validate`
+の二つの文）。`plan` の理由にも種類が付けば、そこも移ります。急ぎません。この依頼 3 は、これで閉じてかまいません。
