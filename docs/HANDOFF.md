@@ -13,7 +13,8 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   アプリ独自の申し出、声のメタデータ、再配布できる声、DirectML と ARM64、バグ報告先)。返信はオーナーが送る。GitHub への投稿も頼む。
   - Chiaki を `VoiceGenders` に female で載せた (オーナーの決定、次の版)。`C:\Tools\voices\Chiaki` (v1.6、Hugging Face
     chiakic/chiaki-diffsinger) が手を入れずに ja・ko・zh・en を歌った (CPU、7 s の句が 6〜10 s)。vocoder は声の中の `dsvocoder`。
-  - 未決 (オーナー): CLI と JSON の保証、アプリ独自の申し出、声のメタデータ、Windows ARM64。
+  - 未決 (オーナー): CLI と JSON の保証 (#6)、アプリ独自の申し出 (#2)、声のメタデータ (#3)、Windows ARM64 (#5)。
+    Discussion #1 に 8 つの質問と答えが載った (2026-11-30)。筆音クミの en VCCV・zh・ko は #4。
 
 - **roadmap E: utau を入れた** (2026-11-28、オーナーの求め「utau エンジンのサポートを追加して」。Unreleased)。設計は `docs/design.md` §3.5。
   - WORLD (mmorise、Modified BSD) を `native/world` の `cantoria_world` に。`native/` は sinsy と一つの CMake になり、
