@@ -7,6 +7,14 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 
 ## 現在地 (2026-11-28)
 
+- **初めての外部の呼び手** (2026-11-30): The Dabom Project (dabom.org、視覚障害者向けのソフト) の音楽エディタ Sonada が
+  cantoria.exe 0.6.0 を同梱して呼ぶ (`sing … --voice diffsinger/<name> --voices-dir … --cpu`)。声は Chiaki
+  (chiaki.ch、作者の許可を得て公式から取らせる)。メールで 8 つの質問 (同梱とクレジット、CLI と JSON の安定性、声、
+  アプリ独自の申し出、声のメタデータ、再配布できる声、DirectML と ARM64、バグ報告先)。返信はオーナーが送る。GitHub への投稿も頼む。
+  - Chiaki を `VoiceGenders` に female で載せた (オーナーの決定、次の版)。`C:\Tools\voices\Chiaki` (v1.6、Hugging Face
+    chiakic/chiaki-diffsinger) が手を入れずに ja・ko・zh・en を歌った (CPU、7 s の句が 6〜10 s)。vocoder は声の中の `dsvocoder`。
+  - 未決 (オーナー): CLI と JSON の保証、アプリ独自の申し出、声のメタデータ、Windows ARM64。
+
 - **roadmap E: utau を入れた** (2026-11-28、オーナーの求め「utau エンジンのサポートを追加して」。Unreleased)。設計は `docs/design.md` §3.5。
   - WORLD (mmorise、Modified BSD) を `native/world` の `cantoria_world` に。`native/` は sinsy と一つの CMake になり、
     **`tools/build-sinsy.ps1` は `tools/build-native.ps1` に名前を変えた** (CI・release・pack-extension も)。

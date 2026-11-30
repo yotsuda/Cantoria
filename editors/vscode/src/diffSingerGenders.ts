@@ -17,6 +17,9 @@ export const DIFFSINGER_GENDERS: Readonly<Record<string, 'female' | 'male'>> = {
     // The voice Download a Voice offers: listed, a fresh computer's `singer female` comes to it without a note.
     'Qixuan': 'female',
 
+    // Its author does not say; the voice's page calls her "she" (owner's decision 2026-11-30; Sonada sings with it).
+    'Chiaki': 'female',
+
     // Not listed on purpose: Nishiren, a non-binary voice.
 };
 
