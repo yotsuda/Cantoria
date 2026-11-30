@@ -172,6 +172,14 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   Lily# が `note N` の言い回しを読むのをやめるまで、文 (`notes`・`error`) は変えない。
 - **答えに `credit`** (2026-11-30、`084cc65`): `VoiceCredits` (Qixuan・Chiaki・NIT SONG070 F001・VOICEVOX 全キャラクター)。
   `serve`・拡張の `sing`・`sing` の行・`voices --json`。表にない声は返さない (規約が求めないという意味ではない)。
+- **次に作る: 強弱で声そのものが変わる** (2026-11-30、オーナーが着手を選んだ。新しい会話で始める)。今の `Level`/`LevelEnd` は
+  `SungLevels` が歌った後に音量を掛けるだけ。Lily# の変更は要らない。計画:
+  1. 強弱 (mf を 0 とした dB) から曲線を作り、表情と同じ道で声の入力に足す: f は張りを増し明るく、p は息を混ぜ張りを緩める。
+     DiffSinger は `DiffSingerSinger.ExpressionRow` の tension・breathiness・voicing (声が持つ入力だけ。Nishiren 全部、
+     Chiaki 張りと息、Qixuan 息と voicing、TIGER なし)、UTAU は `UtauSinger.Shaped` の傾きと ap。音量の掛け算は残す。
+  2. 句の鍵に強弱を入れる (DiffSinger の phrase key と `PhrasedSinger` の鍵。入れないと古い音が返る)。
+  3. 試験と聞き比べ: 同じ旋律の pp・mf・ff と pp→ff のクレッシェンドを Nishiren・Chiaki・重音テト (`utau/重音テト統合`) で。
+  4. 量は仮の値で作り、表情の聞き比べ (`expr`) と**一緒に**オーナーに聞いてもらう (同じ入力を動かすので釣り合いも決める)。
 
 **次の一手**:
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、
