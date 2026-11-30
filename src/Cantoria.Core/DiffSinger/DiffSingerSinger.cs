@@ -16,7 +16,7 @@ namespace Cantoria.DiffSinger;
 /// Sings through a DiffSinger voice in the OpenUtau format, in this process over ONNX Runtime.
 /// The models stay loaded for this object's life (the first render pays for loading them).
 /// </summary>
-public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpressions, IDisposable
+public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpressions, ISingDynamics, IDisposable
 {
     private const int HeadFrames = 8;
     private const int TailFrames = 8;
@@ -103,6 +103,12 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
     private const float BreathyDb = 12, BreathyByVoicingDb = -8, WhisperVoicingDb = -40, WhisperBreathDb = 20,
         BreathOutVoicingDb = -30, BreathOutBreathDb = 10, TensionStep = 5, ColourStep = 0.35f, CrispVelocity = 0.65f;
 
+    // How much the dynamics move it, at ff (loud) and at pp (soft) (a trial, 2026-11-30: to be set by
+    // ear with the expressions above). Only the inputs a voice was trained on are moved: Nishiren
+    // all but energy, Chiaki tension and breath, Qixuan breath and voicing, TIGER none.
+    private const float LoudTension = 4, SoftTension = -3, LoudBreathDb = -4, SoftBreathDb = 8,
+        LoudVoicingDb = 2, SoftVoicingDb = -3, LoudEnergyDb = 4, SoftEnergyDb = -4, TensionMost = 6;
+
     /// <summary>What the expressions the notes write add to a curve the acoustic model is told, a frame
     /// (gender, the variance curves) — or, for velocity, the factor on it; null when none touches it.</summary>
     private float[]? ExpressionRow(string name, IReadOnlyList<SungNote> notes, int frames, double frameMs, double startMs)
@@ -146,6 +152,21 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
                 }
                 return null;
         }
+        // The dynamics move the voice too (Dynamics.cs): forte presses it and takes breath out, piano
+        // loosens it and lets breath in.
+        var (loudBy, softBy) = name switch
+        {
+            "tension" => (LoudTension, SoftTension),
+            "breathiness" => (LoudBreathDb, SoftBreathDb),
+            "voicing" => (LoudVoicingDb, SoftVoicingDb),
+            "energy" => (LoudEnergyDb, SoftEnergyDb),
+            _ => (0f, 0f),
+        };
+        if ((loudBy != 0 || softBy != 0) && Dynamics.Frames(notes, frames, frameMs, startMs) is { } dynamic)
+        {
+            parts.Add((dynamic.Select(Dynamics.Loud).ToArray(), loudBy));
+            parts.Add((dynamic.Select(Dynamics.Soft).ToArray(), softBy));
+        }
         if (parts.Count == 0)
         {
             return null;
@@ -156,6 +177,15 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
             for (int i = 0; i < frames; i++)
             {
                 row[i] += amount[i] * by;
+            }
+        }
+        if (name == "tension")
+        {
+            // Chiaki sang tension +5 (tense) well and broke down at +9 (tense at ff), some 10 dB
+            // quieter and rasping (2026-11-30): the two together go no further than this.
+            for (int i = 0; i < frames; i++)
+            {
+                row[i] = Math.Clamp(row[i], -TensionMost, TensionMost);
             }
         }
         return row;
@@ -379,7 +409,7 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
             var phrase = words.GetRange(first, count).Select(w => Shifted(w, startSeconds)).ToList();
             double? breathRoom = first + count < words.Count ? EndBreathRoom(words[first + count - 1], words[first + count]) : null;
             var key = new PhraseKey(speaker, language,
-                [.. phrase.Select(w => $"{string.Join(' ', w.Phonemes)}|{w.Notes.Count}{Vibrato.KeyOf(w.Notes)}{Bend.KeyOf(w.Notes)}{SingCurves.KeyOf(w.Notes)}{Expressions.KeyOf(w.Notes)}"), .. singKey],
+                [.. phrase.Select(w => $"{string.Join(' ', w.Phonemes)}|{w.Notes.Count}{Vibrato.KeyOf(w.Notes)}{Bend.KeyOf(w.Notes)}{SingCurves.KeyOf(w.Notes)}{Expressions.KeyOf(w.Notes)}{Dynamics.KeyOf(w.Notes)}"), .. singKey],
                 phrase.SelectMany(w => w.Notes).Select(n => new PhraseNote(n.Start, n.Duration, n.Pitch, n.Breath)).ToList(),
                 breathRoom);
             var kept = _phrases.TryGet(key, out var found) ? found : null;

@@ -339,6 +339,29 @@ public sealed class UtauTests : IDisposable
     }
 
     [Fact]
+    public async Task TheDynamics_ChangeTheVoiceItself_AndMfLeavesItAsItIs()
+    {
+        if (!UtauOptions.Built)
+        {
+            return;
+        }
+        using var singer = new UtauSinger(new UtauOptions(SungBank()));
+        async Task<float[]> Sung(double? level) => (await singer.SingAsync(new SungScore([
+            new SungNote(0, 1, 60, "あ", Level: level),
+            new SungNote(1, 1, 64, "か", Level: level),
+        ]))).Samples;
+        // Zero crossings a second over the held vowel: the higher the partials, the more.
+        static double Crossings(float[] x) => Enumerable.Range(4410, 30000).Count(i => x[i] * x[i + 1] < 0) / (30000 / 44100.0);
+        var plain = await Sung(null);
+        Assert.Equal(plain, await Sung(Math.Pow(86 / 90.0, 2)));     // mf
+        var ff = await Sung(Math.Pow(102 / 90.0, 2));
+        var pp = await Sung(Math.Pow(62 / 90.0, 2));
+        _output.WriteLine($"zero crossings: pp {Crossings(pp):0}, mf {Crossings(plain):0}, ff {Crossings(ff):0}");
+        Assert.True(Crossings(ff) > Crossings(plain) * 1.05, "ff is brighter");
+        Assert.NotEqual(plain, pp);
+    }
+
+    [Fact]
     public async Task ARecordingTheOtoNamesNotThere_IsSaidSo()
     {
         if (!UtauOptions.Built)

@@ -98,8 +98,9 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
                 }
                 var key = new PhraseKey(null, $"{score.Language}@{score.SampleRate}{SingSettings.KeyOf(sing)}",
                     // What is written on the notes besides the words, for an engine that sings it (UTAU:
-                    // vibrato, bends, expressions): a phrase changed only there is not the one kept.
-                    phrase.Select(n => $"{n.Lyric}|{n.Melisma}|{n.Inhale}|{n.Hyphen}{DiffSinger.Vibrato.KeyOf([n])}{DiffSinger.Bend.KeyOf([n])}{Expressions.KeyOf([n])}").ToList(),
+                    // vibrato, bends, expressions, dynamics): a phrase changed only there is not the one
+                    // kept. The levels only where the voice follows them: the others are scaled after.
+                    phrase.Select(n => $"{n.Lyric}|{n.Melisma}|{n.Inhale}|{n.Hyphen}{DiffSinger.Vibrato.KeyOf([n])}{DiffSinger.Bend.KeyOf([n])}{Expressions.KeyOf([n])}{(inner is ISingDynamics ? Dynamics.KeyOf([n]) : "")}").ToList(),
                     phrase.Select(n => new PhraseNote(n.Start, n.Duration, n.Pitch, n.Breath)).ToList(),
                     null);
                 phrases.Add((start, notes[to].End - start, phrase, key, sing));

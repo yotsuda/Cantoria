@@ -15,7 +15,9 @@ namespace Cantoria;
 /// <param name="Melisma">True when the note continues the previous syllable's vowel and carries no lyric.</param>
 /// <param name="Breath">True when the singer breathes after this note (a phrase ends).</param>
 /// <param name="Level">The note's loudness as a factor on the sung audio, 1 for as sung; null is 1.
-/// The engines do not sing louder or softer for a marking, so it is applied to what they sang.</param>
+/// The engines do not sing louder or softer for a marking, so it is applied to what they sang
+/// (<see cref="SungLevels"/>); a voice that can also sings it as a pressed or a breathy voice
+/// (<see cref="Cantoria.Dynamics"/>).</param>
 /// <param name="LevelEnd">The factor at the note's end, for a swell across it; null is <see cref="Level"/>.</param>
 /// <param name="Inhale">True when the singer takes an audible breath between this note and the next,
 /// which follows closely (a breath mark), where a rest is only silence.</param>

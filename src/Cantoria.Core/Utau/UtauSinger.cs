@@ -24,7 +24,7 @@ namespace Cantoria.Utau;
 /// consonant sounds before its note) and is cut from what is sung. The audio is at the voicebank's
 /// sample rate.</para>
 /// </summary>
-public sealed class UtauSinger : ISinger, ISingExpressions, IDisposable
+public sealed class UtauSinger : ISinger, ISingExpressions, ISingDynamics, IDisposable
 {
     /// <summary>WORLD's frame period, ms.</summary>
     public const double FrameMs = 5;
@@ -65,19 +65,26 @@ public sealed class UtauSinger : ISinger, ISingExpressions, IDisposable
     public IReadOnlyList<string> SungExpressions => Expressions.All;
 
     /// <summary>How much of each expression a frame of the pitch curve's clock: null where none is written.</summary>
-    private sealed record Shapes(float[]? Breathy, float[]? Whisper, float[]? Tense, float[]? Relaxed, float[]? Dark, float[]? Bright, float[]? BreathOut, float[]? Crisp)
+    private sealed record Shapes(float[]? Breathy, float[]? Whisper, float[]? Tense, float[]? Relaxed, float[]? Dark, float[]? Bright, float[]? BreathOut, float[]? Crisp,
+        float[]? Dynamic)
     {
-        public bool Any => new[] { Breathy, Whisper, Tense, Relaxed, Dark, Bright, BreathOut, Crisp }.Any(a => a is not null);
+        public bool Any => new[] { Breathy, Whisper, Tense, Relaxed, Dark, Bright, BreathOut, Crisp, Dynamic }.Any(a => a is not null);
     }
 
     // How far each expression moves the synthesis at its fullest (a trial, 2026-11-29: to be set by ear).
     private const double BreathyMix = 0.5, BreathOutMix = 0.85, TiltPerOctaveDb = 3, ColourSemitones = 1, CrispDb = 4;
 
+    // How far the dynamics move it, at ff (loud) and pp (soft) (a trial, 2026-11-30: to be set by ear with the
+    // expressions): forte tilts the envelope up and takes breath out of the aperiodicity, piano tilts it down
+    // and mixes breath in. A tilt of 1 is TiltPerOctaveDb.
+    private const double LoudTilt = 0.8, LoudBreathOut = 0.3, SoftTilt = 0.7, SoftBreathMix = 0.3;
+
     private static Shapes ShapesOf(SungScore score, int frames, double lead)
     {
         float[]? Of(string word) => Expressions.Frames(score.Notes, word, frames, FrameMs, -lead * 1000);
         return new Shapes(Of(Expressions.Breathy), Of(Expressions.Whisper), Of(Expressions.Tense), Of(Expressions.Relaxed),
-            Of(Expressions.Dark), Of(Expressions.Bright), Of(Expressions.BreathOut), Of(Expressions.Crisp));
+            Of(Expressions.Dark), Of(Expressions.Bright), Of(Expressions.BreathOut), Of(Expressions.Crisp),
+            Dynamics.Frames(score.Notes, frames, FrameMs, -lead * 1000));
     }
 
     /// <summary>
@@ -85,18 +92,29 @@ public sealed class UtauSinger : ISinger, ISingExpressions, IDisposable
     /// curve's clock: breath mixed into the aperiodicity (breathy, a breath out); a whisper, and the
     /// last of a breath out, made unvoiced; tension as a tilt of the envelope (tense lifts the highs,
     /// relaxed lowers them, the frame's power kept); colour as the envelope moved along the
-    /// frequencies (bright up, dark down); a crisp consonant louder. Gives the frame's pitch back.
+    /// frequencies (bright up, dark down); a crisp consonant louder. The dynamics (<see cref="Dynamics"/>)
+    /// tilt it too, and take breath out (forte) or mix it in (piano). Gives the frame's pitch back.
     /// </summary>
     private static double Shaped(Shapes s, int c, double f0, double[] sp, double[] ap, int row, int width, int fs, int fft, bool consonant)
     {
         static double A(float[]? a, int i) => a is null ? 0 : a[Math.Clamp(i, 0, a.Length - 1)];
-        double breath = Math.Min(1, A(s.Breathy, c) * BreathyMix + A(s.BreathOut, c) * BreathOutMix), whisper = A(s.Whisper, c);
+        float dynamic = s.Dynamic is null ? 0 : s.Dynamic[Math.Clamp(c, 0, s.Dynamic.Length - 1)];
+        double loud = Dynamics.Loud(dynamic), soft = Dynamics.Soft(dynamic);
+        double breath = Math.Min(1, A(s.Breathy, c) * BreathyMix + A(s.BreathOut, c) * BreathOutMix + soft * SoftBreathMix), whisper = A(s.Whisper, c);
         double mix = Math.Min(1, breath + whisper);
         if (mix > 0)
         {
             for (int b = 0; b < width; b++)
             {
                 ap[row + b] += (1 - ap[row + b]) * mix;
+            }
+        }
+        else if (loud > 0)
+        {
+            double keep = 1 - Math.Min(0.9, loud * LoudBreathOut);
+            for (int b = 0; b < width; b++)
+            {
+                ap[row + b] *= keep;
             }
         }
         if (whisper > 0.5 || A(s.BreathOut, c) > 0.9)
@@ -117,7 +135,7 @@ public sealed class UtauSinger : ISinger, ISingExpressions, IDisposable
             }
             Array.Copy(moved, 0, sp, row, width);
         }
-        double tilt = A(s.Tense, c) - A(s.Relaxed, c);
+        double tilt = A(s.Tense, c) - A(s.Relaxed, c) + loud * LoudTilt - soft * SoftTilt;
         if (tilt != 0)
         {
             double before = 0, after = 0;

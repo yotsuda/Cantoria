@@ -30,6 +30,33 @@ public class PhrasedSingerTests
 
     private static SungNote[] Phrase(double at, string a, string b, double pitch = 60) => [new(at, 0.5, pitch, a), new(at + 0.5, 0.5, pitch + 1, b)];
 
+    /// <summary>A <see cref="Fake"/> whose voice follows the dynamics.</summary>
+    private sealed class FollowsDynamics(Fake fake) : ISinger, ISingDynamics
+    {
+        public string Name => fake.Name;
+        public Task<SungAudio> SingAsync(SungScore score, CancellationToken ct = default) => fake.SingAsync(score, ct);
+    }
+
+    [Fact]
+    public async Task APhraseWhoseLevelsChanged_IsSungAgain_ByAVoiceThatFollowsThem_AndKept_ByOneScaledAfter()
+    {
+        SungScore At(double level) => new([.. Phrase(0, "か", "き").Select(n => n with { Level = level })]);
+        var follows = new Fake();
+        using (var singer = new PhrasedSinger(new FollowsDynamics(follows)))
+        {
+            await singer.SingAsync(At(0.5));
+            await singer.SingAsync(At(1.4));
+        }
+        Assert.Equal(2, follows.Sung.Count);
+        var scaled = new Fake();
+        using (var singer = new PhrasedSinger(scaled))
+        {
+            await singer.SingAsync(At(0.5));
+            await singer.SingAsync(At(1.4));
+        }
+        Assert.Single(scaled.Sung);
+    }
+
     [Fact]
     public async Task EachPhrase_IsSungApart_AndStandsWhereTheScoreHasIt()
     {

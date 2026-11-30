@@ -152,6 +152,41 @@ plain より 12 dB 下)。tense はゼロ交差 1341 → 1948/s、relaxed 509/s�
 breathOut の最後の「こ」0.85、kobushi +110 / −40 セント。dark・bright はどちらの声でも差が小さい (耳で)。
 聞き比べ用 `scratchpad\expr\{nishiren,teto}-{語}.wav` (消えうる。楽譜は同じ所の `{語}.json`)。
 
+### 6.1 強弱も同じ入力を動かす (2026-11-30、`src/Cantoria.Core/Dynamics.cs`)
+
+強弱 (`level`・`levelEnd`) は `SungLevels` が歌った後に音量を掛けるだけだった。今は声そのものも変わる: f は張りを増し息を減らし、
+p は息を混ぜ張りを緩める。音量の掛け算は残す。Lily# の変更は要らない (今送っている level で効く)。
+
+- 目盛り: Lily# の level は (velocity / 90)²。mf (86) を 0、ff (102、mf から +2.96 dB) を 1、pp (62、−5.68 dB) を −1 とする
+  (`Dynamics.Of`)。level のない音符も mf (声そのまま。SungLevels では 1 で、mf より 0.8 dB 大きいが、声は変えない)。
+  ±1.5 で止める (fff ≈ 1.3、ppp ≈ 1.5)。0.01 未満は mf (Lily# は 4 桁に丸めて送る)。
+- 曲線 (`Dynamics.Frames`): 音符の level から levelEnd へ、休みは前の値を保ち、最初の音符の前はその音符の値、0.12 s の移動平均。
+- 量 (ff で / pp で、仮):
+
+| エンジン | f (1 で) | p (−1 で) |
+|---|---|---|
+| DiffSinger | tension +4、breathiness −4 dB、voicing +2 dB (energy +4 dB、持つ声はまだない) | tension −3、breathiness +8 dB、voicing −3 dB |
+| UTAU | 包絡の傾き +0.8 (× 3 dB/oct、電力は保つ)、非周期性を 30 % 減らす | 傾き −0.7、息を 30 % 寄せる |
+
+  声が持つ入力だけが動く: Nishiren は tension・breathiness・voicing、Chiaki は tension・breathiness、Qixuan は breathiness・voicing、TIGER はなし。
+- **張りの足し算は ±6 で止める** (表情と強弱と合わせて。層 3 の設定は別): Chiaki は tense (+5) なら歌うが、ff と重なった +9 で
+  声が崩れた (RMS −28.5 dB、ff だけなら −17.5)。止めた後は −19.6 dB。
+- 句の鍵に level を入れた (DiffSinger、`PhrasedSinger`)。PhrasedSinger は中の歌い手が `ISingDynamics` (UTAU) のときだけ
+  (NEUTRINO・VOICEVOX・Sinsy は強弱で声が変わらないので、強弱だけ変えた句を歌い直さない)。
+
+**測った (2026-11-30、雪やこんこ 2 句、全音符同じ強弱)**。RMS は鳴っている所の dB、ゼロ交差は毎秒、高域は一次差分の RMS ÷ RMS (dB):
+
+| 声 | pp | mf | ff | pp + breathy | ff + tense |
+|---|---|---|---|---|---|
+| Nishiren | −27.0 dB・714・−23.0 | −18.4・1115・−20.5 | −13.4・1535・−18.2 | −29.4・1526・−14.9 | −14.9・1598・−18.2 |
+| Chiaki | −25.6・1039・−24.1 | −19.3・1188・−23.7 | −17.5・1503・−19.2 | −22.7・1442・−18.1 | −19.6・1695・−18.4 |
+| 重音テト (単独音) | −19.8・1560・−18.2 | −14.0・1703・−16.4 | −12.7・2619・−12.0 | −19.8・1718・−18.2 | −15.0・5602・−6.5 |
+
+音量の掛け算は mf → ff が +3 dB、mf → pp が −5.7 dB。DiffSinger は声自身もそちらへ動く (Nishiren の ff は +5 dB、pp は −8.6 dB)。
+重音テトの ff + tense は傾きが 1.8 になり、ゼロ交差が 3 倍・高域 +10 dB で、たぶん硬すぎる (耳で。UTAU の傾きにも上限が要るかもしれない)。
+聞き比べ: `scratchpad\listen\index.html` (この会話の scratchpad、消えうる。§6 の `expr` の wav も写して一緒に並べた)。楽譜と作り方は
+同じ scratchpad の `dyn\make.ps1` (pp・mf・ff・cresc・pp-breathy・ff-tense の JSON を plain.json から作り、3 声で歌う)。
+
 ## 7. 進め方
 
 1. ~~オーナーが語彙と文法を決める~~ → 書きやすさは任された (2026-11-29)。語彙 (4) と文法 (5) はこの版で決めた。
