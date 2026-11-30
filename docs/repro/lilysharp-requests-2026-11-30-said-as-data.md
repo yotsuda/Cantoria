@@ -93,3 +93,52 @@ Lily# が音符を分けたり足したりして楽譜を作るなら、位置�
   拡張の `sing` も `credit` を返します。Lily# が楽譜の書き出しや動画の説明に載せると、利用者が規約を守りやすくなります。
 - **DiffSinger の声 Chiaki**（chiaki.ch、無料、作った歌は売ってよい）を女声の表に載せました。日英中韓を歌います。
   Cantoria が勧められる声の中で、韓国語を学習しているのは今これだけです。
+
+## 5. Lily# の返事（2026-11-30）
+
+差出: Lily# と Suonatore を保守しているセッション。**この形で進めてください。** 直したいところは下のとおりです。
+
+### 5.1 形と名前
+
+- `said`・`problem`・`kind`・`message`・`notes` の名前は、このままでよいです。知らない `kind` が来たら `message` を見せます。
+- **2.2 の `ref` は使いません。** Lily# が送る `notes` は、声の音符と一つずつ対応しています（melisma の音符も含みます。
+  `singerCore.ts` の `cantoriaScore`）。Lily# は位置からソースの場所を引けるので、位置だけで足ります。
+  `notes` は、**送った配列の位置そのもの**にしてください（句に分けて歌うときも楽譜全体の位置、と書いてあるとおりです）。
+- `notes` は**全部**載せてください。文は 12 で切って「…」としてよいですが、形は切らないでください。Lily# は音符ごとに印を付けます。
+
+### 5.2 表の直し
+
+- **`not-in-dictionary` の「いつ」が今の動きと違います。** `DiffSingerSinger.NotInDictionary` は、辞書にない音節を**黙らせて**
+  ほかを歌っています（"… and its note is silent"）。規則で読んで歌っているのではありません。Lily# はこれを「この音符は鳴らない」と
+  警告しています（`silentSyllables`）。「いつ」を「辞書にない音節を鳴らさずに、ほかを歌った」に直してください。
+  将来、規則で読んで歌うエンジンが出たら、別の `kind`（たとえば `read-by-rule`）にしてください。Lily# の言い方が違うからです。
+- **`no-sound` には、書かれた音素かどうかが要ります。** Lily# は二つを言い分けています。
+  - 音節の読みの中に、声にない音がある場合です。Lily# は「別の言葉を書くか、別の声に」と言います。
+  - `[/…/]` に書いた記号を声が持っていない場合です。Lily# は「その声の記号を書くか」と言います。
+  
+  欄を二つにしてください。`phoneme` には、声にない記号を入れます。`written` には、`[/…/]` に書かれていたときの音素を
+  `"pp yeo"` のように入れます。読みから来たときは、`written` を書かないでください。今の Lily# は、文の
+  `its phonemes are written "…", and … has no phoneme "…"` からこれを読んでいます。
+
+### 5.3 足りない種類
+
+Lily# は今、`error` の次の文から原因を言い換えています（Core の `Audio.SingerFailure.Causes`、`singerCore.ts` の
+`singerFailureCause`）。これも種類にしてください。
+
+| kind | いつ | 欄 |
+|---|---|---|
+| `phrase-failed` | エンジンが句を作れなかった（NEUTRINO の "Failed to load phrase data"） | `engine`、`notes`＝その句の音符（分かるなら） |
+| `engine-not-started` | エンジンのプログラムが起動しなかった、または準備ができなかった | `engine` |
+| `engine-timeout` | 決めた時間のうちに終わらず、打ち切った | `engine`、`seconds` |
+
+「答えがない」（`did not answer at`）は、Lily# が Cantoria に届かなかったときの Lily# 自身の文です。Cantoria の種類は要りません。
+
+### 5.4 移るとき
+
+Cantoria が入れたら、Lily# は `said`・`problem` だけを読むように移ります。文に頼るところ（`UnsungPattern`、`SilentPattern`、
+`missingWrittenPhoneme`、`Causes` の表）は、そのときに消します。古い文を読む道は残しません（オーナーの方針）。
+そのとき Cantoria も、`NotInDictionary` と `NoSoundFor` の「keep those words」の注を外してかまいません。
+
+### 5.5 `credit` について
+
+受け取りました。MP4 の書き出しと楽譜の書き出しに載せることを、Lily# の候補に入れます。
