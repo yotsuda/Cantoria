@@ -220,7 +220,7 @@ static int Voices(string[] rest)
     }
     if (a.Json)
     {
-        Console.WriteLine(JsonSerializer.Serialize(voices.Select(v => new { id = v.Id, engine = v.Engine, name = v.Name, label = v.Label, language = v.Language, languages = v.Languages, gender = v.Gender, licence = v.Licence }), Wire()));
+        Console.WriteLine(JsonSerializer.Serialize(voices.Select(v => new { id = v.Id, engine = v.Engine, name = v.Name, label = v.Label, language = v.Language, languages = v.Languages, gender = v.Gender, licence = v.Licence, credit = v.Credit }), Wire()));
         return 0;
     }
     // The id first, as it always was; then what the voice says of itself, where it says.
@@ -457,6 +457,10 @@ static async Task<int> Sing(string[] rest)
         await File.WriteAllBytesAsync(a.Output, Wav.Write(audio));
         Console.Error.WriteLine($"cantoria: {singer.Name} sang {score.Notes.Count} notes, {audio.Duration:0.##} s at {audio.SampleRate} Hz, "
             + $"in {watch.Elapsed.TotalSeconds:0.#} s{ProviderOf(singer)} -> {a.Output}");
+        if (VoiceCredits.Of(singer.Name) is { } credit)
+        {
+            Console.Error.WriteLine($"cantoria: where you publish it, credit the voice as its terms ask: {credit}");
+        }
         return 0;
     }
     catch (SingerException e)
@@ -731,6 +735,8 @@ static async Task<int> Serve(string[] rest)
                         sampleRate = audio.SampleRate,
                         seconds = Math.Round(watch.Elapsed.TotalSeconds, 2),
                         voice = singer.Name,
+                        // What a published work made with it is to say of the voice (VoiceCredits); null where none is written down.
+                        credit = VoiceCredits.Of(singer.Name),
                         provider = DiffSingerOf(singer)?.Provider,
                         notes = said.Count > 0 ? said : null,
                     }, json));

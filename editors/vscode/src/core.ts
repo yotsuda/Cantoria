@@ -605,6 +605,8 @@ export interface ServeAnswer {
     id?: string; wav?: string; duration?: number; sampleRate?: number; seconds?: number; error?: string;
     /** Where a DiffSinger voice's models ran: `DirectML` or `CPU` (0.4.0); absent for NEUTRINO. */
     provider?: string;
+    /** The credit the voice's terms ask of a published work (`VoiceCredits`), where Cantoria has it written down. */
+    credit?: string;
     /** What the singer has to say of the score it sang: a setting the voice does not take, a value
      *  brought within its range. Sentences for whoever wrote the score. */
     notes?: string[];

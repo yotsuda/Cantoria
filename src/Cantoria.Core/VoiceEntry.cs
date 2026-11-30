@@ -26,6 +26,8 @@ public sealed record VoiceEntry(string Id, string Engine, string Name, string La
     public string? Gender { get; init; }
     /// <summary>The terms it is used under, where the voice or its engine states them.</summary>
     public string? Licence { get; init; }
+    /// <summary>The credit its terms ask of a published work, where <see cref="VoiceCredits"/> has it.</summary>
+    public string? Credit { get; init; }
 
     /// <summary>Whether the voice says it sings <paramref name="language"/>: its list of languages, else its one.</summary>
     public bool Sings(string language) => Languages?.Contains(language) ?? Language == language;
@@ -84,6 +86,7 @@ public static partial class VoiceEntries
                 Language = languages.Count > 0 ? languages[0] : null,
                 Languages = languages.Count > 0 ? languages : null,
                 Gender = VoiceGenders.DiffSinger.GetValueOrDefault(name),
+                Credit = VoiceCredits.DiffSinger.GetValueOrDefault(name),
             };
             entries.Add(entry);
             var colors = SpeakerColors(character ?? "");
@@ -102,6 +105,7 @@ public static partial class VoiceEntries
             Language = "ja",
             Gender = VoiceGenders.Voicevox.GetValueOrDefault(v.Speaker),
             Licence = $"Credit \"VOICEVOX:{v.Speaker}\" and follow the character's terms",
+            Credit = $"VOICEVOX:{v.Speaker}",
         }).ToList();
 
     /// <summary>The Sinsy voices in a folder (<see cref="SinsyOptions.Voices"/>), all Japanese. An HTS voice
@@ -112,6 +116,7 @@ public static partial class VoiceEntries
         {
             Language = "ja",
             Gender = SinsyGender().Match(name) is { Success: true } m ? (m.Groups[1].Value == "f" ? "female" : "male") : null,
+            Credit = VoiceCredits.Sinsy.GetValueOrDefault(name),
         }).ToList();
 
     /// <summary>The UTAU voicebanks in a folder (<see cref="Utau.UtauOptions.Voices"/>), each singing the

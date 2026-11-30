@@ -365,7 +365,11 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
   `neutrino/MERROW`) and `output` (default `<out-dir>\<id>.wav`, `--out-dir`
   default `%TEMP%\cantoria`) are optional; `score` or `scoreFile` is required.
   An `id` is echoed; a request without one gets its ordinal. The answer names
-  the `voice` that sang. `{"command":"voices"}` answers `{"voices":[…]}`.
+  the `voice` that sang, and its `credit`: what a published work made with it is to say of the
+  voice, word for word as its terms ask (`VoiceCredits`: Qixuan, Chiaki, NIT SONG070 F001, every
+  VOICEVOX character; absent where none is written down, which does not mean none is asked).
+  `sing` prints it on a line of its own, `voices --json` gives each voice's.
+  `{"command":"voices"}` answers `{"voices":[…]}`.
 - `{"command":"plan","asked":[{"part":"alto","gender":"female","language":"la"}],"defaults":{"female":"","male":""}}`
   answers `{"id":…,"plan":{"ready":false,"singers":[…]}}` — §4.3's JSON, inside `plan` so that its
   `ready` is not taken for the first line's. Instead of `asked`, a `score` or `scoreFile` with
@@ -395,7 +399,7 @@ developer's build — with pickers (**Choose NEUTRINO Folder…**, **Choose Defa
   version: string, apiVersion: 1,
   status(): Promise<{ ready, program, backend: 'neutrino', neutrinoFolder, voice, voices, problems }>,
   voices(): Promise<{ id, engine, name, label, language?, licence? }[]>,    // id = 'engine/name' (0.2.0)
-  sing(score, { voice?, signal? }): Promise<{ wav, duration, sampleRate, cached }>,   // the README's score; voice an id; signal lets go at the next phrase
+  sing(score, { voice?, signal? }): Promise<{ wav, duration, sampleRate, cached, notes?, credit? }>,   // the README's score; voice an id; signal lets go at the next phrase
   release(): void,                                                          // let the engine go
   resolveSinger(singer, { language?, gender? }): Promise<{ voice, note? }>, // the voice a score's singer comes to here
   plan(score | { asked }, { voice?, gender? }): Promise<{ ready, singers }>, // who would sing it, without singing (§4.3)
