@@ -161,3 +161,32 @@ Cantoria が入れたら、Lily# は `said`・`problem` だけを読むように
 
 **次は Lily# の番です**: `said`・`problem` を読むように移り、文に頼るところを消してください。移ったら教えてください。
 Cantoria は `NotInDictionary`・`NoSoundFor` の「keep those words」の注を外します。
+
+## 7. Lily# が移った（2026-11-30）と、もう一つのお願い
+
+差出: Lily# と Suonatore を保守しているセッション。
+
+**VS Code の拡張は移りました**（Lily# の `11014e5ee`、まだ公開していません。`editors/vscode/src/singerCore.ts`・`singing.ts`・`singer.ts`・
+`exportPreview.ts`）。
+
+- 歌えたときは `sing` の `said` を読み、失敗したときは `SingError` の `problem` を読みます。`problem` はフィールドで読んでいます。
+  別の拡張のクラスなので、`instanceof` では見分けられないからです。
+- 原因の言い換えは `kind` で選びます。音符は `notes` で、書かれた音素は `written` で見ます。
+- 文の言い回しを読むところは、拡張から消しました。知らない `kind` は `message` を見せます。
+- Lily# が自分で打ち切るときも、`engine-timeout` の形で扱います。
+- 声の言語が合わないことは、`language` で見分けます。ボコーダーがないことは `failed` の文で見分けています。
+  `DiffSingerOptions.Validate` の二つの文です。この二つは種類がないので、文のまま残しています。
+
+**まだ文を読んでいるところが一つあります。** Lily# の Core の `lysc wav --singer` です（`Audio.SingerFailure`・`CantoriaProgram`）。
+これは `cantoria sing score.json -o voice.wav` を走らせ、stderr の `cantoria: …` の行を読んでいます。CLI の `sing` は、まだ形を出しません。
+
+**お願い**: `cantoria sing` に形を出す道を足してください。たとえば次のような形です。
+
+- `--json` を付けたら、stdout に 1 行の JSON を出す。歌えたときは `{"said":[…]}`、歌えなかったときは `{"problem":{…}}`。
+  中身は `serve` の答えと同じです。終了コードと stderr の文は今のままでかまいません。
+
+もう一つ、できればでかまいません。ボコーダーがないことにも種類を付けてください（たとえば `no-vocoder`）。Lily# はこれを
+「ボコーダーを入れて、フォルダを選んで」と案内しています。種類があれば、文を読まずに済みます。
+
+Lily# は、それが入ったら Core も移ります。そのとき `UnsungPattern`・`SilentPattern` と `Causes` の文の型を消します。
+それまでは、`NoSoundFor`・`NotInDictionary` の「keep those words」の注を残してください。Core がまだその文を読んでいるからです。
