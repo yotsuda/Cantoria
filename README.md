@@ -103,9 +103,9 @@ How a voice says its gender, by engine (`cantoria voices` shows what each instal
 |---|---|
 | NEUTRINO | the voice's `info.toml` |
 | Sinsy | the voice's name, by the Nitech custom (`…_f001` female, `…_m001` male) |
-| DiffSinger | Cantoria's table, by the voice's folder name: **female** Qixuan, Chiaki; **male** TIGER |
+| DiffSinger | the voice folder's `cantoria.yaml` (below), else Cantoria's table, by the voice's folder name: **female** Qixuan, Chiaki; **male** TIGER |
 | VOICEVOX | Cantoria's table, by the character's name |
-| UTAU | none yet |
+| UTAU | the voicebank folder's `cantoria.yaml` (below) |
 
 A voice that says no gender sings when asked for by name; for a gender alone it is chosen only when
 no installed voice says either gender. Nishiren and 満別花丸 are left out of the tables on purpose:
@@ -115,7 +115,22 @@ correct a voice, change its line in both
 [`diffSingerGenders.ts`](editors/vscode/src/diffSingerGenders.ts) /
 [`voicevoxGenders.ts`](editors/vscode/src/voicevoxGenders.ts) (a test holds them to each other) and
 send a pull request. A DiffSinger voice's languages are those of the dictionaries it carries
-(`dsdur/dsdict-<lang>.yaml`) that Cantoria reads: ja, en, zh, ko.
+(`dsdur/dsdict-<lang>.yaml`) that Cantoria reads: ja, en, zh, ko; an UTAU voicebank's are those its
+aliases are in (kana: ja; an English CVVC bank's: en).
+
+A voice's author, or an application that installs a voice, can say what the voice cannot tell itself
+in a `cantoria.yaml` in the voice's folder (beside `dsconfig.yaml`, or `oto.ini` for a voicebank),
+both lines optional:
+
+```yaml
+gender: female        # or male
+languages: [ja, en]   # the first is the voice's main language
+```
+
+`gender` wins over Cantoria's table. `languages` chooses among the languages Cantoria can read for
+the voice and puts them in its order; a language it cannot read for the voice (one with no
+dictionary) is left out, since the voice would not sing it, and when none of those listed can be
+read the voice says what its dictionaries say.
 
 NEUTRINO writes the 8-second WAV in a few seconds (the first run loads its
 models); a DiffSinger voice takes a few seconds on the CPU, under a second on a

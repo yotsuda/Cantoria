@@ -371,6 +371,47 @@ public class SingerPlanTests
         }
     }
 
+    // Issue #3: a voice's folder says its gender and languages in cantoria.yaml, over the table and the
+    // dictionaries; a language its engine cannot read for it is not said.
+    [Fact]
+    public void AVoicesCantoriaYaml_SaysItsGenderAndWhichLanguagesItSings()
+    {
+        var root = Temp();
+        try
+        {
+            Write(root, "TIGER/dsconfig.yaml", "acoustic: acoustic.onnx\n");
+            foreach (var l in new[] { "ja", "en", "zh" })
+            {
+                Write(root, $"TIGER/dsdur/dsdict-{l}.yaml", "entries: []\n");
+            }
+            Write(root, "TIGER/cantoria.yaml", "# what the table does not know\ngender: Female\nlanguages:\n  - en\n  - 'ja'   # first is English\n  - la\n");
+            Write(root, "Other/dsconfig.yaml", "acoustic: acoustic.onnx\n");
+            Write(root, "Other/dsdur/dsdict-ja.yaml", "entries: []\n");
+            Write(root, "Other/cantoria.yaml", "gender: robot\nlanguages: [la]\n");
+            var voices = VoiceEntries.DiffSinger(root);
+            Assert.Equal(("diffsinger/Other", null, "ja"), (voices[0].Id, voices[0].Gender, voices[0].Language));
+            Assert.Equal(["ja"], voices[0].Languages);
+            Assert.Equal(("diffsinger/TIGER", "female", "en"), (voices[1].Id, voices[1].Gender, voices[1].Language));
+            Assert.Equal(["en", "ja"], voices[1].Languages);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("gender: male\nlanguages: [ja, \"en\"]\n", "male", "ja,en")]
+    [InlineData("languages:\n- Korean\n- zh\n", null, "ko,zh")]
+    [InlineData("gender: [female, male]\n", null, null)]
+    [InlineData("", null, null)]
+    public void ACantoriaYaml_IsReadAsTheExtensionReadsIt(string yaml, string? gender, string? languages)
+    {
+        var said = VoiceFile.Parse(yaml);
+        Assert.Equal(gender, said.Gender);
+        Assert.Equal(languages, said.Languages is null ? null : string.Join(",", said.Languages));
+    }
+
     [Fact]
     public void VoicevoxsStyles_SingJapanese_WithTheGenderOfTheTable_AndTheCreditItsTermsAsk()
     {

@@ -80,12 +80,14 @@ public static partial class VoiceEntries
             var character = ReadOr(Path.Combine(folder, name, "character.yaml"));
             var label = CharacterNameOf(character ?? "") ?? name;
             // The voices sing what their dictionaries spell, in the languages the engine can read through them.
-            var languages = DiffSingerLanguages.Where(l => File.Exists(Path.Combine(folder, name, "dsdur", $"dsdict-{l}.yaml"))).ToList();
+            // A voice's cantoria.yaml says its gender, and which of those languages it sings.
+            var said = VoiceFile.Read(Path.Combine(folder, name));
+            var languages = said.LanguagesOf([.. DiffSingerLanguages.Where(l => File.Exists(Path.Combine(folder, name, "dsdur", $"dsdict-{l}.yaml")))]);
             var entry = new VoiceEntry("diffsinger/" + name, "diffsinger", name, label)
             {
                 Language = languages.Count > 0 ? languages[0] : null,
                 Languages = languages.Count > 0 ? languages : null,
-                Gender = VoiceGenders.DiffSinger.GetValueOrDefault(name),
+                Gender = said.Gender ?? VoiceGenders.DiffSinger.GetValueOrDefault(name),
                 Credit = VoiceCredits.DiffSinger.GetValueOrDefault(name),
             };
             entries.Add(entry);
@@ -145,10 +147,13 @@ public static partial class VoiceEntries
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or SingerException)
             {
             }
+            var said = VoiceFile.Read(Path.Combine(folder, name));
+            languages = said.LanguagesOf(languages);
             return new VoiceEntry("utau/" + name, "utau", name, string.IsNullOrEmpty(label) ? name : label)
             {
                 Language = languages[0],
                 Languages = languages,
+                Gender = said.Gender,
             };
         }).ToList();
 

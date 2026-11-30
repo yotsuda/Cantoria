@@ -11,6 +11,7 @@ import {
     planAsked, planLine, planOfNoOne,
     cancelLine, defaultVoiceFor, firstOfGender, genderOfWord, requestLine, resolveSinger, rid, scoreProblems, serveArgs, speakerOf, splitVoiceId, voiceEntriesIn, voiceId, voiceKey, voicesFolderProblems, voicesIn, voicevoxEntriesFrom, vsixTarget,
     findEngines, VoiceOffer, defaultVoicesFolder, fetchLine, offerDetail, offerRows, defaultSinsyFolder, sinsyEntriesIn, sinsyVoicesIn, defaultUtauFolder, utauAliasesIn, utauEntriesIn, utauLanguagesOf, utauVoicesIn, utauText,
+    voiceFileOf, voiceLanguagesOf,
 } from '../src/core';
 import { DIFFSINGER_GENDERS, diffSingerGender } from '../src/diffSingerGenders';
 import { VOICEVOX_GENDERS, voicevoxGender } from '../src/voicevoxGenders';
@@ -379,6 +380,21 @@ describe('where the program and the voices are', () => {
         assert.deepEqual(entries('Unlisted').map(e => e.gender), [undefined, undefined]);
         assert.equal(diffSingerGender('constructor'), undefined);
         assert.ok(Object.values(DIFFSINGER_GENDERS).every(g => g === 'female' || g === 'male'));
+    });
+
+    // Issue #3, as the program reads it (SingerPlanTests.AVoicesCantoriaYaml_…, ACantoriaYaml_…).
+    it("takes a voice's gender and languages from its cantoria.yaml, over the table and the dictionaries", () => {
+        assert.deepEqual(voiceFileOf('gender: male\nlanguages: [ja, "en"]\n'), { gender: 'male', languages: ['ja', 'en'] });
+        assert.deepEqual(voiceFileOf('languages:\n- Korean\n- zh\n'), { languages: ['ko', 'zh'] });
+        assert.deepEqual(voiceFileOf('gender: [female, male]\n'), {});
+        assert.deepEqual(voiceFileOf(undefined), {});
+        assert.deepEqual(voiceLanguagesOf({ languages: ['la'] }, ['ja']), ['ja']);
+        const files: Record<string, string> = {
+            'V\\TIGER\\cantoria.yaml': "# what the table does not know\ngender: Female\nlanguages:\n  - en\n  - 'ja'   # first is English\n  - la\n",
+        };
+        const exists = (p: string) => p === 'V' || p.endsWith('dsconfig.yaml') || /dsdict-(ja|en|zh)\.yaml$/.test(p);
+        const [tiger] = diffSingerEntriesIn('V', d => d === 'V' ? ['TIGER'] : [], exists, p => files[p], join);
+        assert.deepEqual([tiger.gender, tiger.language, tiger.languages], ['female', 'en', ['en', 'ja']]);
     });
 
     it('finds a voice one folder too deep, as "Extract All" leaves a zip holding a folder of its own', () => {

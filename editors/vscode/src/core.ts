@@ -286,6 +286,42 @@ function speakerColors(character: string | undefined): Map<string, string> {
     return colors;
 }
 
+/** What a voice folder's `cantoria.yaml` says, as the program reads it (VoiceFile.Parse): `gender: female`
+ *  or `male`, `languages: [ja, en]` (or `- ja` lines under it), quotes and `#` comments dropped. */
+export function voiceFileOf(yaml: string | undefined): { gender?: 'female' | 'male'; languages?: string[] } {
+    const values = new Map<string, string[]>();
+    let list: string[] | undefined;
+    const unquote = (v: string) => { v = v.trim(); return v.length >= 2 && (v[0] === '"' || v[0] === "'") && v[v.length - 1] === v[0] ? v.slice(1, -1).trim() : v; };
+    for (const raw of (yaml ?? '').replace(/\r/g, '').split('\n')) {
+        const line = raw.replace(/\s+#.*$|^\s*#.*$/, '').trimEnd();
+        if (!line.trim()) { continue; }
+        const item = /^\s*-\s*(.*)$/.exec(line);
+        if (item) { list?.push(unquote(item[1])); continue; }
+        list = undefined;
+        const kv = /^([A-Za-z_][A-Za-z0-9_-]*)\s*:(.*)$/.exec(line);
+        if (!kv) { continue; }
+        const value = kv[2].trim();
+        const items: string[] = [];
+        values.set(kv[1].toLowerCase(), items);
+        if (!value) { list = items; }
+        else if (value.startsWith('[') && value.endsWith(']')) { items.push(...value.slice(1, -1).split(',').map(unquote).filter(Boolean)); }
+        else { items.push(unquote(value)); }
+    }
+    const said: { gender?: 'female' | 'male'; languages?: string[] } = {};
+    const g = values.get('gender');
+    if (g?.length === 1 && ['female', 'male'].includes(g[0].toLowerCase())) { said.gender = g[0].toLowerCase() as 'female' | 'male'; }
+    const languages = [...new Set((values.get('languages') ?? []).map(languageTag).filter((l): l is string => !!l).map(l => l.toLowerCase()))];
+    if (languages.length > 0) { said.languages = languages; }
+    return said;
+}
+
+/** The languages a voice sings, of those its engine can read for it: the ones its `cantoria.yaml` says,
+ *  in its order, where it says any of them; else all of them (VoiceFile.LanguagesOf). */
+export function voiceLanguagesOf(said: { languages?: string[] }, readable: string[]): string[] {
+    const chosen = (said.languages ?? []).filter(l => readable.includes(l));
+    return chosen.length > 0 ? chosen : readable;
+}
+
 /** The DiffSinger voices under a folder as the API lists them: the voices' folders, each read for its name,
  *  and after each voice its other speakers (`TIGER/tiger_disco`), the plain name being the first. */
 export function diffSingerEntriesIn(folder: string, listDirs: (dir: string) => string[], exists: (p: string) => boolean,
@@ -295,9 +331,11 @@ export function diffSingerEntriesIn(folder: string, listDirs: (dir: string) => s
         const label = (character && characterNameOf(character)) || name;
         const entry: VoiceEntry = { id: voiceId('diffsinger', name), engine: 'diffsinger', name, label };
         // The voices sing what their dictionaries spell, in the languages the engine can read through them.
-        const languages = ['ja', 'en', 'zh', 'ko'].filter(l => exists(join(folder, name, 'dsdur', `dsdict-${l}.yaml`)));
+        // A voice's cantoria.yaml says its gender, and which of those languages it sings.
+        const said = voiceFileOf(readText(join(folder, name, 'cantoria.yaml')));
+        const languages = voiceLanguagesOf(said, ['ja', 'en', 'zh', 'ko'].filter(l => exists(join(folder, name, 'dsdur', `dsdict-${l}.yaml`))));
         if (languages.length > 0) { entry.language = languages[0]; entry.languages = languages; }
-        const gender = diffSingerGender(name);
+        const gender = said.gender ?? diffSingerGender(name);
         if (gender) { entry.gender = gender; }
         const colors = speakerColors(character);
         return [entry, ...diffSingerSpeakersOf(readText(join(folder, name, 'dsconfig.yaml')) ?? '').slice(1).map(speaker =>
@@ -399,8 +437,10 @@ export function utauEntriesIn(folder: string, listDirs: (dir: string) => string[
     return utauVoicesIn(folder, listDirs, listFiles, exists, join).map(name => {
         const bytes = readBytes(join(folder, name, 'character.txt'));
         const label = bytes ? utauText(bytes).split('\n').map(l => l.replace(/\r$/, '')).find(l => l.toLowerCase().startsWith('name='))?.slice(5).trim() : undefined;
-        const languages = utauLanguagesOf(utauAliasesIn(join(folder, name), listDirs, listFiles, join, readBytes));
-        return { id: voiceId('utau', name), engine: 'utau' as const, name, label: label || name, language: languages[0], languages };
+        const yaml = readBytes(join(folder, name, 'cantoria.yaml'));
+        const said = voiceFileOf(yaml ? new TextDecoder('utf-8').decode(yaml) : undefined);
+        const languages = voiceLanguagesOf(said, utauLanguagesOf(utauAliasesIn(join(folder, name), listDirs, listFiles, join, readBytes)));
+        return { id: voiceId('utau', name), engine: 'utau' as const, name, label: label || name, language: languages[0], languages, ...(said.gender ? { gender: said.gender } : {}) };
     });
 }
 
