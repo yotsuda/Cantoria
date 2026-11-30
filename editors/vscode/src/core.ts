@@ -599,6 +599,24 @@ export function voiceKey(score: CantoriaScore, voice: string): string {
     return createHash('sha1').update(voice).update('\n').update(JSON.stringify(score)).digest('hex');
 }
 
+/**
+ * One thing the engine says of a score, as data (docs/design.md, "What a singer says"): its `kind`
+ * (a name that does not change; a caller shows the `message` of one it does not know), the `notes`
+ * it is about by their place in the score's notes from 0 (all of them), its kind's fields, and the
+ * sentence.
+ */
+export interface Said {
+    kind: string;
+    notes?: number[];
+    message: string;
+    [field: string]: unknown;
+}
+
+/** A failure to sing, with why as data (`problem`) beside its sentence. */
+export class SingError extends Error {
+    constructor(readonly problem: Said) { super(problem.message); }
+}
+
 /** One line of `cantoria serve`'s stdout. */
 export interface ServeAnswer {
     ready?: boolean; backend?: string; voices?: string[];
@@ -610,6 +628,10 @@ export interface ServeAnswer {
     /** What the singer has to say of the score it sang: a setting the voice does not take, a value
      *  brought within its range. Sentences for whoever wrote the score. */
     notes?: string[];
+    /** The same as data (Lily#'s request 3): one a thing, with its kind, the notes it is about and its fields. */
+    said?: Said[];
+    /** Why the score was not sung, as data: beside `error`, whose sentence is its `message`. */
+    problem?: Said;
     /** The answer to `{"command":"parameters","voice":…}`. */
     parameters?: SingParameter[];
     /** The answer to `{"command":"plan",…}`. Its `ready` is inside it: the first line's is the engine's own. */

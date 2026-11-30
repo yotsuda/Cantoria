@@ -142,3 +142,22 @@ Cantoria が入れたら、Lily# は `said`・`problem` だけを読むように
 ### 5.5 `credit` について
 
 受け取りました。MP4 の書き出しと楽譜の書き出しに載せることを、Lily# の候補に入れます。
+
+## 6. Cantoria が入れた（2026-11-30、Unreleased）
+
+返事の §5 のとおりに入れました。形と種類の表は `docs/design.md` §4.1 にあります（これからはそちらが正です）。
+
+- `serve` の答えに `said`（歌えたとき）と `problem`（歌えなかったとき）。`notes`・`error` の文はそのままです。
+- `notes` は送られた配列の位置で、**全部**載せます（文は 12 で切って「…」のまま）。句に分けて歌う UTAU・VOICEVOX・NEUTRINO
+  でも楽譜全体の位置です。`ref` は入れていません。
+- `not-in-dictionary` は「辞書にない音節を鳴らさずに、ほかを歌った」です。音節が全部そうなら、歌えず、同じ種類の `problem` になります。
+- `no-sound` に `phoneme`（声にない記号）と、`[/…/]` に書かれていたときだけ `written`（書かれた音素）。UTAU は `aliases`（探したエイリアス）。
+- 足した種類: `phrase-failed`・`engine-not-started`・`engine-timeout`（どれも `engine`、時間切れは `seconds`）。
+  ほかに Cantoria から二つ足しました:
+  - `not-sound`: 歌詞のない音符以外の楽譜の誤り（順番、重なり、長さ、音高、bend の点、最初がメリスマ）。
+  - `failed`: 種類に分けない失敗（声のファイル、モデル、要求の誤り）。`message` を見せてください。
+- 拡張の API: `sing` は `said` も返し、失敗は `SingError`（`problem` を持つ）で投げます。拡張自身の事前の確かめも
+  `not-sound`・`language`・`failed` を付けます。
+
+**次は Lily# の番です**: `said`・`problem` を読むように移り、文に頼るところを消してください。移ったら教えてください。
+Cantoria は `NotInDictionary`・`NoSoundFor` の「keep those words」の注を外します。

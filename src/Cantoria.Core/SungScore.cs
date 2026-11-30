@@ -125,28 +125,35 @@ public sealed record SungScore(
     /// Checked: notes in time order and not overlapping, durations positive, pitches in MIDI
     /// range, a lyric on every note that is not a melisma, and no melisma on the first note.
     /// </summary>
-    public IReadOnlyList<string> Validate()
+    public IReadOnlyList<string> Validate() => Problems().Select(p => p.Message).ToList();
+
+    /// <summary>
+    /// The score's problems as <see cref="Validate"/> says them, each as data: a note with no lyric
+    /// (<see cref="SaidKind.NoLyric"/>), anything else (<see cref="SaidKind.NotSound"/>), with its note.
+    /// </summary>
+    public IReadOnlyList<Said> Problems()
     {
-        var problems = new List<string>();
+        var problems = new List<Said>();
         if (SampleRate < 8000)
         {
-            problems.Add($"sampleRate {SampleRate} is below 8000");
+            problems.Add(Said.Of(SaidKind.NotSound, $"sampleRate {SampleRate} is below 8000"));
         }
         for (int i = 0; i < Notes.Count; i++)
         {
             var n = Notes[i];
             string at = $"note {i} at {n.Start:0.###} s";
+            void Add(string message, string kind = SaidKind.NotSound) => problems.Add(Said.Of(kind, $"{at}: {message}", [i]));
             if (n.Duration <= 0)
             {
-                problems.Add($"{at}: duration {n.Duration:0.###} is not positive");
+                Add($"duration {n.Duration:0.###} is not positive");
             }
             if (n.Pitch < 0 || n.Pitch > 127)
             {
-                problems.Add($"{at}: pitch {n.Pitch} is outside 0..127");
+                Add($"pitch {n.Pitch} is outside 0..127");
             }
             if (i > 0 && n.Start < Notes[i - 1].End - 1e-9)
             {
-                problems.Add($"{at}: starts before note {i - 1} ends ({Notes[i - 1].End:0.###} s)");
+                Add($"starts before note {i - 1} ends ({Notes[i - 1].End:0.###} s)");
             }
             if (n.Bend is { } bend)
             {
@@ -155,15 +162,15 @@ public sealed record SungScore(
                     var (bendAt, cents) = bend[k];
                     if (!double.IsFinite(bendAt) || !double.IsFinite(cents))
                     {
-                        problems.Add($"{at}: bend point {k} is not a number");
+                        Add($"bend point {k} is not a number");
                     }
                     else if (bendAt < 0 || bendAt > n.Duration + 1e-9)
                     {
-                        problems.Add($"{at}: bend point {k} at {bendAt:0.###} s is outside the note (0 to {n.Duration:0.###} s)");
+                        Add($"bend point {k} at {bendAt:0.###} s is outside the note (0 to {n.Duration:0.###} s)");
                     }
                     else if (k > 0 && bendAt < bend[k - 1].At)
                     {
-                        problems.Add($"{at}: bend point {k} at {bendAt:0.###} s comes before point {k - 1}");
+                        Add($"bend point {k} at {bendAt:0.###} s comes before point {k - 1}");
                     }
                 }
             }
@@ -171,22 +178,40 @@ public sealed record SungScore(
             {
                 if (i == 0)
                 {
-                    problems.Add($"{at}: the first note cannot be a melisma");
+                    Add("the first note cannot be a melisma");
                 }
                 if (!string.IsNullOrEmpty(n.Lyric))
                 {
-                    problems.Add($"{at}: a melisma note carries no lyric (has \"{n.Lyric}\")");
+                    Add($"a melisma note carries no lyric (has \"{n.Lyric}\")");
                 }
                 if (n.Phonemes is not null)
                 {
-                    problems.Add($"{at}: a melisma note carries no phonemes (has \"{n.Phonemes}\")");
+                    Add($"a melisma note carries no phonemes (has \"{n.Phonemes}\")");
                 }
             }
             else if (string.IsNullOrWhiteSpace(n.Lyric))
             {
-                problems.Add($"{at}: no lyric (write one, or mark the note melisma)");
+                Add("no lyric (write one, or mark the note melisma)", SaidKind.NoLyric);
             }
         }
         return problems;
+    }
+
+    /// <summary>
+    /// Throws, where the score has problems (<see cref="Problems"/>), what a singer says of a score it
+    /// cannot sing: "the score is not sound: " and every problem, as the problem of the first one's kind
+    /// with all the notes of that kind.
+    /// </summary>
+    /// <exception cref="SingerException">The score is not sound.</exception>
+    public void ThrowIfNotSound()
+    {
+        var problems = Problems();
+        if (problems.Count == 0)
+        {
+            return;
+        }
+        string kind = problems[0].Kind;
+        throw new SingerException(Said.Of(kind, "the score is not sound: " + string.Join("; ", problems.Select(p => p.Message)),
+            problems.Where(p => p.Kind == kind).SelectMany(p => p.Notes)));
     }
 }

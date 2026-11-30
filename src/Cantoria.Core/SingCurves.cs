@@ -22,7 +22,7 @@ public static class SingCurves
     /// <para>
     /// <paramref name="known"/> is what the voice takes: a name it does not take, a word where it
     /// takes a number, a value out of range and a setting written on a note that the voice can
-    /// only take once a phrase or once a score are said (<see cref="SingReport.Note"/>) and left out.
+    /// only take once a phrase or once a score are said (<see cref="SingReport.Say"/>) and left out.
     /// </para>
     /// </summary>
     public static SungScore Resolve(SungScore score, IReadOnlyList<SingParameter> known, string voice)
@@ -37,15 +37,16 @@ public static class SingCurves
         foreach (string name in names)
         {
             var parameter = known.FirstOrDefault(p => p.Name == name);
+            var writtenAt = Enumerable.Range(0, notes.Count).Where(i => notes[i].Sing?.ContainsKey(name) == true || notes[i].SingTo?.ContainsKey(name) == true).ToList();
             if (parameter is null)
             {
                 string there = known.Count == 0 ? "it takes none" : "it takes " + string.Join(", ", known.Select(p => p.Name));
-                SingReport.Note($"{voice} does not take the setting \"{name}\" ({there}); it sings without it");
+                SingReport.Say(Said.Of(SaidKind.UnknownSetting, $"{voice} does not take the setting \"{name}\" ({there}); it sings without it", writtenAt, ("name", name)));
                 continue;
             }
             if (parameter.Scope == SingScope.Voice || parameter.Word)
             {
-                SingReport.Note($"{voice}: \"{name}\" is one value for the voice; it cannot change inside the music, and is left as the singer line has it");
+                SingReport.Say(Said.Of(SaidKind.SettingPlace, $"{voice}: \"{name}\" is one value for the voice; it cannot change inside the music, and is left as the singer line has it", writtenAt, ("name", name)));
                 continue;
             }
             // One value a phrase: it steps, and where it steps is where a phrase begins
@@ -57,15 +58,15 @@ public static class SingCurves
             var marks = new List<(int Note, double Value, bool Arrives)>();
             for (int i = 0; i < notes.Count; i++)
             {
-                if (notes[i].Sing is { } here && here.TryGetValue(name, out var value) && Number(value, own, parameter, name, voice) is { } v)
+                if (notes[i].Sing is { } here && here.TryGetValue(name, out var value) && Number(value, own, parameter, name, voice, i) is { } v)
                 {
                     marks.Add((i, v, false));
                 }
-                else if (notes[i].SingTo is { } to && to.TryGetValue(name, out var target) && Number(target, own, parameter, name, voice) is { } t)
+                else if (notes[i].SingTo is { } to && to.TryGetValue(name, out var target) && Number(target, own, parameter, name, voice, i) is { } t)
                 {
                     if (steps)
                     {
-                        SingReport.Note($"{voice}: \"{name}\" is one value a phrase and cannot glide; \"to {target}\" is taken as from its note");
+                        SingReport.Say(Said.Of(SaidKind.SettingPlace, $"{voice}: \"{name}\" is one value a phrase and cannot glide; \"to {target}\" is taken as from its note", [i], ("name", name)));
                     }
                     marks.Add((i, t, !steps));
                 }
@@ -114,10 +115,11 @@ public static class SingCurves
     /// <summary>
     /// What a phrase is sung with, of the settings that are one value a phrase: each such name's
     /// value where the phrase's FIRST note starts. A value written on a later note of the phrase
-    /// is the next phrase's - said once (<see cref="SingReport.Note"/>), since the writer may
-    /// have meant this one. Empty when the music writes none.
+    /// is the next phrase's - said once (<see cref="SingReport.Say"/>), since the writer may
+    /// have meant this one, of the score's notes (the phrase's first is its note <paramref name="firstNote"/>).
+    /// Empty when the music writes none.
     /// </summary>
-    public static Dictionary<string, double> PhraseValues(IReadOnlyList<SungNote> phrase, IReadOnlyList<SingParameter> known, string voice)
+    public static Dictionary<string, double> PhraseValues(IReadOnlyList<SungNote> phrase, IReadOnlyList<SingParameter> known, string voice, int firstNote)
     {
         var values = new Dictionary<string, double>(StringComparer.Ordinal);
         if (phrase.Count == 0 || phrase[0].Curve is not { } first)
@@ -131,9 +133,11 @@ public static class SingCurves
                 continue;
             }
             values[parameter.Name] = at.Start;
-            if (phrase.Any(n => n.Curve is { } c && c.TryGetValue(parameter.Name, out var later) && later.Start != at.Start))
+            var changes = Enumerable.Range(0, phrase.Count).Where(k => phrase[k].Curve is { } c && c.TryGetValue(parameter.Name, out var later) && later.Start != at.Start).ToList();
+            if (changes.Count > 0)
             {
-                SingReport.Note($"{voice}: \"{parameter.Name}\" is one value a phrase; written inside a phrase it is sung from the next phrase on (a phrase begins after a rest)");
+                SingReport.Say(Said.Of(SaidKind.SettingPlace, $"{voice}: \"{parameter.Name}\" is one value a phrase; written inside a phrase it is sung from the next phrase on (a phrase begins after a rest)",
+                    changes.Select(k => firstNote + k), ("name", parameter.Name)));
             }
         }
         return values;
@@ -142,7 +146,7 @@ public static class SingCurves
     private static double Clamp(double value, SingParameter parameter)
         => Math.Clamp(value, parameter.Min ?? double.MinValue, parameter.Max ?? double.MaxValue);
 
-    private static double? Number(SingValue value, double own, SingParameter parameter, string name, string voice)
+    private static double? Number(SingValue value, double own, SingParameter parameter, string name, string voice, int note)
     {
         if (value.IsDefault)
         {
@@ -150,13 +154,13 @@ public static class SingCurves
         }
         if (value.Number is not { } number)
         {
-            SingReport.Note($"{voice}: \"{name}\" takes a number, not \"{value.Word}\"; it sings without it");
+            SingReport.Say(Said.Of(SaidKind.SettingValue, $"{voice}: \"{name}\" takes a number, not \"{value.Word}\"; it sings without it", [note], ("name", name), ("value", value.Word)));
             return null;
         }
         double clamped = Clamp(number, parameter);
         if (clamped != number)
         {
-            SingReport.Note($"{voice}: \"{name} {value}\" is outside {parameter.Min:0.##} to {parameter.Max:0.##}; sung as {clamped:0.##}");
+            SingReport.Say(Said.Of(SaidKind.SettingValue, $"{voice}: \"{name} {value}\" is outside {parameter.Min:0.##} to {parameter.Max:0.##}; sung as {clamped:0.##}", [note], ("name", name), ("value", number), ("sungAs", clamped)));
         }
         return clamped;
     }

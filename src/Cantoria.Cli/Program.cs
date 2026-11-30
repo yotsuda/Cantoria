@@ -434,7 +434,7 @@ static async Task<int> Sing(string[] rest)
     // A voice that says what it sings is not asked for another language's words: the reason plan gives.
     if (engines.LanguageProblem(a.Voice, score.Language) is { } cannot)
     {
-        Console.Error.WriteLine($"cantoria: {cannot}");
+        Console.Error.WriteLine($"cantoria: {cannot.Message}");
         return 1;
     }
     var singer = engines.Create(a.Voice);
@@ -444,7 +444,7 @@ static async Task<int> Sing(string[] rest)
         // What the singer has to say of the score (a setting it does not take, a syllable it
         // leaves silent): a line each, as `serve` sends them back in "notes".
         SungAudio sung;
-        using (SingReport.ListenNotes(text => Console.Error.WriteLine($"cantoria: {text}")))
+        using (SingReport.ListenNotes(said => Console.Error.WriteLine($"cantoria: {said.Message}")))
         {
             sung = await singer.SingAsync(score);
         }
@@ -666,10 +666,10 @@ static async Task<int> Serve(string[] rest)
                     var score = request.Score is { } element ? ScoreJson.Read(element.GetRawText())
                         : request.ScoreFile is { } file ? ScoreJson.Read(await File.ReadAllTextAsync(file))
                         : throw new SingerException("a request needs \"score\" or \"scoreFile\"");
-                    var bad = score.Validate();
+                    var bad = score.Problems();
                     if (bad.Count > 0)
                     {
-                        throw new SingerException(string.Join("; ", bad));
+                        throw new SingerException(Said.Of(bad[0].Kind, string.Join("; ", bad.Select(p => p.Message)), bad.Where(p => p.Kind == bad[0].Kind).SelectMany(p => p.Notes)));
                     }
                     if (request.VoicevoxUrl is { Length: > 0 } voicevoxUrl)
                     {
@@ -696,17 +696,17 @@ static async Task<int> Serve(string[] rest)
                     string asked = id;
                     SungAudio audio;
                     // What the singer has to say of the score (a setting the voice does not take):
-                    // sentences for whoever wrote it, sent back with the answer.
-                    var said = new List<string>();
-                    using (SingReport.ListenNotes(text => { lock (said) { said.Add(text); } }))
+                    // sent back with the answer, as sentences ("notes") and as data ("said").
+                    var said = new List<Said>();
+                    using (SingReport.ListenNotes(thing => { lock (said) { said.Add(thing); } }))
                     using (SingReport.Listen(p => stdout.WriteLine(JsonSerializer.Serialize(
                         new { progress = new { id = asked, toSing = Math.Round(p.ToSing, 3), sung = Math.Round(p.Sung, 3) } }, json))))
                     {
                         audio = SungLevels.Apply(await singer.SingAsync(score, ct), score);
                     }
-                    foreach (string text in said)
+                    foreach (var thing in said)
                     {
-                        Console.Error.WriteLine($"cantoria: {text}");
+                        Console.Error.WriteLine($"cantoria: {thing.Message}");
                     }
                     // Each model's seconds, for tools/bench-providers.ps1.
                     if (Environment.GetEnvironmentVariable("CANTORIA_TRACE") is { Length: > 0 } && DiffSingerOf(singer) is { } traced)
@@ -738,7 +738,9 @@ static async Task<int> Serve(string[] rest)
                         // What a published work made with it is to say of the voice (VoiceCredits); null where none is written down.
                         credit = VoiceCredits.Of(singer.Name),
                         provider = DiffSingerOf(singer)?.Provider,
-                        notes = said.Count > 0 ? said : null,
+                        notes = said.Count > 0 ? said.Select(s => s.Message).ToList() : null,
+                        // The same as data (Lily#'s request 3): each thing's kind, its notes (all of them) and fields.
+                        said = said.Count > 0 ? said.Select(s => s.ToJson()).ToList() : null,
                     }, json));
                 }
                 catch (OperationCanceledException)
@@ -748,7 +750,9 @@ static async Task<int> Serve(string[] rest)
                 }
                 catch (Exception e) when (e is SingerException or JsonException or IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
                 {
-                    stdout.WriteLine(JsonSerializer.Serialize(new { id, error = e.Message }, json));
+                    // Why, as data too: the problem's kind, its notes and fields (Lily#'s request 3).
+                    var problem = e is SingerException failed ? failed.Problem : Said.Failed(e.Message);
+                    stdout.WriteLine(JsonSerializer.Serialize(new { id, error = e.Message, problem = problem.ToJson() }, json));
                 }
                 finally
                 {

@@ -312,7 +312,7 @@ sealed class Engines
 
     private VoicevoxSinger Voicevox(string name)
     {
-        var singers = VoicevoxEngine.Singers(VoicevoxUrl) ?? throw new SingerException($"VOICEVOX is not answering at {VoicevoxUrl}");
+        var singers = VoicevoxEngine.Singers(VoicevoxUrl) ?? throw new SingerException(Said.Of(SaidKind.EngineNotStarted, $"VOICEVOX is not answering at {VoicevoxUrl}", null, ("engine", "voicevox")));
         return new VoicevoxSinger(VoicevoxEngine.Client(VoicevoxUrl), singers.Voices.First(v => v.Name == name), singers.Teacher!.Value);
     }
 
@@ -427,17 +427,19 @@ sealed class Engines
 
     /// <summary>Why the voice cannot sing words in <paramref name="language"/> — the reason <c>plan</c> gives —
     /// or null: a voice that says what it sings and does not sing this. One named by its folder says nothing.</summary>
-    public string? LanguageProblem(string? voice, string language)
+    public Said? LanguageProblem(string? voice, string language)
     {
         var (engine, name) = Split(voice);
         string id = engine + "/" + name;
-        if (SingerResolver.LanguageProblem(Entries([engine]).FirstOrDefault(v => v.Id == id), language) is null)
+        var entry = Entries([engine]).FirstOrDefault(v => v.Id == id);
+        if (SingerResolver.LanguageProblem(entry, language) is null)
         {
             return null;
         }
         // What every engine's voices sing is part of the sentence, as it is of plan's.
         var all = Entries();
-        return SingerResolver.LanguageReason(all.FirstOrDefault(v => v.Id == id), language, all);
+        return Said.Of(SaidKind.Language, SingerResolver.LanguageReason(all.FirstOrDefault(v => v.Id == id), language, all)!,
+            null, ("language", language), ("sung", entry!.Sung.ToArray()));
     }
 
     /// <summary>The default voice of each gender, for a <c>plan</c> that is told none: the options, else the

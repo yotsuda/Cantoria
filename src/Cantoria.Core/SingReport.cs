@@ -31,23 +31,38 @@ public static class SingReport
         return new Scope(before);
     }
 
-    private static readonly AsyncLocal<Action<string>?> NoteListener = new();
+    private static readonly AsyncLocal<Action<Said>?> NoteListener = new();
 
     /// <summary>Hears, from here until the answer is disposed, what a singer has to SAY of the score
-    /// it was given - a setting it does not take, a value it could not use: sentences for whoever
-    /// wrote the score, each said once a sing.</summary>
-    public static IDisposable ListenNotes(Action<string> listener)
+    /// it was given - a setting it does not take, a value it could not use (<see cref="Said"/>): for
+    /// whoever wrote the score, each said once a sing.</summary>
+    public static IDisposable ListenNotes(Action<Said> listener)
     {
         var before = NoteListener.Value;
         var said = new HashSet<string>(StringComparer.Ordinal);
-        NoteListener.Value = text => { lock (said) { if (!said.Add(text)) { return; } } listener(text); };
+        NoteListener.Value = thing => { lock (said) { if (!said.Add(thing.Key)) { return; } } listener(thing); };
         return new NoteScope(before);
     }
 
-    /// <summary>Says a sentence to whoever listens for them.</summary>
-    public static void Note(string text) => NoteListener.Value?.Invoke(text);
+    /// <summary>Says a thing to whoever listens.</summary>
+    public static void Say(Said said) => NoteListener.Value?.Invoke(said);
 
-    private sealed class NoteScope(Action<string>? before) : IDisposable
+    /// <summary>
+    /// From here until the answer is disposed, what is said of a part of the score that starts at its
+    /// note <paramref name="by"/> (a phrase sung alone) speaks of the whole score's notes: each note
+    /// counted on by <paramref name="by"/>.
+    /// </summary>
+    public static IDisposable Within(int by)
+    {
+        var before = NoteListener.Value;
+        if (before is not null && by != 0)
+        {
+            NoteListener.Value = said => before(said.Shifted(by));
+        }
+        return new NoteScope(before);
+    }
+
+    private sealed class NoteScope(Action<Said>? before) : IDisposable
     {
         public void Dispose() => NoteListener.Value = before;
     }

@@ -29,4 +29,20 @@ public interface ISinger
 }
 
 /// <summary>A backend's failure, with the backend's own words.</summary>
-public sealed class SingerException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class SingerException : Exception
+{
+    /// <summary>A failure of no kind a caller tells apart (<see cref="SaidKind.Failed"/>).</summary>
+    public SingerException(string message, Exception? inner = null) : base(message, inner)
+    {
+        Problem = Said.Failed(message);
+    }
+
+    /// <summary>A failure of a kind (<see cref="Said"/>); its message is the problem's.</summary>
+    public SingerException(Said problem, Exception? inner = null) : base(problem.Message, inner)
+    {
+        Problem = problem;
+    }
+
+    /// <summary>Why it was not sung, as data: the answer's <c>problem</c>.</summary>
+    public Said Problem { get; }
+}

@@ -38,7 +38,7 @@ public class SingSettingsTests
     {
         var said = new List<string>();
         Dictionary<string, double> numbers;
-        using (SingReport.ListenNotes(said.Add))
+        using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
             var sing = new Dictionary<string, SingValue>
             {
@@ -56,7 +56,7 @@ public class SingSettingsTests
         Assert.Contains(said, s => s.Contains("does not take the setting \"support\""));
         // A voice that takes nothing says so of every setting; nobody listening, nothing happens.
         said.Clear();
-        using (SingReport.ListenNotes(said.Add))
+        using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
             Assert.Empty(SingSettings.Numbers(new Dictionary<string, SingValue> { ["breathiness"] = SingValue.Of(3) }, [], "neutrino/M"));
         }
@@ -71,7 +71,7 @@ public class SingSettingsTests
     {
         SingParameter[] takes = [new("transpose", SingScope.Phrase, "key", -12, 12, 0), new("support", SingScope.Voice, "model", Word: true, Values: ["KIRITAN", "SOMA"])];
         var said = new List<string>();
-        using (SingReport.ListenNotes(said.Add))
+        using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
             var taken = SingSettings.Taken(new Dictionary<string, SingValue> { ["support"] = SingValue.Of("kiritan"), ["transpose"] = SingValue.Of(3) }, takes, "neutrino/M");
             Assert.Equal(SingValue.Of("KIRITAN"), taken["support"]);
@@ -158,7 +158,7 @@ public class SingSettingsTests
         var engine = new Keyed();
         using var singer = new PhrasedSinger(engine);
         var said = new List<string>();
-        using (SingReport.ListenNotes(said.Add))
+        using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
             // Each phrase at a pitch of its own, so that none is another one kept.
             await singer.SingAsync(new SungScore(
@@ -198,7 +198,7 @@ public class SingSettingsTests
         SingParameter[] takes = [.. Known, new("transpose", SingScope.Phrase, "key", -12, 12, 0), new("support", SingScope.Voice, "model")];
         var said = new List<string>();
         SungScore resolved;
-        using (SingReport.ListenNotes(said.Add))
+        using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
             resolved = SingCurves.Resolve(new SungScore(
             [
@@ -243,7 +243,7 @@ public class SingSettingsTests
         Assert.Empty(singer.Parameters);
         var said = new List<string>();
         SungAudio audio;
-        using (SingReport.ListenNotes(said.Add))
+        using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
             audio = await singer.SingAsync(new SungScore([new(0, 1, 60, "ら")], Sing: new Dictionary<string, SingValue> { ["breathiness"] = SingValue.Of(3) }));
         }

@@ -9,11 +9,11 @@ import * as cp from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
-import { DefaultVoices, PlanAsk, ServeAnswer, SingParameter, SingProgress, SingerPlan, parametersLine, planLine, CantoriaScore, SHUTDOWN_LINE, cancelLine, parseLine, requestLine, serveArgs, voiceKey } from './core';
+import { DefaultVoices, PlanAsk, Said, ServeAnswer, SingError, SingParameter, SingProgress, SingerPlan, parametersLine, planLine, CantoriaScore, SHUTDOWN_LINE, cancelLine, parseLine, requestLine, serveArgs, voiceKey } from './core';
 
 /** A voice the engine rendered: the WAV's path, its length, its rate; and the credit the voice's terms
  *  ask of a published work, where Cantoria has it written down. */
-export interface RenderedVoice { wav: string; duration: number; sampleRate: number; notes?: string[]; credit?: string }
+export interface RenderedVoice { wav: string; duration: number; sampleRate: number; notes?: string[]; said?: Said[]; credit?: string }
 
 /** How the engine is to run: the program, NEUTRINO's folder (its environment), the DiffSinger voices and vocoder folders, the GPU, the threads, the disk its renders may take. */
 export interface EngineSetup { program: string; neutrinoFolder: string; voicesFolder: string; vocoderFolder: string; sinsyFolder: string; utauFolder: string; gpu: boolean; threads: number; cacheSizeMB: number }
@@ -98,8 +98,11 @@ export class Engine {
             this.provider = answer.provider;
             this.log(`diffsinger: the models run on ${answer.provider}`);
         }
-        if (answer.error || !answer.wav) { waiting.reject(new Error(answer.error ?? 'the engine answered no WAV')); }
-        else { waiting.resolve({ wav: answer.wav, duration: answer.duration ?? 0, sampleRate: answer.sampleRate ?? 0, notes: answer.notes, ...(answer.credit ? { credit: answer.credit } : {}) }); }
+        if (answer.error || !answer.wav) {
+            const message = answer.error ?? 'the engine answered no WAV';
+            waiting.reject(new SingError(answer.problem ?? { kind: 'failed', message }));
+        }
+        else { waiting.resolve({ wav: answer.wav, duration: answer.duration ?? 0, sampleRate: answer.sampleRate ?? 0, notes: answer.notes, ...(answer.said ? { said: answer.said } : {}), ...(answer.credit ? { credit: answer.credit } : {}) }); }
     }
 
     private gone(child: cp.ChildProcess, why: string): void {

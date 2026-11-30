@@ -43,11 +43,7 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
 
     public async Task<SungAudio> SingAsync(SungScore score, CancellationToken ct = default)
     {
-        var problems = score.Validate();
-        if (problems.Count > 0)
-        {
-            throw new SingerException("the score is not sound: " + string.Join("; ", problems));
-        }
+        score.ThrowIfNotSound();
         check?.Invoke(score);
         // The expressions written on lyrics this engine does not sing are said once here, for the
         // whole score; the engine reads the rest from each phrase's notes.
@@ -85,14 +81,14 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
         await _oneAtATime.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var phrases = new List<(double Start, double Seconds, List<SungNote> Notes, PhraseKey Key, Dictionary<string, SingValue> Sing)>();
+            var phrases = new List<(double Start, double Seconds, List<SungNote> Notes, PhraseKey Key, Dictionary<string, SingValue> Sing, int First)>();
             foreach (var (first, count) in cuts)
             {
                 int from = words[first].First, to = words[first + count - 1].Last;
                 double start = notes[from].Start;
                 var phrase = Enumerable.Range(from, to - from + 1).Select(i => notes[i] with { Start = notes[i].Start - start + Lead }).ToList();
                 var sing = new Dictionary<string, SingValue>(whole, StringComparer.Ordinal);
-                foreach (var (name, value) in SingCurves.PhraseValues(phrase, Parameters, Name))
+                foreach (var (name, value) in SingCurves.PhraseValues(phrase, Parameters, Name, from))
                 {
                     sing[name] = SingValue.Of(value);
                 }
@@ -103,7 +99,7 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
                     phrase.Select(n => $"{n.Lyric}|{n.Melisma}|{n.Inhale}|{n.Hyphen}{DiffSinger.Vibrato.KeyOf([n])}{DiffSinger.Bend.KeyOf([n])}{Expressions.KeyOf([n])}{(inner is ISingDynamics ? Dynamics.KeyOf([n]) : "")}").ToList(),
                     phrase.Select(n => new PhraseNote(n.Start, n.Duration, n.Pitch, n.Breath)).ToList(),
                     null);
-                phrases.Add((start, notes[to].End - start, phrase, key, sing));
+                phrases.Add((start, notes[to].End - start, phrase, key, sing, from));
             }
 
             // A phrase an earlier score was let go of in the middle of: finished and kept if this
@@ -113,9 +109,9 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
             // Every phrase is looked up first, so that what there is to sing ANEW is known before
             // the first is sung (SingReport): the phrases kept from before are held here meanwhile.
             // A phrase the score has twice is sung once: its second place waits for the first (Again).
-            var asked = new List<(double Start, double Seconds, List<SungNote> Notes, PhraseKey Key, SungPhrase? Kept, bool Again, Dictionary<string, SingValue> Sing)>();
+            var asked = new List<(double Start, double Seconds, List<SungNote> Notes, PhraseKey Key, SungPhrase? Kept, bool Again, Dictionary<string, SingValue> Sing, int First)>();
             var fresh = new List<PhraseKey>();
-            foreach (var (start, seconds, phrase, key, sing) in phrases)
+            foreach (var (start, seconds, phrase, key, sing, first) in phrases)
             {
                 var kept = Kept(key);
                 bool again = kept is null && fresh.Any(k => k.SameAs(key));
@@ -123,13 +119,13 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
                 {
                     fresh.Add(key);
                 }
-                asked.Add((start, seconds, phrase, key, kept, again, sing));
+                asked.Add((start, seconds, phrase, key, kept, again, sing, first));
             }
             double toSing = asked.Where(a => a.Kept is null && !a.Again).Sum(a => a.Seconds), done = 0;
             SingReport.Tell(toSing, 0);
 
             var placed = new List<(double Seconds, SungPhrase Phrase)>();
-            foreach (var (start, seconds, phrase, key, kept, again, sing) in asked)
+            foreach (var (start, seconds, phrase, key, kept, again, sing, first) in asked)
             {
                 ct.ThrowIfCancellationRequested();
                 var sung = kept ?? (again ? Kept(key) : null);
@@ -141,7 +137,7 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
                     // for a text nobody asks for (owner's decision 2026-11-18; until then a phrase
                     // begun was always finished).
                     var stop = new CancellationTokenSource();
-                    var singing = SingPhrase(key, score with { Notes = phrase, Sing = sing.Count > 0 ? sing : null }, stop.Token);
+                    var singing = SingPhrase(key, score with { Notes = phrase, Sing = sing.Count > 0 ? sing : null }, first, stop.Token);
                     bool held = false;
                     try
                     {
@@ -184,10 +180,23 @@ public sealed class PhrasedSinger(ISinger inner, Action<SungScore>? check = null
         }
     }
 
-    /// <summary>Sings one phrase and keeps it; <paramref name="stop"/> stops it unkept.</summary>
-    private async Task<SungPhrase> SingPhrase(PhraseKey key, SungScore phrase, CancellationToken stop)
+    /// <summary>Sings one phrase and keeps it; <paramref name="stop"/> stops it unkept. What the engine says
+    /// of it, and why it could not sing it, speak of the score's notes: the phrase starts at its note
+    /// <paramref name="first"/>.</summary>
+    private async Task<SungPhrase> SingPhrase(PhraseKey key, SungScore phrase, int first, CancellationToken stop)
     {
-        var audio = await inner.SingAsync(phrase, stop).ConfigureAwait(false);
+        SungAudio audio;
+        using (SingReport.Within(first))
+        {
+            try
+            {
+                audio = await inner.SingAsync(phrase, stop).ConfigureAwait(false);
+            }
+            catch (SingerException e) when (first != 0 && e.Problem.Notes.Count > 0)
+            {
+                throw new SingerException(e.Problem.Shifted(first), e);
+            }
+        }
         var sung = new SungPhrase(audio.Samples, -Lead * 1000, audio.SampleRate);
         lock (_phrases)
         {

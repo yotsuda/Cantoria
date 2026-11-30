@@ -131,11 +131,20 @@ describe('the engine\'s wire', () => {
         assert.deepEqual(parseLine('{"id":"k","wav":"w","notes":["x does not take the setting \\"tension\\""]}')!.notes, ['x does not take the setting "tension"']);
         // …and the credit the voice's terms ask, passed on to whoever asked the render.
         assert.equal(parseLine('{"id":"k","wav":"w","credit":"Vocal: Chiaki"}')!.credit, 'Vocal: Chiaki');
-        assert.match(engine, /waiting\.resolve\(\{ wav: answer\.wav, duration: answer\.duration \?\? 0, sampleRate: answer\.sampleRate \?\? 0, notes: answer\.notes, \.\.\.\(answer\.credit \? \{ credit: answer\.credit \} : \{\}\) \}\);/);
+        assert.match(engine, /waiting\.resolve\(\{ wav: answer\.wav, duration: answer\.duration \?\? 0, sampleRate: answer\.sampleRate \?\? 0, notes: answer\.notes, \.\.\.\(answer\.said \? \{ said: answer\.said \} : \{\}\), \.\.\.\(answer\.credit \? \{ credit: answer\.credit \} : \{\}\) \}\);/);
+        // What the singer says, as data too (Lily#'s request 3): each thing with its kind and notes; a
+        // failure with why, as a SingError whose problem is the answer's.
+        const said = parseLine('{"id":"k","wav":"w","said":[{"kind":"unsung-expression","notes":[4,5],"word":"whisper","message":"m"}]}')!.said!;
+        assert.deepEqual(said, [{ kind: 'unsung-expression', notes: [4, 5], word: 'whisper', message: 'm' }]);
+        assert.deepEqual(parseLine('{"id":"k","error":"e","problem":{"kind":"no-sound","notes":[12],"phoneme":"yeo","message":"e"}}')!.problem,
+            { kind: 'no-sound', notes: [12], phoneme: 'yeo', message: 'e' });
+        assert.match(engine, /waiting\.reject\(new SingError\(answer\.problem \?\? \{ kind: 'failed', message \}\)\);/);
         assert.match(engine, /const asked = answer\.id \? this\.asking\.get\(answer\.id\) : undefined;/);
         const program = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'src', 'Cantoria.Cli', 'Program.cs'), 'utf8');
         assert.match(program, /if \(request\.Command == "parameters"\)/);
-        assert.match(program, /notes = said\.Count > 0 \? said : null,/);
+        assert.match(program, /notes = said\.Count > 0 \? said\.Select\(s => s\.Message\)\.ToList\(\) : null,/);
+        assert.match(program, /said = said\.Count > 0 \? said\.Select\(s => s\.ToJson\(\)\)\.ToList\(\) : null,/);
+        assert.match(program, /new \{ id, error = e\.Message, problem = problem\.ToJson\(\) \}/);
         assert.match(program, /new \{ progress = new \{ id = asked, toSing = Math\.Round\(p\.ToSing, 3\), sung = Math\.Round\(p\.Sung, 3\) \} \}/);
         assert.equal(parseLine('cantoria: serving neutrino from …'), null);
         assert.equal(parseLine('{broken'), null);

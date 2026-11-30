@@ -103,7 +103,7 @@ public static class UtauEnglishPhonemizer
             var sung = syllables[syllable++];
             if (sung.Missing)
             {
-                throw new SingerException($"{voice} has no sound for \"{n.Lyric}\" (note {i} at {n.Start:0.###} s): the word cannot be read");
+                throw new SingerException(Said.Of(SaidKind.NoSound, $"{voice} has no sound for \"{n.Lyric}\" (note {i} at {n.Start:0.###} s): the word cannot be read", [i]));
             }
             if (sung.Phonemes.Count == 0)
             {
@@ -273,7 +273,9 @@ public static class UtauEnglishPhonemizer
         if (cv is null)
         {
             var n = score.Notes[u.Note];
-            throw new SingerException($"{voice} has no sound for \"{n.Lyric}\" (note {u.Note} at {n.Start:0.###} s): its voicebank has none of the aliases {string.Join(", ", tried.Select(a => $"\"{a}\""))}");
+            throw new SingerException(Said.Of(SaidKind.NoSound,
+                $"{voice} has no sound for \"{n.Lyric}\" (note {u.Note} at {n.Start:0.###} s): its voicebank has none of the aliases {string.Join(", ", tried.Select(a => $"\"{a}\""))}",
+                [u.Note], ("aliases", tried.ToArray())));
         }
         if (onset.Count > used)
         {

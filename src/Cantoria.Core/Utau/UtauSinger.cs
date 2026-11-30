@@ -166,11 +166,7 @@ public sealed class UtauSinger : ISinger, ISingExpressions, ISingDynamics, IDisp
     public async Task<SungAudio> SingAsync(SungScore score, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var problems = score.Validate();
-        if (problems.Count > 0)
-        {
-            throw new SingerException("the score is not sound: " + string.Join("; ", problems));
-        }
+        score.ThrowIfNotSound();
         if (LanguageProblem(score) is { } language)
         {
             throw new SingerException(language);
@@ -187,11 +183,12 @@ public sealed class UtauSinger : ISinger, ISingExpressions, ISingDynamics, IDisp
     }
 
     /// <summary>Why the score's words are not ones the engine reads (kana, or English), or null.</summary>
-    public static string? LanguageProblem(SungScore score) => score.Language switch
+    public static Said? LanguageProblem(SungScore score) => score.Language switch
     {
         "ja" => NeutrinoMusicXml.NotKanaProblem(score, "UTAU"),
         "en" => null,
-        _ => $"UTAU sings Japanese (kana) and English, and these words are {score.Language}",
+        _ => Said.Of(SaidKind.Language, $"UTAU sings Japanese (kana) and English, and these words are {score.Language}",
+            null, ("language", score.Language), ("sung", new[] { "ja", "en" })),
     };
 
     private SungAudio Sing(SungScore score, CancellationToken ct)
@@ -199,7 +196,8 @@ public sealed class UtauSinger : ISinger, ISingExpressions, ISingDynamics, IDisp
         var bank = Bank();
         if (!bank.Languages.Contains(score.Language))
         {
-            throw new SingerException($"{Name} sings {string.Join(", ", bank.Languages)}, and these words are {score.Language}");
+            throw new SingerException(Said.Of(SaidKind.Language, $"{Name} sings {string.Join(", ", bank.Languages)}, and these words are {score.Language}",
+                null, ("language", score.Language), ("sung", bank.Languages.ToArray())));
         }
         var segments = UtauPhonemizer.Segments(score, bank, Name);
         int fs = segments.Count > 0 ? Recording(segments[0].Oto.File).SampleRate : score.SampleRate;

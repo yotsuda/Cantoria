@@ -30,10 +30,13 @@ public class NoSoundForTests
     public void ASyllableAModelLacks_IsNamedWithItsNoteItsSpellingTheModelAndThePhoneme()
     {
         var words = new[] { Word(0, 0.5, "我", "w", "o"), Word(2, 1.25, "思", "s", "iz"), Word(3, 2, "念", "n", "ian") };
-        string? said = DiffSingerSinger.NoSoundFor("diffsinger/V", words,
-            [Model("pitch", "w", "o", "s", "n", "ian"), Model("acoustic", "w", "o", "s", "iz", "n", "ian")]);
+        var said = DiffSingerSinger.NoSoundFor("diffsinger/V", words,
+            [Model("pitch", "w", "o", "s", "n", "ian"), Model("acoustic", "w", "o", "s", "iz", "n", "ian")])!;
+        Assert.Equal(SaidKind.NoSound, said.Kind);
+        Assert.Equal([2], said.Notes);
+        Assert.Equal([("phoneme", (object)"iz")], said.Fields);
         Assert.Equal("diffsinger/V has no sound for \"思\" (note 2 at 1.25 s): its dictionary spells it \"s iz\", and its pitch model has no phoneme \"iz\" "
-            + @"(C:\voices\V\dspitch\phonemes.txt). Write other words there, or take another voice", said);
+            + @"(C:\voices\V\dspitch\phonemes.txt). Write other words there, or take another voice", said.Message);
     }
 
     // Owner's report 2026-11-19: TIGER's Chinese dictionary has no "an", 岸 was a silent note in a
@@ -44,17 +47,21 @@ public class NoSoundForTests
         Assert.Equal("diffsinger/V does not sing \"岸\" (note 46 at 57.25 s): the syllable is not in its dictionary (dsdict-zh.yaml), and its note is silent. "
             + "Write other words there, or take another voice",
             // '/': Path.GetFileName splits on it on every OS, on '\' only on Windows.
-            DiffSingerSinger.NotInDictionary("diffsinger/V", "C:/voices/V/dsdur/dsdict-zh.yaml", [(46, 57.25, "岸")]));
+            DiffSingerSinger.NotInDictionary("diffsinger/V", "C:/voices/V/dsdur/dsdict-zh.yaml", [(46, 57.25, "岸")]).Message);
     }
 
     [Fact]
     public void SeveralSyllablesNotInTheDictionary_AreEachSaidWithTheirNote_TheFirstTwelve()
     {
-        string said = DiffSingerSinger.NotInDictionary("diffsinger/V", "dsdict-zh.yaml", [(3, 1, "岸"), (9, 4.5, "村")]);
+        var said = DiffSingerSinger.NotInDictionary("diffsinger/V", "dsdict-zh.yaml", [(3, 1, "岸"), (9, 4.5, "村")]);
+        Assert.Equal(SaidKind.NotInDictionary, said.Kind);
+        Assert.Equal([3, 9], said.Notes);
         Assert.Equal("diffsinger/V does not sing \"岸\" (note 3 at 1 s), \"村\" (note 9 at 4.5 s): these syllables are not in its dictionary (dsdict-zh.yaml), and their notes are silent. "
-            + "Write other words there, or take another voice", said);
+            + "Write other words there, or take another voice", said.Message);
         var many = Enumerable.Range(0, 14).Select(i => (i, (double)i, "岸")).ToList();
-        Assert.Contains("\"岸\" (note 11 at 11 s), …: these syllables", DiffSingerSinger.NotInDictionary("diffsinger/V", "d.yaml", many));
+        var all = DiffSingerSinger.NotInDictionary("diffsinger/V", "d.yaml", many);
+        Assert.Contains("\"岸\" (note 11 at 11 s), …: these syllables", all.Message);
+        Assert.Equal(14, all.Notes.Count);      // the sentence is cut, the notes are not
     }
 
     // A note's written phonemes (SungNote.Phonemes) hold a symbol a model lacks: said in the same
@@ -65,7 +72,10 @@ public class NoSoundForTests
         var words = new[] { (2, 1.5, "병", "pp yeo ng", (IReadOnlyList<string>)["pp", "yeo", "ng"]) };
         Assert.Equal("diffsinger/V has no sound for \"병\" (note 2 at 1.5 s): its phonemes are written \"pp yeo ng\", and its duration model has no phoneme \"yeo\" "
             + @"(C:\voices\V\dsduration\phonemes.txt)",
-            DiffSingerSinger.NotAPhoneme("diffsinger/V", words, [Model("duration", "pp", "ng"), Model("acoustic", "pp", "yeo", "ng")]));
+            DiffSingerSinger.NotAPhoneme("diffsinger/V", words, [Model("duration", "pp", "ng"), Model("acoustic", "pp", "yeo", "ng")])!.Message);
+        // Written phonemes say what was written (Lily# tells the writer to write the voice's symbols).
+        Assert.Equal([("phoneme", (object)"yeo"), ("written", "pp yeo ng")],
+            DiffSingerSinger.NotAPhoneme("diffsinger/V", words, [Model("duration", "pp", "ng")])!.Fields);
         Assert.Null(DiffSingerSinger.NotAPhoneme("diffsinger/V", words, [Model("duration", "pp", "yeo", "ng")]));
     }
 
@@ -73,8 +83,9 @@ public class NoSoundForTests
     public void TheOtherSyllables_AreSaidOnceEach_AndTheSameOneNotAgain()
     {
         var words = new[] { Word(0, 0, "思", "s", "iz"), Word(1, 1, "字", "dz", "iz"), Word(2, 2, "思", "s", "iz"), Word(3, 3, "字", "dz", "iz") };
-        string? said = DiffSingerSinger.NoSoundFor("diffsinger/V", words, [Model("pitch", "s", "dz")]);
-        Assert.Contains("has no sound for \"思\" (note 0 at 0 s)", said);
-        Assert.Contains("; nor for \"字\" (note 1). Write other words", said);
+        var said = DiffSingerSinger.NoSoundFor("diffsinger/V", words, [Model("pitch", "s", "dz")])!;
+        Assert.Contains("has no sound for \"思\" (note 0 at 0 s)", said.Message);
+        Assert.Contains("; nor for \"字\" (note 1). Write other words", said.Message);
+        Assert.Equal([0, 1, 2, 3], said.Notes);
     }
 }

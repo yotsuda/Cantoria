@@ -16,7 +16,7 @@ import * as vscode from 'vscode';
 import {
     PlanAsk, SingParameter, SingProgress, SingerPlan, planAsked, planOfNoOne,
     CantoriaScore, DefaultVoices, ENGINES, EngineName, VOICEVOX_URL, VoiceEntry, VoiceGender, defaultVoiceFor, diffSingerEntriesIn, diffSingerVoicesIn, findEngines, languageProblem, missingProgramNote, needsVoicevox, neutrinoFolderProblems, voicevoxRunIn, programCandidates,
-    resolveSinger, scoreProblems, splitVoiceId, voiceEntriesIn, voiceId, voicesFolderProblems, voicesIn,
+    resolveSinger, SingError, scoreProblems, splitVoiceId, voiceEntriesIn, voiceId, voicesFolderProblems, voicesIn,
     VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, defaultUtauFolder, utauEntriesIn, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
 } from './core';
 import { Engine, EngineSetup, RenderedVoice } from './engine';
@@ -56,7 +56,10 @@ export interface CantoriaApi {
      *  phrase, keeping the phrases it sang. `options.onProgress` hears how far the render is
      *  (after 0.4.0): `{ toSing, sung }` in seconds of music — what has to be sung ANEW (the phrases
      *  kept from an earlier sing are not counted) and how much of it is done; told once before
-     *  the first phrase and after each. A voice whose engine sings a score whole tells nothing. */
+     *  the first phrase and after each. A voice whose engine sings a score whole tells nothing.
+     *  What the engine says of the score comes as sentences (`notes`) and as data (`said`: each thing's
+     *  `kind`, the `notes` it is about by their place in the score from 0, its fields, its `message`).
+     *  A failure is a `SingError` whose `problem` is why, as data of the same shape. */
     sing(score: CantoriaScore, options?: { voice?: string; signal?: AbortSignal; onProgress?: (progress: SingProgress) => void }): Promise<RenderedVoice & { cached: boolean }>;
     /** The settings a voice takes in a score's `sing` (after 0.4.0): each with its name, where it
      *  can change, what it does and its range. `voice` as for `sing`. None for a voice whose engine has no such setting. What a score
@@ -234,21 +237,24 @@ async function status(context: vscode.ExtensionContext): Promise<CantoriaStatus>
 
 async function sing(context: vscode.ExtensionContext, score: CantoriaScore, options?: { voice?: string; signal?: AbortSignal; onProgress?: (progress: SingProgress) => void }): Promise<RenderedVoice & { cached: boolean }> {
     const problems = scoreProblems(score);
-    if (problems.length > 0) { throw new Error(problems.join('; ')); }
+    if (problems.length > 0) { throw new SingError({ kind: 'not-sound', message: problems.join('; ') }); }
     const asked = (options?.voice ?? '').trim();
     if (needsVoicevox(asked, defaultVoices(), voices().length - voicevox.voices.length, score.language ?? 'ja')) { await voicevox.ensure(); } else { await voicevox.ask(); }
     const voice = asked ? voiceOf(asked) : voiceSetting();
     const wrong = voiceProblems(voice);
-    if (wrong.length > 0) { throw new Error(wrong.join('; ')); }
+    if (wrong.length > 0) { throw new SingError({ kind: 'failed', message: wrong.join('; ') }); }
     const language = languageProblem(voices().find(v => v.id === voice.id), score.language);
-    if (language) { throw new Error(language); }
+    if (language) { throw new SingError({ kind: 'language', message: language, language: score.language }); }
     const singing = engineFor(context);
     const { key, rendered, cached } = singing.sing(score, voice.id, voice.id, voicevox.answering, options?.onProgress);
     if (options?.signal && !cached) {
         if (options.signal.aborted) { singing.cancel(key); } else { options.signal.addEventListener('abort', () => singing.cancel(key), { once: true }); }
     }
     const t0 = Date.now();
-    const v = await rendered;
+    // Every failure comes with why as data; one the engine gave no kind (it died, it could not start) is "failed".
+    const v = await rendered.catch((e: unknown) => {
+        throw e instanceof SingError || options?.signal?.aborted ? e : new SingError({ kind: 'failed', message: (e as Error).message });
+    });
     if (!cached) { output.appendLine(`sung ${key.slice(0, 8)} in ${voice.id}: ${v.duration.toFixed(1)} s, ${Date.now() - t0} ms`); }
     return { ...v, cached };
 }

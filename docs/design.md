@@ -376,6 +376,45 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
   `voice` and `gender` asks for that score's one voice. `defaults` are the editor's default voices
   (absent: the program's own); `voicevoxUrl` is where VOICEVOX answers, and `""` says the editor
   asked and nothing does, so that the program does not wait for it again.
+- **What a singer says of the score, as data** (`Said.cs`; Lily#'s request 3, 2026-11-30,
+  `docs/repro/lilysharp-requests-2026-11-30-said-as-data.md`). Sung, the answer has `notes` (the
+  sentences) and beside them `said`, one object a thing; not sung, `error` (the sentence) and
+  `problem` (the first reason, its `message` the same sentence):
+
+  ```
+  ← {"id":"k","wav":"…","notes":["…"],"said":[{"kind":"unsung-expression","notes":[4,5,9],"word":"whisper","sung":["breathy"],"message":"…"}]}
+  ← {"id":"k","error":"…","problem":{"kind":"no-sound","notes":[12],"phoneme":"yeo","written":"pp yeo ng","message":"…"}}
+  ```
+
+  `kind` is a name that once given out does not change (a new one is added, here and in `SaidKind`);
+  a caller shows the `message` of one it does not know. `notes` are the score's notes by their place
+  in its `notes` array from 0 — the whole score's also where an engine sings it a phrase at a time
+  (`SingReport.Within` and `PhrasedSinger` count a phrase's on) — and **all** of them: a sentence
+  names the first twelve and "…", the data is never cut. Absent where it is about no note.
+
+  | kind | when | fields |
+  |---|---|---|
+  | `no-lyric` | a note with neither a lyric nor a melisma (not sung) | |
+  | `not-sound` | the score is otherwise not one that can be sung: order, overlap, a duration, a pitch, a bend point, a melisma first (not sung) | |
+  | `no-sound` | the voice has no sound for a syllable: its reading's phonemes, its written `[/…/]` phonemes, an UTAU voicebank's aliases (not sung) | `phoneme`, `written` (only where written), `aliases` |
+  | `not-readable` | lyrics the engine cannot read: NEUTRINO, Sinsy, UTAU (Japanese), VOICEVOX read kana (not sung) | |
+  | `language` | the voice does not sing the score's language (not sung) | `language`, `sung` |
+  | `phrase-failed` | the engine could not make a phrase (NEUTRINO's "Failed to load phrase data"; not sung) | `engine` |
+  | `engine-not-started` | the engine's program did not start or become ready, or VOICEVOX does not answer (not sung) | `engine` |
+  | `engine-timeout` | the engine did not finish in time and was stopped (not sung) | `engine`, `seconds` |
+  | `failed` | any other failure: a voice's files, a model, the request (not sung) | |
+  | `not-in-dictionary` | syllables not in the voice's dictionary, left **silent** while the rest is sung; every syllable so is a problem of this kind | |
+  | `unknown-setting` | a setting the voice does not take; sung without it | `name` |
+  | `setting-value` | a setting's value out of range (sung as `sungAs`) or of the wrong type (sung without it) | `name`, `value`, `sungAs` |
+  | `setting-place` | a setting that is one value a phrase or a voice, written to change inside the music | `name` |
+  | `unknown-expression` | an expression word Cantoria does not know; left out | `word` |
+  | `unsung-expression` | an expression word the voice does not sing; sung without it | `word`, `sung` |
+  | `expression-conflict` | two words of one kind on a syllable; the last written is sung | `words` |
+  | `kobushi-left-out` | a kobushi not sung | `reason`: `bend` or `short` |
+
+  A future engine that reads a word it has no entry for by rule says it under another kind
+  (`read-by-rule`, say): what a caller tells its writer differs. The extension's `sing` passes `said`
+  on, and fails with a `SingError` whose `problem` is the answer's.
 - Requests are answered **in order, one at a time**; the caller may pipeline
   them. A bad request is an `error` line, never a dead process. End of stdin,
   or `shutdown`, ends the process and the engines' servers and sessions with it.
@@ -399,7 +438,7 @@ developer's build — with pickers (**Choose NEUTRINO Folder…**, **Choose Defa
   version: string, apiVersion: 1,
   status(): Promise<{ ready, program, backend: 'neutrino', neutrinoFolder, voice, voices, problems }>,
   voices(): Promise<{ id, engine, name, label, language?, licence? }[]>,    // id = 'engine/name' (0.2.0)
-  sing(score, { voice?, signal? }): Promise<{ wav, duration, sampleRate, cached, notes?, credit? }>,   // the README's score; voice an id; signal lets go at the next phrase
+  sing(score, { voice?, signal? }): Promise<{ wav, duration, sampleRate, cached, notes?, said?, credit? }>,   // the README's score; voice an id; signal lets go at the next phrase; fails with a SingError (its problem: §4.1)
   release(): void,                                                          // let the engine go
   resolveSinger(singer, { language?, gender? }): Promise<{ voice, note? }>, // the voice a score's singer comes to here
   plan(score | { asked }, { voice?, gender? }): Promise<{ ready, singers }>, // who would sing it, without singing (§4.3)

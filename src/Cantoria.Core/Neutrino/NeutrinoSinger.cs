@@ -79,11 +79,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
     public async Task<SungAudio> SingAsync(SungScore score, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var problems = score.Validate();
-        if (problems.Count > 0)
-        {
-            throw new SingerException("the score is not sound: " + string.Join("; ", problems));
-        }
+        score.ThrowIfNotSound();
         if (NeutrinoMusicXml.NotKanaProblem(score) is { } notKana)
         {
             throw new SingerException(notKana);
@@ -144,7 +140,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
                     log.Append(timing.Output);
                     if (timing.ExitCode != 0 || !File.Exists(Abs(".timing.lab")))
                     {
-                        throw new SingerException($"NEUTRINO did not time the score ({_program} exit {timing.ExitCode}):\n{timing.Output.Trim()}");
+                        throw Failure($"NEUTRINO did not time the score ({_program} exit {timing.ExitCode}):\n{timing.Output.Trim()}", timing.Output);
                     }
                     string predicted = await File.ReadAllTextAsync(Abs(".timing.lab"), ct).ConfigureAwait(false);
                     await File.WriteAllTextAsync(Abs(".timing.lab"), NeutrinoTiming.AlignRepeats(full, predicted), new UTF8Encoding(false), ct).ConfigureAwait(false);
@@ -155,7 +151,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
                 log.Append(render.Output);
                 if (render.ExitCode != 0 || !File.Exists(Abs(".wav")))
                 {
-                    throw new SingerException($"NEUTRINO did not sing ({_program} exit {render.ExitCode}):\n{render.Output.Trim()}");
+                    throw Failure($"NEUTRINO did not sing ({_program} exit {render.ExitCode}):\n{render.Output.Trim()}", render.Output);
                 }
                 if (score.End > 0)
                 {
@@ -205,7 +201,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        _server = Process.Start(psi) ?? throw new SingerException("neutrino_server.exe did not start");
+        _server = Process.Start(psi) ?? throw NotStarted("neutrino_server.exe did not start");
         // Drain, or the server blocks on a full pipe.
         _server.OutputDataReceived += (_, _) => { };
         _server.ErrorDataReceived += (_, _) => { };
@@ -216,7 +212,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
         {
             if (_server.HasExited)
             {
-                throw new SingerException($"neutrino_server.exe exited with {_server.ExitCode} before it was ready");
+                throw NotStarted($"neutrino_server.exe exited with {_server.ExitCode} before it was ready");
             }
             var status = Run("neutrino_client.exe", ["--owner-pid", Environment.ProcessId.ToString(), "status"],
                 TimeSpan.FromSeconds(10), CancellationToken.None).GetAwaiter().GetResult();
@@ -226,7 +222,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
             }
             Thread.Sleep(250);
         }
-        throw new SingerException("neutrino_server.exe did not become ready within 60 s");
+        throw NotStarted("neutrino_server.exe did not become ready within 60 s");
     }
 
     /// <summary>Stops the server at once, whatever it is doing; the next render starts another (EnsureServer).</summary>
@@ -254,6 +250,18 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
 
     private readonly record struct Result(int ExitCode, string Output);
 
+    /// <summary>NEUTRINO's own words when it could not make a phrase of the score: what it prints for
+    /// lyrics it cannot read, and for a phrase it cannot sing.</summary>
+    private const string PhraseFailedWords = "Failed to load phrase data";
+
+    /// <summary>A render that failed: a phrase NEUTRINO could not make, said so where its words say so.</summary>
+    private static SingerException Failure(string message, string output) => output.Contains(PhraseFailedWords, StringComparison.Ordinal)
+        ? new SingerException(Said.Of(SaidKind.PhraseFailed, message, null, ("engine", "neutrino")))
+        : new SingerException(message);
+
+    /// <summary>A NEUTRINO program that did not start, or did not become ready.</summary>
+    private static SingerException NotStarted(string message) => new(Said.Of(SaidKind.EngineNotStarted, message, null, ("engine", "neutrino")));
+
     /// <summary>Runs one of NEUTRINO's programs from the NEUTRINO folder and collects what it printed.
     /// A <paramref name="render"/> stopped (asked to, or out of time) stops the server with it.</summary>
     private async Task<Result> Run(string exe, IReadOnlyList<string> args, TimeSpan timeout, CancellationToken ct, bool render = false)
@@ -272,7 +280,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
         {
             psi.ArgumentList.Add(a);
         }
-        using var p = Process.Start(psi) ?? throw new SingerException($"{exe} did not start");
+        using var p = Process.Start(psi) ?? throw NotStarted($"{exe} did not start");
         var stdout = p.StandardOutput.ReadToEndAsync(ct);
         var stderr = p.StandardError.ReadToEndAsync(ct);
         using var timer = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -297,7 +305,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
             {
                 throw;
             }
-            throw new SingerException($"{exe} did not finish within {timeout.TotalSeconds:0} s");
+            throw new SingerException(Said.Of(SaidKind.EngineTimeout, $"{exe} did not finish within {timeout.TotalSeconds:0} s", null, ("engine", "neutrino"), ("seconds", Math.Round(timeout.TotalSeconds))));
         }
         var output = (await stdout.ConfigureAwait(false)) + (await stderr.ConfigureAwait(false));
         return new Result(p.ExitCode, output);

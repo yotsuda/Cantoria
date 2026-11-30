@@ -69,8 +69,9 @@ public static class VoicevoxScore
         var result = new List<VoicevoxNote>();
         int cursor = 0;
         string vowel = "あ";
-        foreach (var n in notes)
+        for (int index = 0; index < notes.Count; index++)
         {
+            var n = notes[index];
             int start = Frame(n.Start);
             // One frame is rounding, not a rest, and the engine answers 500 to it before a consonant.
             if (start > cursor + 1)
@@ -93,7 +94,7 @@ public static class VoicevoxScore
                 }
                 else
                 {
-                    throw new SingerException($"VOICEVOX sings kana, and \"{n.Lyric}\" at {n.Start:0.###} s is not");
+                    throw new SingerException(Said.Of(SaidKind.NotReadable, $"VOICEVOX sings kana, and \"{n.Lyric}\" at {n.Start:0.###} s is not", [index]));
                 }
             }
             int end = Math.Max(Frame(n.End), cursor + morae.Count);
@@ -155,14 +156,10 @@ public sealed class VoicevoxSinger : ISinger, IDisposable
 
     public async Task<SungAudio> SingAsync(SungScore score, CancellationToken ct = default)
     {
-        var problems = score.Validate();
-        if (problems.Count > 0)
-        {
-            throw new SingerException("the score is not sound: " + string.Join("; ", problems));
-        }
+        score.ThrowIfNotSound();
         if (score.Language.Split('-')[0] != "ja")
         {
-            throw new SingerException($"{Name} sings Japanese, and these words are {score.Language}");
+            throw new SingerException(Said.Of(SaidKind.Language, $"{Name} sings Japanese, and these words are {score.Language}", null, ("language", score.Language), ("sung", new[] { "ja" })));
         }
         var sung = VoicevoxScore.Notes(score.Notes);
         int octaves = VoicevoxScore.OctavesUp(sung);
@@ -202,7 +199,7 @@ public sealed class VoicevoxSinger : ISinger, IDisposable
         }
         catch (HttpRequestException e)
         {
-            throw new SingerException($"VOICEVOX did not answer at {_http.BaseAddress}: is it running? ({e.Message})", e);
+            throw new SingerException(Said.Of(SaidKind.EngineNotStarted, $"VOICEVOX did not answer at {_http.BaseAddress}: is it running? ({e.Message})", null, ("engine", "voicevox")), e);
         }
     }
 

@@ -12,7 +12,7 @@ public class ExpressionsTests
     private static List<string> Told(Action sing)
     {
         var told = new List<string>();
-        using (SingReport.ListenNotes(told.Add))
+        using (SingReport.ListenNotes(s => told.Add(s.Message)))
         {
             sing();
         }

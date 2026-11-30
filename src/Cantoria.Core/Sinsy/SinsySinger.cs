@@ -45,11 +45,7 @@ public sealed class SinsySinger : ISinger, IDisposable
     public async Task<SungAudio> SingAsync(SungScore score, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var problems = score.Validate();
-        if (problems.Count > 0)
-        {
-            throw new SingerException("the score is not sound: " + string.Join("; ", problems));
-        }
+        score.ThrowIfNotSound();
         if (NeutrinoMusicXml.NotKanaProblem(score, "Sinsy") is { } notKana)
         {
             throw new SingerException(notKana);

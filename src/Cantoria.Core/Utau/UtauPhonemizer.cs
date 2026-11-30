@@ -96,7 +96,9 @@ public static class UtauPhonemizer
                 int midi = (int)Math.Round(n.Pitch);
                 var found = tried.Select(a => (Alias: a, Oto: bank.Find(a, midi))).FirstOrDefault(f => f.Oto is not null);
                 var oto = found.Oto
-                    ?? throw new SingerException($"{voice} has no sound for \"{n.Lyric}\" (note {i} at {n.Start:0.###} s): its voicebank has none of the aliases {string.Join(", ", tried.Select(a => $"\"{a}\""))}");
+                    ?? throw new SingerException(Said.Of(SaidKind.NoSound,
+                        $"{voice} has no sound for \"{n.Lyric}\" (note {i} at {n.Start:0.###} s): its voicebank has none of the aliases {string.Join(", ", tried.Select(a => $"\"{a}\""))}",
+                        [i], ("aliases", tried.ToArray())));
                 if (vowel is not null && !found.Alias.StartsWith(vowel + " ", StringComparison.Ordinal) && segments.Count > 0)
                 {
                     BridgeFromVowel(segments, bank, vowel, mora, oto, from, lastSegmentMidi);

@@ -63,7 +63,7 @@ public static class Expressions
     /// and laid on its melisma notes too, a <see cref="Kobushi"/> made a bend on the syllable's
     /// first note (and taken out of the words). A word that is none of <see cref="All"/>, two words
     /// of one kind on a syllable (the last written is sung), and a kobushi where a bend is written
-    /// or the note is too short for one are told (<see cref="SingReport.Note"/>) and left out.
+    /// or the note is too short for one are told (<see cref="SingReport.Say"/>) and left out.
     /// The same score when no note writes a word.
     /// </summary>
     public static SungScore Resolve(SungScore score, string voice)
@@ -75,19 +75,22 @@ public static class Expressions
         }
         var resolved = notes.ToList();
         IReadOnlyList<string>? words = null;
+        // What is to be said, each with the notes it is about (a word unknown, two words of one kind).
+        var unknown = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+        var conflicts = new Dictionary<(string Before, string Sung), List<int>>();
         for (int i = 0; i < notes.Count; i++)
         {
             var n = notes[i];
             if (!n.Melisma)
             {
-                words = Checked(n.Expressions, voice);
+                words = Checked(n.Expressions, i, unknown, conflicts);
             }
             var bend = n.Bend;
             if (!n.Melisma && words is { } w && w.Contains(Kobushi))
             {
                 if (bend is { Count: > 0 })
                 {
-                    SingReport.Note($"{voice}: a kobushi on \"{n.Lyric}\" where a bend is written is left out (the bend is sung)");
+                    SingReport.Say(Said.Of(SaidKind.KobushiLeftOut, $"{voice}: a kobushi on \"{n.Lyric}\" where a bend is written is left out (the bend is sung)", [i], ("reason", "bend")));
                 }
                 else if (KobushiOf(n.Duration) is { } turn)
                 {
@@ -95,16 +98,24 @@ public static class Expressions
                 }
                 else
                 {
-                    SingReport.Note($"{voice}: a kobushi needs a note of {MinKobushiSeconds:0.##} s or more (\"{n.Lyric}\" is {n.Duration:0.##} s); it is left out");
+                    SingReport.Say(Said.Of(SaidKind.KobushiLeftOut, $"{voice}: a kobushi needs a note of {MinKobushiSeconds:0.##} s or more (\"{n.Lyric}\" is {n.Duration:0.##} s); it is left out", [i], ("reason", "short")));
                 }
             }
             var laid = words?.Where(x => x != Kobushi).ToList();
             resolved[i] = n with { Expressions = laid is { Count: > 0 } ? laid : null, Bend = bend };
         }
+        foreach (var (word, at) in unknown)
+        {
+            SingReport.Say(Said.Of(SaidKind.UnknownExpression, $"{voice}: \"{word}\" is no expression Cantoria knows ({string.Join(", ", All)}); it is left out", at, ("word", word)));
+        }
+        foreach (var ((before, sung), at) in conflicts)
+        {
+            SingReport.Say(Said.Of(SaidKind.ExpressionConflict, $"{voice}: \"{before}\" and \"{sung}\" are of one kind and cannot both be sung on a syllable; \"{sung}\" is", at, ("words", new[] { before, sung })));
+        }
         return score with { Notes = resolved };
     }
 
-    private static List<string>? Checked(IReadOnlyList<string>? written, string voice)
+    private static List<string>? Checked(IReadOnlyList<string>? written, int note, Dictionary<string, List<int>> unknown, Dictionary<(string, string), List<int>> conflicts)
     {
         if (written is not { Count: > 0 })
         {
@@ -116,12 +127,12 @@ public static class Expressions
             string? known = All.FirstOrDefault(w => string.Equals(w, word, StringComparison.OrdinalIgnoreCase));
             if (known is null)
             {
-                SingReport.Note($"{voice}: \"{word}\" is no expression Cantoria knows ({string.Join(", ", All)}); it is left out");
+                (unknown.TryGetValue(word, out var at) ? at : unknown[word] = []).Add(note);
                 continue;
             }
             if (KindOf(known) is { } kind && words.FirstOrDefault(w => KindOf(w) == kind) is { } before)
             {
-                SingReport.Note($"{voice}: \"{before}\" and \"{known}\" are of one kind and cannot both be sung on a syllable; \"{known}\" is");
+                (conflicts.TryGetValue((before, known), out var at) ? at : conflicts[(before, known)] = []).Add(note);
                 words.Remove(before);
             }
             if (!words.Contains(known))
@@ -255,11 +266,14 @@ public static class Expressions
     /// Tells, once a word, what the notes write that the voice does not sing (<paramref name="sung"/>):
     /// those syllables are sung without it. For an engine to call with the score it was given.
     /// </summary>
-    public static void TellUnsung(IEnumerable<SungNote> notes, IReadOnlyCollection<string> sung, string voice)
+    public static void TellUnsung(IReadOnlyList<SungNote> notes, IReadOnlyCollection<string> sung, string voice)
     {
         foreach (string word in Written(notes).Where(w => !sung.Contains(w)))
         {
-            SingReport.Note($"{voice} does not sing the expression \"{word}\" (it sings {(sung.Count == 0 ? "none" : string.Join(", ", sung))}); those syllables are sung without it");
+            var at = Enumerable.Range(0, notes.Count).Where(i => notes[i].Expressions?.Contains(word, StringComparer.OrdinalIgnoreCase) == true);
+            SingReport.Say(Said.Of(SaidKind.UnsungExpression,
+                $"{voice} does not sing the expression \"{word}\" (it sings {(sung.Count == 0 ? "none" : string.Join(", ", sung))}); those syllables are sung without it",
+                at, ("word", word), ("sung", sung.ToArray())));
         }
     }
 

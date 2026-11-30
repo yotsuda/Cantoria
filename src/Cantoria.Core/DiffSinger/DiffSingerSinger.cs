@@ -207,11 +207,7 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
     public async Task<SungAudio> SingAsync(SungScore score, string? speaker, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var problems = score.Validate();
-        if (problems.Count > 0)
-        {
-            throw new SingerException("the score is not sound: " + string.Join("; ", problems));
-        }
+        score.ThrowIfNotSound();
         await _oneAtATime.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -253,7 +249,8 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
         string language = score.Language.Split('-')[0];
         if (language is not ("ja" or "en" or "zh" or "ko"))
         {
-            throw new SingerException($"{Name} cannot sing {score.Language} yet (it reads Japanese, English, Chinese and Korean)");
+            throw new SingerException(Said.Of(SaidKind.Language, $"{Name} cannot sing {score.Language} yet (it reads Japanese, English, Chinese and Korean)",
+                null, ("language", score.Language), ("sung", new[] { "ja", "en", "zh", "ko" })));
         }
         voice.UseLanguage(language);
         var dur = voice.Dur;
@@ -352,13 +349,15 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
         {
             if (unknown.Count == words.Count)
             {
-                throw new SingerException($"no syllable of the score is in the voice's {dur.DictionaryFile}: {string.Join(", ", unknown.Take(5))}{(unknown.Count > 5 ? ", …" : "")}");
+                throw new SingerException(Said.Of(SaidKind.NotInDictionary,
+                    $"no syllable of the score is in the voice's {dur.DictionaryFile}: {string.Join(", ", unknown.Take(5))}{(unknown.Count > 5 ? ", …" : "")}",
+                    notSung.Select(s => s.Note)));
             }
             log.AppendLine($"not in {dur.DictionaryFile}, sung as silence: {string.Join(", ", unknown)}");
             // Said to whoever wrote the score, not only logged (owner's report 2026-11-19, Lily#'s
             // Moon-on-the-River.lys: TIGER's Chinese dictionary has no "an", 岸 was a silent note,
             // and nothing anywhere said so).
-            SingReport.Note(NotInDictionary(Name, dur.DictionaryFile, notSung));
+            SingReport.Say(NotInDictionary(Name, dur.DictionaryFile, notSung));
         }
         // A syllable the dictionary spells in a phoneme one of the voice's models was not taught
         // (owner's report 2026-11-19: TIGER's dictionary gives 思 as "s iz", and its pitch model's
@@ -448,27 +447,28 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
     /// <summary>
     /// What is said of the syllables the voice's dictionary has no entry for, which it leaves
     /// silent while it sings the rest: each with its note (counted from 0, as
-    /// <see cref="SungScore.Validate"/> counts) and time, the first twelve. ⚠️ Lily# reads
-    /// `does not sing` and every `"…" (note N at` out of it to warn on those notes (its
-    /// singerCore.ts and Audio.SingerFailure): keep those words.
+    /// <see cref="SungScore.Validate"/> counts) and time, the first twelve in the sentence, all of
+    /// them in its notes. ⚠️ Lily# reads `does not sing` and every `"…" (note N at` out of the
+    /// sentence to warn on those notes (its singerCore.ts and Audio.SingerFailure) until it reads
+    /// the kind (request 3): keep those words till then.
     /// </summary>
-    public static string NotInDictionary(string voice, string dictionaryFile, IReadOnlyList<(int Note, double Start, string Lyric)> syllables)
+    public static Said NotInDictionary(string voice, string dictionaryFile, IReadOnlyList<(int Note, double Start, string Lyric)> syllables)
     {
         string listed = string.Join(", ", syllables.Take(12).Select(s =>
             string.Create(System.Globalization.CultureInfo.InvariantCulture, $"\"{s.Lyric}\" (note {s.Note} at {s.Start:0.###} s)")));
-        return $"{voice} does not sing {listed}{(syllables.Count > 12 ? ", …" : "")}: "
+        return Said.Of(SaidKind.NotInDictionary, $"{voice} does not sing {listed}{(syllables.Count > 12 ? ", …" : "")}: "
             + (syllables.Count == 1 ? "the syllable is" : "these syllables are")
             + $" not in its dictionary ({Path.GetFileName(dictionaryFile)}), and "
             + (syllables.Count == 1 ? "its note is" : "their notes are")
-            + " silent. Write other words there, or take another voice";
+            + " silent. Write other words there, or take another voice", syllables.Select(s => s.Note));
     }
 
     /// <summary>
     /// The first note whose written phonemes (<see cref="SungNote.Phonemes"/>) hold a symbol one of
     /// the voice's models does not know, said as <see cref="NoSoundFor"/> says it (Lily# reads the
-    /// same words to point at the note), with what was written; null when all are known.
+    /// same words to point at the note), with what was written (<c>written</c>); null when all are known.
     /// </summary>
-    public static string? NotAPhoneme(string voice, IReadOnlyList<(int Note, double Start, string Lyric, string Written, IReadOnlyList<string> Phonemes)> words,
+    public static Said? NotAPhoneme(string voice, IReadOnlyList<(int Note, double Start, string Lyric, string Written, IReadOnlyList<string> Phonemes)> words,
         IReadOnlyList<(string Model, string File, Func<string, bool> Knows)> models)
     {
         foreach (var w in words)
@@ -477,8 +477,9 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
             {
                 if (w.Phonemes.FirstOrDefault(p => !knows(p)) is { } phoneme)
                 {
-                    return string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                        $"{voice} has no sound for \"{w.Lyric}\" (note {w.Note} at {w.Start:0.###} s): its phonemes are written \"{w.Written}\", and its {model} model has no phoneme \"{phoneme}\" ({file})");
+                    return Said.Of(SaidKind.NoSound, string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                        $"{voice} has no sound for \"{w.Lyric}\" (note {w.Note} at {w.Start:0.###} s): its phonemes are written \"{w.Written}\", and its {model} model has no phoneme \"{phoneme}\" ({file})"),
+                        [w.Note], ("phoneme", phoneme), ("written", w.Written));
                 }
             }
         }
@@ -490,10 +491,11 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
     /// (<paramref name="models"/>: the model's name, its phoneme file, whether it knows a symbol).
     /// Null when every syllable can be sung. The sentence names the first such syllable, its note
     /// (counted from 0, as <see cref="SungScore.Validate"/> counts) and time, the model and the
-    /// phoneme, then the others. ⚠️ Lily# reads `has no sound for "…" (note N` out of it to point
-    /// at the note (its singerCore.ts and Audio.SingerFailure): keep those words.
+    /// phoneme, then the others; its notes are all of them, its <c>phoneme</c> the first's. ⚠️ Lily#
+    /// reads `has no sound for "…" (note N` out of the sentence to point at the note (its
+    /// singerCore.ts and Audio.SingerFailure) until it reads the kind (request 3): keep those words till then.
     /// </summary>
-    public static string? NoSoundFor(string voice, IReadOnlyList<(int Note, double Start, string Lyric, IReadOnlyList<string> Phonemes)> words,
+    public static Said? NoSoundFor(string voice, IReadOnlyList<(int Note, double Start, string Lyric, IReadOnlyList<string> Phonemes)> words,
         IReadOnlyList<(string Model, string File, Func<string, bool> Knows)> models)
     {
         var found = new List<(int Note, double Start, string Lyric, string Phoneme, string Model, string File)>();
@@ -523,7 +525,7 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
             said.Append(System.Globalization.CultureInfo.InvariantCulture,
                 $"; nor for {string.Join(", ", others.Take(5).Select(f => $"\"{f.Lyric}\" (note {f.Note})"))}{(others.Count > 5 ? ", …" : "")}");
         }
-        return said.Append(". Write other words there, or take another voice").ToString();
+        return Said.Of(SaidKind.NoSound, said.Append(". Write other words there, or take another voice").ToString(), found.Select(f => f.Note), ("phoneme", first.Phoneme));
     }
 
     /// <summary>The word with its notes' times counted from <paramref name="seconds"/>.</summary>

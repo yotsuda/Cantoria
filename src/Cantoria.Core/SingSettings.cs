@@ -48,7 +48,7 @@ public sealed record SingParameter(string Name, SingScope Scope, string What,
 public interface ISingParameters
 {
     /// <summary>The settings this voice takes; a name not among them is not sung, and said so
-    /// (<see cref="SingReport.Note"/>).</summary>
+    /// (<see cref="SingReport.Say"/>).</summary>
     IReadOnlyList<SingParameter> Parameters { get; }
 }
 
@@ -58,7 +58,7 @@ public static class SingSettings
     /// <summary>
     /// The numbers <paramref name="sing"/> sets among <paramref name="known"/>, clamped to each
     /// one's range; a name the voice does not take, a word where it takes a number, and a value
-    /// out of range are told once each (<see cref="SingReport.Note"/>) and the rest is sung.
+    /// out of range are told once each (<see cref="SingReport.Say"/>) and the rest is sung.
     /// </summary>
     public static Dictionary<string, double> Numbers(IReadOnlyDictionary<string, SingValue>? sing,
         IReadOnlyList<SingParameter> known, string voice)
@@ -68,7 +68,7 @@ public static class SingSettings
     /// What <paramref name="sing"/> sets among <paramref name="known"/>, numbers and names alike:
     /// a number clamped to its range, a name that is one of the setting's
     /// <see cref="SingParameter.Values"/> where it lists any. The rest is told
-    /// (<see cref="SingReport.Note"/>) and left out.
+    /// (<see cref="SingReport.Say"/>) and left out.
     /// </summary>
     public static Dictionary<string, SingValue> Taken(IReadOnlyDictionary<string, SingValue>? sing,
         IReadOnlyList<SingParameter> known, string voice)
@@ -87,11 +87,11 @@ public static class SingSettings
             }
             if (value.Word is not { Length: > 0 } word)
             {
-                SingReport.Note($"{voice}: \"{name}\" takes a name, not {value}; it sings without it");
+                SingReport.Say(Said.Of(SaidKind.SettingValue, $"{voice}: \"{name}\" takes a name, not {value}; it sings without it", null, ("name", name), ("value", value.Number)));
             }
             else if (parameter.Values is { } values && !values.Contains(word, StringComparer.OrdinalIgnoreCase))
             {
-                SingReport.Note($"{voice}: \"{name} {word}\" is none of {string.Join(", ", values)}; it sings without it");
+                SingReport.Say(Said.Of(SaidKind.SettingValue, $"{voice}: \"{name} {word}\" is none of {string.Join(", ", values)}; it sings without it", null, ("name", name), ("value", word)));
             }
             else
             {
@@ -119,7 +119,7 @@ public static class SingSettings
             if (parameter is null)
             {
                 string there = known.Count == 0 ? "it takes none" : "it takes " + string.Join(", ", known.Select(p => p.Name));
-                SingReport.Note($"{voice} does not take the setting \"{name}\" ({there}); it sings without it");
+                SingReport.Say(Said.Of(SaidKind.UnknownSetting, $"{voice} does not take the setting \"{name}\" ({there}); it sings without it", null, ("name", name)));
                 continue;
             }
             if (parameter.Word)
@@ -128,13 +128,13 @@ public static class SingSettings
             }
             if (value.Number is not { } number)
             {
-                SingReport.Note($"{voice}: \"{name}\" takes a number, not \"{value.Word}\"; it sings without it");
+                SingReport.Say(Said.Of(SaidKind.SettingValue, $"{voice}: \"{name}\" takes a number, not \"{value.Word}\"; it sings without it", null, ("name", name), ("value", value.Word)));
                 continue;
             }
             double clamped = Math.Clamp(number, parameter.Min ?? double.MinValue, parameter.Max ?? double.MaxValue);
             if (clamped != number)
             {
-                SingReport.Note($"{voice}: \"{name} {value}\" is outside {parameter.Min:0.##} to {parameter.Max:0.##}; sung as {clamped:0.##}");
+                SingReport.Say(Said.Of(SaidKind.SettingValue, $"{voice}: \"{name} {value}\" is outside {parameter.Min:0.##} to {parameter.Max:0.##}; sung as {clamped:0.##}", null, ("name", name), ("value", number), ("sungAs", clamped)));
             }
             numbers[name] = clamped;
         }

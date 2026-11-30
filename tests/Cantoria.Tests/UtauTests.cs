@@ -242,7 +242,7 @@ public sealed class UtauTests : IDisposable
     {
         Assert.Equal(["ja"], Vcv().Languages);
         Assert.Equal(["ja", "en"], UtauVoicebank.LanguagesOf(["か", "- @"]));
-        Assert.Contains("these words are zh", UtauSinger.LanguageProblem(new SungScore([new SungNote(0, 1, 60, "好")], Language: "zh")));
+        Assert.Contains("these words are zh", UtauSinger.LanguageProblem(new SungScore([new SungNote(0, 1, 60, "好")], Language: "zh"))!.Message);
         Assert.Null(UtauSinger.LanguageProblem(new SungScore([new SungNote(0, 1, 60, "star")], Language: "en")));
         if (!UtauOptions.Built)
         {
