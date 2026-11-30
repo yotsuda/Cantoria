@@ -166,7 +166,12 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   **書きやすさはオーナーから任された** (「あなたも書く機会があるテキストだ。あなたにとっても書きやすく」2026-11-29)。
   **Cantoria 側を作った** (2026-11-29、`Expressions.cs`、契約 `"expressions"`、DiffSinger と UTAU が歌う、他は言って語なしで歌う。
   `serve` の `parameters` が歌える語を返す)。測った結果と量は expressions の §6。**次はオーナーの耳で量を合わせる** (聞き比べの wav
-  は scratchpad の `expr`)、それから Lily# へ依頼 (REQUESTS.md の 3、§8 の LLM 向けの文を添える)。
+  は scratchpad の `expr`)、それから Lily# へ依頼 (REQUESTS.md の 4、§8 の LLM 向けの文を添える。3 は下の「形」で使った)。
+- **歌い手の言うことを形で返す** (2026-11-30、オーナーの指示): REQUESTS.md の 3 で Lily# に**形を相談中** (open)。
+  `said`・`problem` に `kind`・`notes` (楽譜での位置)・`message`、選べる `ref`。Cantoria 側は形が決まってから作る。
+  Lily# が `note N` の言い回しを読むのをやめるまで、文 (`notes`・`error`) は変えない。
+- **答えに `credit`** (2026-11-30、`084cc65`): `VoiceCredits` (Qixuan・Chiaki・NIT SONG070 F001・VOICEVOX 全キャラクター)。
+  `serve`・拡張の `sing`・`sing` の行・`voices --json`。表にない声は返さない (規約が求めないという意味ではない)。
 
 **次の一手**:
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、

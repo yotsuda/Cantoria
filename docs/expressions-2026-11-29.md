@@ -158,7 +158,7 @@ breathOut の最後の「こ」0.85、kobushi +110 / −40 セント。dark・br
    変えたいところがあればオーナーが言う。
 2. Cantoria で契約に `Expressions` を足し、DiffSinger (Nishiren: 全部の軸がある) と UTAU で歌い分けを作る。
    オーナーの耳で量を決める。
-3. Lily# へ依頼 (REQUESTS.md の 3)。
+3. Lily# へ依頼 (REQUESTS.md の 4)。
 4. 残りのエンジン (VOICEVOX・Sinsy・NEUTRINO) へ広げる。ついでに `@vibrato` と bend も f0 で全エンジンへ。
 
 ## 8. GRAMMAR_FOR_LLM に載せる形 (Lily# への依頼に添える)
