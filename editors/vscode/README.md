@@ -51,6 +51,9 @@ is its author's: download it from the author and use it under the author's terms
 DiffSinger voice in the OpenUtau format, downloaded from its author under the author's terms, sings
 once it is unpacked beside Qixuan in the DiffSinger voices folder (step 1 of DiffSinger, below).
 **Cantoria: Add a Voice of Your Own…** (also the last line of Download a Voice) opens that folder.
+For Korean, which Qixuan does not sing, there is Chiaki (https://chiaki.ch, by Chiaki.C): free,
+songs made with it may be sold, and it sings Japanese, English, Chinese and Korean in Cantoria.
+Download `Chiaki.zip` from its official page, read its terms, and unpack it there.
 
 Five engines; set up any of them. **Each engine keeps its voices in its own place**; there is no
 one folder for all:

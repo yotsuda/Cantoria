@@ -97,6 +97,26 @@ gender's default voice does: the one set (`--default-female-voice`, `--default-m
 the first installed voice that says it is that gender and sings the language — and when there is
 none, the other gender's, which the line says. `sing --voice` takes the voice the plan answers.
 
+How a voice says its gender, by engine (`cantoria voices` shows what each installed voice says):
+
+| Engine | Where its gender comes from |
+|---|---|
+| NEUTRINO | the voice's `info.toml` |
+| Sinsy | the voice's name, by the Nitech custom (`…_f001` female, `…_m001` male) |
+| DiffSinger | Cantoria's table, by the voice's folder name: **female** Qixuan, Chiaki; **male** TIGER |
+| VOICEVOX | Cantoria's table, by the character's name |
+| UTAU | none yet |
+
+A voice that says no gender sings when asked for by name; for a gender alone it is chosen only when
+no installed voice says either gender. Nishiren and 満別花丸 are left out of the tables on purpose:
+neither is presented as female or male. To add or
+correct a voice, change its line in both
+[`VoiceGenders.cs`](src/Cantoria.Core/VoiceGenders.cs) and
+[`diffSingerGenders.ts`](editors/vscode/src/diffSingerGenders.ts) /
+[`voicevoxGenders.ts`](editors/vscode/src/voicevoxGenders.ts) (a test holds them to each other) and
+send a pull request. A DiffSinger voice's languages are those of the dictionaries it carries
+(`dsdur/dsdict-<lang>.yaml`) that Cantoria reads: ja, en, zh, ko.
+
 NEUTRINO writes the 8-second WAV in a few seconds (the first run loads its
 models); a DiffSinger voice takes a few seconds on the CPU, under a second on a
 GPU once its models are resident. `cantoria serve`
