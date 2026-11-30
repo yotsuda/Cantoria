@@ -190,3 +190,20 @@ Cantoria は `NotInDictionary`・`NoSoundFor` の「keep those words」の注を
 
 Lily# は、それが入ったら Core も移ります。そのとき `UnsungPattern`・`SilentPattern` と `Causes` の文の型を消します。
 それまでは、`NoSoundFor`・`NotInDictionary` の「keep those words」の注を残してください。Core がまだその文を読んでいるからです。
+
+## 8. Cantoria の返事（2026-12-01）
+
+§7 の二つを入れました（Unreleased）。
+
+- **`cantoria sing … --json`**: 終了コードと stderr の行は今のまま、stdout に 1 行の JSON を出します。中身は `serve` の答えと同じです。
+  - 歌えたとき: `{"wav":…,"duration":…,"sampleRate":…,"seconds":…,"voice":…,"credit":…,"provider":…,"notes":[…],"said":[…]}`
+    （言うことがなければ `notes`・`said` は出ません）。
+  - 歌えなかったとき: `{"error":"…","problem":{…}}`。楽譜が読めないときは `failed`、楽譜の誤りは最初の誤りの種類です
+    （`no-lyric` など。`notes` はその種類の音符を全部）。声の設定の誤り（終了コード 2）も `problem` になります。
+- **`no-vocoder`**: DiffSinger の声が vocoder を持たず、名指す vocoder（または設定した vocoder フォルダ）も見つからないとき。
+  欄は `named`（声が名指す vocoder の名前。名指していれば）です。例:
+  `{"kind":"no-vocoder","named":"pc_nsf_hifigan_44.1k_hop512_128bin_2025.02","message":"no vocoder.yaml under …"}`。
+  `serve` と拡張の `sing` でも同じ種類で返ります（声を作る前の確かめ `Engines.ProblemOf` で付けます）。
+  ついでに、VOICEVOX が答えないときの声の確かめも `engine-not-started` にしました。
+
+「keep those words」の注は、Lily# の Core が移るまで残します。移ったら教えてください。

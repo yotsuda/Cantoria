@@ -402,6 +402,7 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
   | `phrase-failed` | the engine could not make a phrase (NEUTRINO's "Failed to load phrase data"; not sung) | `engine` |
   | `engine-not-started` | the engine's program did not start or become ready, or VOICEVOX does not answer (not sung) | `engine` |
   | `engine-timeout` | the engine did not finish in time and was stopped (not sung) | `engine`, `seconds` |
+  | `no-vocoder` | a DiffSinger voice bundles no vocoder, and the one it names (or the vocoder folder set) is not found (not sung) | `named` (the vocoder the voice names, where it names one) |
   | `failed` | any other failure: a voice's files, a model, the request (not sung) | |
   | `not-in-dictionary` | syllables not in the voice's dictionary, left **silent** while the rest is sung; every syllable so is a problem of this kind | |
   | `unknown-setting` | a setting the voice does not take; sung without it | `name` |
@@ -412,6 +413,10 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
   | `expression-conflict` | two words of one kind on a syllable; the last written is sung | `words` |
   | `kobushi-left-out` | a kobushi not sung | `reason`: `bend` or `short` |
 
+  `cantoria sing … --json` writes the same, one line on stdout: sung, the WAV (`wav`, `duration`,
+  `sampleRate`, `seconds`, `voice`, `credit`, `provider`) with `notes` and `said`; not sung, `error` and
+  `problem` (a score not read is `failed`, one not sound its first kind). The exit code and the lines on
+  stderr are as without it (Lily#'s `lysc wav --singer` reads it; request 3 §7).
   A future engine that reads a word it has no entry for by rule says it under another kind
   (`read-by-rule`, say): what a caller tells its writer differs. The extension's `sing` passes `said`
   on, and fails with a `SingError` whose `problem` is the answer's.

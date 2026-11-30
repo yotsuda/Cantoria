@@ -57,7 +57,9 @@ static int Help(int code)
 
         usage:
           cantoria check <score.json>                     validate a score, print its summary
-          cantoria sing <score.json> -o <out.wav> [options]
+          cantoria sing <score.json> -o <out.wav> [--json] [options]
+                                                          --json: also one line on stdout, as serve answers: the WAV
+                                                          with "notes" and "said", or "error" and "problem"
           cantoria voices [--language <tag>] [--json] [options]
                                                           the voices installed, as engine/name, with the gender
                                                           and the languages each says
@@ -141,9 +143,13 @@ static int Help(int code)
     return code;
 }
 
-static SungScore? Load(string path, out int code)
+/// <summary>The score at <paramref name="path"/>, or null with what is wrong said on stderr and as
+/// <paramref name="problem"/>: the file not read or not a score (<see cref="SaidKind.Failed"/>), or not
+/// sound (its problems, as <see cref="SungScore.ThrowIfNotSound"/> makes them, without its words).</summary>
+static SungScore? Load(string path, out int code, out Said? problem)
 {
     code = 0;
+    problem = null;
     string json;
     try
     {
@@ -151,7 +157,8 @@ static SungScore? Load(string path, out int code)
     }
     catch (IOException e)
     {
-        Console.Error.WriteLine($"cantoria: cannot read {path}: {e.Message}");
+        problem = Said.Failed($"cannot read {path}: {e.Message}");
+        Console.Error.WriteLine($"cantoria: {problem.Message}");
         code = 2;
         return null;
     }
@@ -162,26 +169,36 @@ static SungScore? Load(string path, out int code)
     }
     catch (JsonException e)
     {
-        Console.Error.WriteLine($"cantoria: {path} is not a score: {e.Message}");
+        problem = Said.Failed($"{path} is not a score: {e.Message}");
+        Console.Error.WriteLine($"cantoria: {problem.Message}");
         code = 2;
         return null;
     }
-    var problems = score.Validate();
+    var problems = score.Problems();
     if (problems.Count > 0)
     {
         foreach (var p in problems)
         {
-            Console.Error.WriteLine($"cantoria: {path}: {p}");
+            Console.Error.WriteLine($"cantoria: {path}: {p.Message}");
         }
+        string kind = problems[0].Kind;
+        problem = Said.Of(kind, string.Join("; ", problems.Select(p => p.Message)), problems.Where(p => p.Kind == kind).SelectMany(p => p.Notes));
         code = 2;
         return null;
     }
     return score;
 }
 
+/// <summary>One line of JSON on stdout, in UTF-8 whatever the console's code page (lyrics and paths are not ASCII).</summary>
+static void Answer(object answer)
+{
+    using var stdout = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false));
+    stdout.WriteLine(JsonSerializer.Serialize(answer, Wire()));
+}
+
 static int Check(string path)
 {
-    var score = Load(path, out int code);
+    var score = Load(path, out int code, out _);
     if (score is null)
     {
         return code;
@@ -416,26 +433,36 @@ static async Task<int> Sing(string[] rest)
     {
         return Help(2);
     }
-    var score = Load(a.Path, out int code);
+    // --json: besides the lines on stderr, one line on stdout, what `serve` answers: sung, the WAV with
+    // "notes" and "said"; not sung, "error" and "problem" (Lily#'s request 3, for `lysc wav --singer`).
+    int Failed(Said problem, int exit)
+    {
+        if (a.Json)
+        {
+            Answer(new { error = problem.Message, problem = problem.ToJson() });
+        }
+        return exit;
+    }
+    var score = Load(a.Path, out int code, out var unread);
     if (score is null)
     {
-        return code;
+        return Failed(unread!, code);
     }
     var engines = a.Engines();
     var problems = engines.Problems(a.Voice);
-    if (problems.Count > 0)
+    if (engines.ProblemOf(a.Voice, problems) is { } wrong)
     {
         foreach (var p in problems)
         {
             Console.Error.WriteLine($"cantoria: {p}");
         }
-        return 2;
+        return Failed(wrong, 2);
     }
     // A voice that says what it sings is not asked for another language's words: the reason plan gives.
     if (engines.LanguageProblem(a.Voice, score.Language) is { } cannot)
     {
         Console.Error.WriteLine($"cantoria: {cannot.Message}");
-        return 1;
+        return Failed(cannot, 1);
     }
     var singer = engines.Create(a.Voice);
     try
@@ -444,7 +471,8 @@ static async Task<int> Sing(string[] rest)
         // What the singer has to say of the score (a setting it does not take, a syllable it
         // leaves silent): a line each, as `serve` sends them back in "notes".
         SungAudio sung;
-        using (SingReport.ListenNotes(said => Console.Error.WriteLine($"cantoria: {said.Message}")))
+        var said = new List<Said>();
+        using (SingReport.ListenNotes(thing => { said.Add(thing); Console.Error.WriteLine($"cantoria: {thing.Message}"); }))
         {
             sung = await singer.SingAsync(score);
         }
@@ -457,16 +485,32 @@ static async Task<int> Sing(string[] rest)
         await File.WriteAllBytesAsync(a.Output, Wav.Write(audio));
         Console.Error.WriteLine($"cantoria: {singer.Name} sang {score.Notes.Count} notes, {audio.Duration:0.##} s at {audio.SampleRate} Hz, "
             + $"in {watch.Elapsed.TotalSeconds:0.#} s{ProviderOf(singer)} -> {a.Output}");
-        if (VoiceCredits.Of(singer.Name) is { } credit)
+        var credit = VoiceCredits.Of(singer.Name);
+        if (credit is not null)
         {
             Console.Error.WriteLine($"cantoria: where you publish it, credit the voice as its terms ask: {credit}");
+        }
+        if (a.Json)
+        {
+            Answer(new
+            {
+                wav = Path.GetFullPath(a.Output),
+                duration = Math.Round(audio.Duration, 4),
+                sampleRate = audio.SampleRate,
+                seconds = Math.Round(watch.Elapsed.TotalSeconds, 2),
+                voice = singer.Name,
+                credit,
+                provider = DiffSingerOf(singer)?.Provider,
+                notes = said.Count > 0 ? said.Select(s => s.Message).ToList() : null,
+                said = said.Count > 0 ? said.Select(s => s.ToJson()).ToList() : null,
+            });
         }
         return 0;
     }
     catch (SingerException e)
     {
         Console.Error.WriteLine($"cantoria: {e.Message}");
-        return 1;
+        return Failed(e.Problem, 1);
     }
     finally
     {

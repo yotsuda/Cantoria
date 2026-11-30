@@ -87,6 +87,10 @@ public static class SaidKind
     /// <summary>The engine did not finish in the time given and was stopped. Fields: <c>engine</c>, <c>seconds</c>.</summary>
     public const string EngineTimeout = "engine-timeout";
 
+    /// <summary>A DiffSinger voice with no vocoder to sing with: it bundles none, and the one it names (or the
+    /// vocoder folder set) is not found. Fields: <c>named</c> (the vocoder the voice names, where it names one).</summary>
+    public const string NoVocoder = "no-vocoder";
+
     /// <summary>Any other failure: the voice's files, a model, the request. Fields: none; the message says.</summary>
     public const string Failed = "failed";
 

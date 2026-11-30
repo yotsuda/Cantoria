@@ -207,13 +207,38 @@ sealed class Engines
         return null;
     }
 
-    /// <summary>A singer for the voice; the problems are thrown as one <see cref="SingerException"/>.</summary>
+    /// <summary>
+    /// <see cref="Problems"/> as one thing said (<see cref="Said"/>), or null where there are none: a DiffSinger
+    /// voice with no vocoder to sing with is <see cref="SaidKind.NoVocoder"/> (with the one it names, where it
+    /// names one), a VOICEVOX that does not answer <see cref="SaidKind.EngineNotStarted"/>, the rest
+    /// <see cref="SaidKind.Failed"/>.
+    /// </summary>
+    public Said? ProblemOf(string? voice, IReadOnlyList<string> problems)
+    {
+        if (problems.Count == 0)
+        {
+            return null;
+        }
+        string message = string.Join("; ", problems);
+        var (engine, name) = Split(voice);
+        if (engine == "diffsinger" && DiffSingerFolder(SpeakerOf(name).Voice) is { } folder && DiffSinger(folder) is var options && options.Vocoder() is null)
+        {
+            return Said.Of(SaidKind.NoVocoder, message, null, ("named", options.NamedVocoder()));
+        }
+        if (engine == "voicevox" && VoicevoxEngine.Singers(VoicevoxUrl) is null)
+        {
+            return Said.Of(SaidKind.EngineNotStarted, message, null, ("engine", "voicevox"));
+        }
+        return Said.Failed(message);
+    }
+
+    /// <summary>A singer for the voice; the problems are thrown as one <see cref="SingerException"/> (<see cref="ProblemOf"/>).</summary>
     public ISinger Create(string? voice)
     {
         var problems = Problems(voice);
-        if (problems.Count > 0)
+        if (ProblemOf(voice, problems) is { } problem)
         {
-            throw new SingerException(string.Join("; ", problems));
+            throw new SingerException(problem);
         }
         var (engine, name) = Split(voice);
         return engine switch

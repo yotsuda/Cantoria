@@ -145,6 +145,9 @@ describe('the engine\'s wire', () => {
         assert.match(program, /notes = said\.Count > 0 \? said\.Select\(s => s\.Message\)\.ToList\(\) : null,/);
         assert.match(program, /said = said\.Count > 0 \? said\.Select\(s => s\.ToJson\(\)\)\.ToList\(\) : null,/);
         assert.match(program, /new \{ id, error = e\.Message, problem = problem\.ToJson\(\) \}/);
+        // `sing --json` answers as serve does, on one line (Lily#'s `lysc wav --singer` reads it).
+        assert.match(program, /Answer\(new \{ error = problem\.Message, problem = problem\.ToJson\(\) \}\);/);
+        assert.match(program, /said = said\.Count > 0 \? said\.Select\(s => s\.ToJson\(\)\)\.ToList\(\) : null,\s*\}\);\s*\}\s*return 0;/);
         assert.match(program, /new \{ progress = new \{ id = asked, toSing = Math\.Round\(p\.ToSing, 3\), sung = Math\.Round\(p\.Sung, 3\) \} \}/);
         assert.equal(parseLine('cantoria: serving neutrino from …'), null);
         assert.equal(parseLine('{broken'), null);

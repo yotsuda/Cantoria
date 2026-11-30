@@ -170,8 +170,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 - **歌い手の言うことを形で返す** (2026-11-30、オーナーの指示。Unreleased): REQUESTS.md の 3。Lily# の返事で形が決まり、
   Cantoria 側を入れた (`Said.cs`、`SingReport.Say`、`SingerException.Problem`、`SungScore.Problems`)。種類の表は design.md §4.1。
   句ごとに歌うエンジンの音符の位置は `SingReport.Within` と `PhrasedSinger` が楽譜全体に直す。試験 `SaidTests`。
-  **次は Lily# が移る番** (`said`・`problem` を読み、文を読むところを消す)。移ったら `NotInDictionary`・`NoSoundFor` の
-  「keep those words」の注を外す。それまで文 (`notes`・`error`) の言い回しは変えない。
+  Lily# の拡張は移った (Lily# `11014e5ee`)。Core の `lysc wav --singer` のために `cantoria sing --json` と種類 `no-vocoder`
+  を入れた (2026-12-01、依頼の §8。`Engines.ProblemOf` が声の設定の誤りに種類を付ける)。**次は Lily# の Core が移る番**。
+  移ったら `NotInDictionary`・`NoSoundFor` の「keep those words」の注を外す。それまで文 (`notes`・`error`) の言い回しは変えない。
 - **答えに `credit`** (2026-11-30、`084cc65`): `VoiceCredits` (Qixuan・Chiaki・NIT SONG070 F001・VOICEVOX 全キャラクター)。
   `serve`・拡張の `sing`・`sing` の行・`voices --json`。表にない声は返さない (規約が求めないという意味ではない)。
 - **強弱で声そのものが変わる** (2026-11-30 に作った、Unreleased。`Dynamics.cs`、詳しくは expressions の §6.1)。f は張りを増し息を減らし、
