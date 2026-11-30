@@ -151,8 +151,15 @@ public sealed record PlanAsk(string? Part = null, string? Key = null, string? Vo
 
 /// <summary>Who sings what was asked: the installed voice (<c>engine/name</c>), a sentence when it is not
 /// the one asked for; or no voice, and the reason. <see cref="Languages"/>: what that voice sings where it
-/// says, and with no voice what the installed voices sing between them.</summary>
-public sealed record PlannedSinger(PlanAsk Asked, string? Voice, string? Note, string? Reason, IReadOnlyList<string>? Languages);
+/// says, and with no voice what the installed voices sing between them. <see cref="Problem"/>: the reason as
+/// data (<see cref="Said"/>, as <c>sing</c> gives its problem): <see cref="SaidKind.NoVoice"/>,
+/// <see cref="SaidKind.NotInstalled"/>, <see cref="SaidKind.Language"/>, or what the engines say of the voice
+/// (<see cref="SaidKind.NoVocoder"/>, …).</summary>
+public sealed record PlannedSinger(PlanAsk Asked, string? Voice, string? Note, Said? Problem, IReadOnlyList<string>? Languages)
+{
+    /// <summary>The reason no voice sings it, in words a score's writer can act on; null when one does.</summary>
+    public string? Reason => Problem?.Message;
+}
 
 /// <summary>
 /// The answer of <c>cantoria plan</c>: for each voice a score asks for, who would sing it on this
@@ -166,19 +173,19 @@ public sealed record SingerPlan(IReadOnlyList<PlannedSinger> Singers)
     /// The plan for <paramref name="asked"/> over the installed <paramref name="voices"/>:
     /// <see cref="SingerResolver.Resolve"/> names the voice, and what <c>sing</c> would then refuse is the reason.
     /// <paramref name="problems"/>: why a voice (<c>engine/name</c>) cannot be sung with as the engines
-    /// stand — a folder that is not one, a missing vocoder; null or empty when it can.
+    /// stand — a folder that is not one, a missing vocoder — as <c>sing</c> would say it; null when it can.
     /// <paramref name="setup"/>: for an engine with no voice here, by its name, why — its folder is
     /// not set, it is not running.
     /// </summary>
     public static SingerPlan For(IEnumerable<PlanAsk> asked, IReadOnlyList<VoiceEntry> voices, DefaultVoices defaults,
-        Func<string, IReadOnlyList<string>?>? problems = null, IReadOnlyDictionary<string, string>? setup = null)
+        Func<string, Said?>? problems = null, IReadOnlyDictionary<string, string>? setup = null)
     {
-        var checkedVoices = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-        IReadOnlyList<string> ProblemsOf(string voice)
+        var checkedVoices = new Dictionary<string, Said?>(StringComparer.Ordinal);
+        Said? ProblemOf(string voice)
         {
             if (!checkedVoices.TryGetValue(voice, out var found))
             {
-                checkedVoices[voice] = found = problems?.Invoke(voice) ?? [];
+                checkedVoices[voice] = found = problems?.Invoke(voice);
             }
             return found;
         }
@@ -191,10 +198,10 @@ public sealed record SingerPlan(IReadOnlyList<PlannedSinger> Singers)
             var resolved = SingerResolver.Resolve(ask.Voice, voices, defaults, language, ask.Gender);
             // The voice asked for by name, where one is (a gender's word names none).
             string? named = (ask.Voice ?? "").Contains('/') ? SingerResolver.NormalVoice(ask.Voice) : null;
-            string? reason = null;
+            Said? reason = null;
             if (voices.Count == 0)
             {
-                reason = "no voice is installed" + (setup is { Count: > 0 } ? ": " + string.Join("; ", setup.Values) : "");
+                reason = Said.Of(SaidKind.NoVoice, "no voice is installed" + (setup is { Count: > 0 } ? ": " + string.Join("; ", setup.Values) : ""));
             }
             var entries = new List<VoiceEntry>();
             if (reason is null)
@@ -203,18 +210,19 @@ public sealed record SingerPlan(IReadOnlyList<PlannedSinger> Singers)
                 var entry = voices.FirstOrDefault(v => v.Id == piece);
                 if (entry is null)
                 {
-                    reason = $"{piece} is not installed" + (Missing(piece[..piece.IndexOf('/')]) is { } why ? $": {why}" : "");
+                    reason = Said.Of(SaidKind.NotInstalled, $"{piece} is not installed" + (Missing(piece[..piece.IndexOf('/')]) is { } why ? $": {why}" : ""), null, ("voice", piece));
                 }
                 else
                 {
                     entries.Add(entry);
-                    reason = SingerResolver.LanguageReason(entry, language, voices)
-                        ?? (ProblemsOf(piece) is { Count: > 0 } wrong ? string.Join("; ", wrong) : null);
+                    reason = SingerResolver.LanguageReason(entry, language, voices) is { } cannot
+                        ? Said.Of(SaidKind.Language, cannot, null, ("language", language), ("sung", entry.Sung.ToArray()))
+                        : ProblemOf(piece);
                     // A default voice that was set sings whatever the words are: the setting is what to change.
-                    if (reason is not null && reason.StartsWith(piece + " sings ", StringComparison.Ordinal) && named != piece
+                    if (reason is { Kind: SaidKind.Language } && reason.Message.StartsWith(piece + " sings ", StringComparison.Ordinal) && named != piece
                         && new[] { "female", "male" }.FirstOrDefault(g => defaults.Of(g).Trim().Length > 0 && SingerResolver.NormalVoice(defaults.Of(g)) == piece) is { } whose)
                     {
-                        reason = $"the default {whose} voice {reason}";
+                        reason = reason with { Message = $"the default {whose} voice {reason.Message}" };
                     }
                 }
             }
@@ -306,6 +314,10 @@ public sealed record SingerPlan(IReadOnlyList<PlannedSinger> Singers)
                 o["note"] = s.Note;
             }
             o["reason"] = s.Reason;
+            if (s.Problem is not null)
+            {
+                o["problem"] = JsonSerializer.SerializeToNode(s.Problem.ToJson());
+            }
             if (s.Languages is not null)
             {
                 o["languages"] = new JsonArray(s.Languages.Select(l => (JsonNode?)l).ToArray());

@@ -173,7 +173,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   Lily# の拡張は移った (Lily# `11014e5ee`)。Core の `lysc wav --singer` のために `cantoria sing --json` と種類 `no-vocoder`
   を入れた (2026-12-01、依頼の §8。`Engines.ProblemOf` が声の設定の誤りに種類を付ける)。Lily# の Core も移り (Lily# `3fa1d8e33`)、
   **依頼 3 は done** (2026-12-01)。Lily# はもう sing の文を読まないので、文の言い回しは直してよい (「keep those words」の注は外した)。
-  残りは `plan` の理由に種類を付けること (Lily# は vocoder がないことを今も plan の文で見分けている。急がない、依頼の §9)。
+  `plan` の理由にも `problem` を付けた (2026-12-01、依頼の §10。`no-voice`・`not-installed` を足した)。Lily# がそれを読めば、文はどこでも読まれない。
 - **答えに `credit`** (2026-11-30、`084cc65`): `VoiceCredits` (Qixuan・Chiaki・NIT SONG070 F001・VOICEVOX 全キャラクター)。
   `serve`・拡張の `sing`・`sing` の行・`voices --json`。表にない声は返さない (規約が求めないという意味ではない)。
 - **強弱で声そのものが変わる** (2026-11-30 に作った、Unreleased。`Dynamics.cs`、詳しくは expressions の §6.1)。f は張りを増し息を減らし、

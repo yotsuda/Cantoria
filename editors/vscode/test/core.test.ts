@@ -272,8 +272,8 @@ describe('the engine\'s wire', () => {
         assert.deepEqual(planOfNoOne([{ part: 'alto', key: 'a1', gender: 'female', language: 'la' }, {}], 'no engine is set up'), {
             ready: false,
             singers: [
-                { part: 'alto', key: 'a1', asked: { gender: 'female', language: 'la' }, voice: null, reason: 'no engine is set up' },
-                { asked: {}, voice: null, reason: 'no engine is set up' },
+                { part: 'alto', key: 'a1', asked: { gender: 'female', language: 'la' }, voice: null, reason: 'no engine is set up', problem: { kind: 'failed', message: 'no engine is set up' } },
+                { asked: {}, voice: null, reason: 'no engine is set up', problem: { kind: 'failed', message: 'no engine is set up' } },
             ],
         });
         assert.equal(planOfNoOne([], 'x').ready, true);

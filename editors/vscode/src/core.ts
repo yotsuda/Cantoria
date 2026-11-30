@@ -656,12 +656,13 @@ export interface SingParameter {
 export interface PlanAsk { part?: string; key?: string; voice?: string; gender?: string; language?: string }
 
 /** Who sings what was asked: the installed voice (`engine/name`), with a `note` when it is not the
- *  one asked for; or `null`, and the `reason` in words a score's writer can act on. `languages`:
- *  what that voice sings where it says; with no voice, what the installed voices sing between them. */
+ *  one asked for; or `null`, and the `reason` in words a score's writer can act on, with `problem` beside
+ *  it: the reason as data (`no-voice`, `not-installed`, `language`, `no-vocoder`, …; docs/design.md §4.1).
+ *  `languages`: what that voice sings where it says; with no voice, what the installed voices sing between them. */
 export interface PlannedSinger {
     part?: string; key?: string;
     asked: { voice?: string; gender?: string; language?: string };
-    voice: string | null; note?: string; reason: string | null; languages?: string[];
+    voice: string | null; note?: string; reason: string | null; problem?: Said; languages?: string[];
 }
 
 /** The answer of `plan`: `ready` when everything asked for has a singer. */
@@ -686,7 +687,7 @@ export function planAsked(score: CantoriaScore | { asked: readonly PlanAsk[] }, 
 export function planOfNoOne(asked: readonly PlanAsk[], reason: string): SingerPlan {
     return {
         ready: asked.length === 0,
-        singers: asked.map(({ part, key, ...rest }) => ({ ...(part !== undefined ? { part } : {}), ...(key !== undefined ? { key } : {}), asked: rest, voice: null, reason })),
+        singers: asked.map(({ part, key, ...rest }) => ({ ...(part !== undefined ? { part } : {}), ...(key !== undefined ? { key } : {}), asked: rest, voice: null, reason, problem: { kind: 'failed', message: reason } })),
     };
 }
 

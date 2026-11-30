@@ -87,6 +87,12 @@ public static class SaidKind
     /// <summary>The engine did not finish in the time given and was stopped. Fields: <c>engine</c>, <c>seconds</c>.</summary>
     public const string EngineTimeout = "engine-timeout";
 
+    /// <summary><c>plan</c>: no voice is installed at all (the message says why each engine has none). Fields: none.</summary>
+    public const string NoVoice = "no-voice";
+
+    /// <summary><c>plan</c>: the voice it comes to is not installed. Fields: <c>voice</c>.</summary>
+    public const string NotInstalled = "not-installed";
+
     /// <summary>A DiffSinger voice with no vocoder to sing with: it bundles none, and the one it names (or the
     /// vocoder folder set) is not found. Fields: <c>named</c> (the vocoder the voice names, where it names one).</summary>
     public const string NoVocoder = "no-vocoder";

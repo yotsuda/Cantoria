@@ -167,6 +167,9 @@ public class SingerPlanTests
         var s = One(new PlanAsk(Gender: "female", Language: "en"), new DefaultVoices(Female: "neutrino/MERROW"));
         Assert.Null(s.Voice);
         Assert.Equal("the default female voice neutrino/MERROW sings ja, and these words are en (diffsinger/Nishiren, diffsinger/TIGER sing en)", s.Reason);
+        Assert.Equal(SaidKind.Language, s.Problem!.Kind);
+        Assert.Equal("en", s.Problem.Fields.Single(f => f.Name == "language").Value);
+        Assert.Equal(new[] { "ja" }, (string[])s.Problem.Fields.Single(f => f.Name == "sung").Value);
         // Named outright, it is the name that is wrong, not the setting.
         Assert.Equal("neutrino/MERROW sings ja, and these words are ko (diffsinger/Nishiren sings ko)",
             One(new PlanAsk(Voice: "neutrino/MERROW", Language: "ko"), new DefaultVoices(Female: "neutrino/MERROW")).Reason);
@@ -193,6 +196,7 @@ public class SingerPlanTests
         Assert.False(plan.Ready);
         Assert.Null(plan.Singers[0].Voice);
         Assert.Equal("no voice is installed: NEUTRINO's folder is not set; VOICEVOX is not running", plan.Singers[0].Reason);
+        Assert.Equal(SaidKind.NoVoice, plan.Singers[0].Problem!.Kind);
         Assert.Null(plan.Singers[0].Languages);
     }
 
@@ -201,8 +205,11 @@ public class SingerPlanTests
     {
         int asked = 0;
         var plan = SingerPlan.For([new PlanAsk(Voice: "diffsinger/TIGER", Language: "en"), new PlanAsk(Voice: "diffsinger/TIGER", Language: "ja"), new PlanAsk(Voice: "neutrino/MERROW")],
-            Installed, Unset, voice => { asked++; return voice.StartsWith("diffsinger/") ? ["the voice bundles no vocoder"] : null; });
+            Installed, Unset, voice => { asked++; return voice.StartsWith("diffsinger/") ? Said.Of(SaidKind.NoVocoder, "the voice bundles no vocoder") : null; });
         Assert.Equal("the voice bundles no vocoder", plan.Singers[0].Reason);
+        // As data too, as sing gives it: the kind Lily# tells "install a vocoder" by.
+        Assert.Equal(SaidKind.NoVocoder, plan.Singers[0].Problem!.Kind);
+        Assert.Equal("no-vocoder", plan.ToJson()["singers"]![0]!["problem"]!["kind"]!.GetValue<string>());
         Assert.Null(plan.Singers[1].Voice);
         Assert.Equal("neutrino/MERROW", plan.Singers[2].Voice);
         Assert.Equal(2, asked);     // a voice is looked at once a plan
@@ -234,8 +241,41 @@ public class SingerPlanTests
         var plan = SingerPlan.For([new PlanAsk("melody", "m1", "neutrino/MERROW", null, "ja"), new PlanAsk("alto", Gender: "female", Language: "la"), new PlanAsk(Gender: "female", Language: "en")], Installed, Unset);
         Assert.Equal("""
             {"ready":false,"singers":[{"part":"melody","key":"m1","asked":{"voice":"neutrino/MERROW","language":"ja"},"voice":"neutrino/MERROW","reason":null,"languages":["ja"]},{"part":"alto","asked":{"gender":"female","language":"la"},"voice":null,"reason":"no installed voice sings Latin (la); installed voices sing ja, en, zh, ko","languages":["ja","en","zh","ko"]},{"asked":{"gender":"female","language":"en"},"voice":"diffsinger/TIGER","note":"no installed voice for these words says it is female; singing with diffsinger/TIGER","reason":null,"languages":["ja","en","zh"]}]}
-            """, plan.ToJson().ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            """, Without(plan.ToJson(), "problem").ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        // The reason as data beside it, as sing gives its problem; a voice that sings has none.
+        var alto = plan.ToJson()["singers"]![1]!["problem"]!;
+        Assert.Equal("language", alto["kind"]!.GetValue<string>());
+        Assert.Equal("la", alto["language"]!.GetValue<string>());
+        Assert.Equal(plan.Singers[1].Reason, alto["message"]!.GetValue<string>());
+        Assert.Null(plan.ToJson()["singers"]![0]!["problem"]);
         Assert.True(SingerPlan.For([new PlanAsk(Voice: "neutrino/MERROW")], Installed, Unset).ToJson()["ready"]!.GetValue<bool>());
+    }
+
+    /// <summary>The JSON with every property named <paramref name="name"/> taken out, at any depth.</summary>
+    private static System.Text.Json.Nodes.JsonNode Without(System.Text.Json.Nodes.JsonNode node, string name)
+    {
+        if (node is System.Text.Json.Nodes.JsonObject o)
+        {
+            o.Remove(name);
+            foreach (var (_, child) in o.ToList())
+            {
+                if (child is not null)
+                {
+                    Without(child, name);
+                }
+            }
+        }
+        else if (node is System.Text.Json.Nodes.JsonArray a)
+        {
+            foreach (var child in a)
+            {
+                if (child is not null)
+                {
+                    Without(child, name);
+                }
+            }
+        }
+        return node;
     }
 
     private static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;

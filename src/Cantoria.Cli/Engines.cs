@@ -447,7 +447,7 @@ sealed class Engines
     public SingerPlan Plan(IEnumerable<PlanAsk> asked, DefaultVoices? defaults = null, bool voicevox = true)
     {
         var voices = Entries(voicevox ? null : ["neutrino", "diffsinger", "sinsy", "utau"]);
-        return SingerPlan.For(asked, voices, defaults ?? Defaults, Problems, Missing(voices));
+        return SingerPlan.For(asked, voices, defaults ?? Defaults, voice => ProblemOf(voice, Problems(voice)), Missing(voices));
     }
 
     /// <summary>Why the voice cannot sing words in <paramref name="language"/> — the reason <c>plan</c> gives —

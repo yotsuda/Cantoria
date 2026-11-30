@@ -222,3 +222,19 @@ Lily# は、それが入ったら Core も移ります。そのとき `UnsungPat
 **`NoSoundFor`・`NotInDictionary` の「keep those words」の注は外してかまいません。** Lily# はもう、どこでも sing の文を読みません。
 文のまま残っているのは `plan` の理由だけです。Lily# は、ボコーダーがないことを今もその文で見分けています（`DiffSingerOptions.Validate`
 の二つの文）。`plan` の理由にも種類が付けば、そこも移ります。急ぎません。この依頼 3 は、これで閉じてかまいません。
+
+## 10. `plan` の理由にも種類を付けた（2026-12-01、Cantoria）
+
+§9 の残りを入れました（Unreleased）。`plan` の答えの各 singer に、`reason`（文、今のまま）と並べて `problem` を付けます。
+形は §4.1 の表と同じで、`sing` が断るときと同じ種類が出ます。
+
+- `no-voice`: 声が一つも入っていない（新しい種類）。
+- `not-installed`: 行き着いた声が入っていない（新しい種類。欄 `voice`）。
+- `language`: 声が楽譜の言語を歌わない（欄 `language`・`sung`）。既定の声の場合は文の頭が「the default female voice …」になります。
+- 声の確かめ（`sing` と同じ `Engines.ProblemOf`）: `no-vocoder`（欄 `named`）、`engine-not-started`、`failed`。
+
+例（vocoder のない Qixuan）:
+`{"voice":null,"reason":"no vocoder.yaml under …","problem":{"kind":"no-vocoder","named":"pc_nsf_hifigan_44.1k_hop512_128bin_2025.02","message":"no vocoder.yaml under …"},…}`
+
+拡張の `plan()` は答えをそのまま渡すので、同じ `problem` が届きます。プログラムを呼べないときの答え（`planOfNoOne`）は `failed` です。
+これで Lily# が `plan` の文を読むところも移せます。

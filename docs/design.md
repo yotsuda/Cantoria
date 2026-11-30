@@ -403,6 +403,8 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
   | `engine-not-started` | the engine's program did not start or become ready, or VOICEVOX does not answer (not sung) | `engine` |
   | `engine-timeout` | the engine did not finish in time and was stopped (not sung) | `engine`, `seconds` |
   | `no-vocoder` | a DiffSinger voice bundles no vocoder, and the one it names (or the vocoder folder set) is not found (not sung) | `named` (the vocoder the voice names, where it names one) |
+  | `no-voice` | `plan`: no voice is installed at all | |
+  | `not-installed` | `plan`: the voice it comes to is not installed | `voice` |
   | `failed` | any other failure: a voice's files, a model, the request (not sung) | |
   | `not-in-dictionary` | syllables not in the voice's dictionary, left **silent** while the rest is sung; every syllable so is a problem of this kind | |
   | `unknown-setting` | a setting the voice does not take; sung without it | `name` |
@@ -501,7 +503,10 @@ alto: female, la -> no installed voice sings Latin (la); installed voices sing j
   `null`, and `reason` says why in a score writer's words: no installed voice sings the language
   and what they do sing, a default voice that does not sing the words, no voice installed and why
   each engine has none (its folder is not set, VOICEVOX is not running), what the engine's own
-  check of the voice says (no vocoder). `languages`: what the voice sings; with none, what the
+  check of the voice says (no vocoder). Beside `reason`, `problem` is the same as data, of §4.1's
+  shape (2026-12-01, Lily#'s request 3 §9): `no-voice` (none installed), `not-installed` (`voice`),
+  `language` (`language`, `sung`), or what `sing` would refuse with (`no-vocoder`, `engine-not-started`,
+  `failed`). `languages`: what the voice sings; with none, what the
   installed voices sing between them. `ready`: each has a singer. Exit code 0 then, else 3.
 - **The rule has one home**, `SingerResolver` (`src/Cantoria.Core/SingerPlan.cs`): a voice named
   and installed sings; else the default voice of the gender the line says (or the caller's
