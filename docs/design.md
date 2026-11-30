@@ -248,8 +248,25 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   words Lily# points at a note by. Japanese is kana only (`NotKanaProblem`).
 - **Languages**: a bank sings what its aliases say (`UtauVoicebank.LanguagesOf`, the extension's
   `utauLanguagesOf` the same): `ja` where an alias is kana, `en` where it has `- @`, `@ -`, `- {` or
-  `{ -` (an English CVVC bank in X-SAMPA), `ja` where neither (romaji). A score in another language
-  is refused before singing, and English words by a bank that has no English.
+  `{ -` (an English CVVC bank in X-SAMPA), `ko` where it has `- eo` or `- eu` (a Korean CVVC bank
+  in romanised aliases), `ja` where none (romaji). A score in another language is refused before
+  singing, and words by a bank that does not sing their language.
+- **Korean** (`UtauKoreanPhonemizer`, issue #4, for a Korean CVVC bank laid out as Hitsune Kumi
+  Korean and read as OpenUtau's "CVC KOR" phonemizer reads one): the notes' Hangul is first read as
+  sung, as for a DiffSinger voice (`KoreanPhonemizer.Carry`: 밥이 바비, 국물 궁물, 좋아 조아). Each
+  syllable is one recording of its consonant and vowel in the bank's romanisation (ㄱ `g`, ㄲ `gg`,
+  ㅋ `k`, ㄷ `d`, ㄸ `dd`, ㅌ `t`, ㅂ `b`, ㅃ `bb`, ㅍ `p`, ㅈ `j`, ㅉ `jj`, ㅊ `ch`, ㅅ `s`, ㅆ `ss`,
+  ㅎ `h`, ㄹ `r`, ㄴ `n`, ㅁ `m`; ㅓ `eo`, ㅡ `eu`, ㅢ `eui`, ㅝ `weo`, ㅚ and ㅞ `we`, else `wae` as
+  Kumi has it, ㅢ after a consonant `i`): `- ga` after silence, `a i` from the vowel before where
+  the syllable has no consonant, `ng a` after a final ㅇ, else `ga`. Where the syllable before ends
+  on its vowel, the bank's bridge into the consonant (`a g`) takes the end of the sound before, as
+  the Japanese CVVC bridge does. A final consonant is said as at a word's end (ㄱ `k`, ㄴ `n`, ㄷ `t`,
+  ㄹ `l`, ㅁ `m`, ㅂ `p`, ㅇ `ng`) and takes the end of its note, at most 0.12 s and 0.4 of it: from
+  the vowel into it (`a k`) where the phrase goes on, on the bank's ending (`ak`) where it ends,
+  running a little into the rest. A phrase ending on a vowel dies on `a R` (else `a-`, `a -`). A
+  VC alias is tried from the whole vowel, then without its glide (`ya` `a`, `weo` `eo`, `eui` `i`).
+  Kumi Korean (`C:\Tools\utau\Kumi - Korean`, four pitches by `prefix.map`) sang every note within
+  0.03 semitone (`CANTORIA_UTAU_KOREAN_VOICE`). Not yet heard by the owner.
 - **English** (`UtauEnglishPhonemizer`, for X-SAMPA CVVC banks laid out as Kasane Teto English): a
   word is read as the CMU dictionary lists it, else by the model trained on it (`EnglishG2p`, what a
   DiffSinger voice falls back on), dealt over its notes a vowel each (`EnglishPhonemizer.Deal`), and
@@ -317,7 +334,8 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
 - Tests: `UtauTests` makes its own voicebank (a buzz with vowel-like resonances, noise for a
   consonant) and sings it wherever `cantoria_world` is built, so the CI sings on all three
   platforms with no voicebank fetched; `CANTORIA_UTAU_VOICE` (a voicebank's folder) adds a real one,
-  and `CANTORIA_UTAU_ENGLISH_VOICE` an English one singing Twinkle (its recordings in the test's output).
+  and `CANTORIA_UTAU_ENGLISH_VOICE` an English one singing Twinkle (its recordings in the test's output),
+  `CANTORIA_UTAU_KOREAN_VOICE` a Korean one.
 - Not yet: other English styles (VCCV, ARPAsing), the bank's own pitch modulation, flags, a disk cache of the
   analyses (each recording is analysed again in a new process), offering a voicebank for download.
 

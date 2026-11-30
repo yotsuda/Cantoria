@@ -445,4 +445,71 @@ public sealed class UtauTests : IDisposable
             Assert.InRange(r.Sung!.Value, r.Written - 0.5, r.Written + 0.5);
         }
     }
+
+    /// <summary>밥이 좋아 / 꽃 / 국물, a syllable a half second, each line after a rest.</summary>
+    private static SungScore Korean()
+    {
+        string[][] lines = [["밥", "이", "좋", "아"], ["꽃"], ["국", "물"]];
+        var notes = new List<SungNote>();
+        double t = 0.5;
+        foreach (var line in lines)
+        {
+            foreach (var syllable in line)
+            {
+                notes.Add(new SungNote(t, 0.5, 64, syllable));
+                t += 0.5;
+            }
+            t += 0.5;
+        }
+        return new SungScore(notes, Language: "ko");
+    }
+
+    // Issue #4: a Korean CVVC bank (Hitsune Kumi Korean's aliases, as OpenUtau's CVC KOR reads them).
+    [Fact]
+    public void AKoreanCvvcBank_SingsEachSyllable_TheFinalsCarriedOnAndSaidAsAtAWordsEnd()
+    {
+        string[] aliases = ["- ba", "a b", "bi", "i j", "jo", "o a", "a R", "- ggo", "ot", "o t", "- gu", "u ng", "ung", "mu", "ul", "u l"];
+        var bank = UtauVoicebank.Load(Bank("kr", string.Concat(aliases.Select(a => $"a.wav={a},0,100,-500,60,20\n"))));
+        Assert.Equal(["ko"], UtauVoicebank.LanguagesOf(["- eo", "a k"]));
+        Assert.Equal(["ja", "ko"], UtauVoicebank.LanguagesOf(["- か", "- eu"]));
+        var segments = UtauPhonemizer.Segments(Korean(), bank, "utau/kr");
+        // 밥이 바비 and 좋아 조아 (KoreanPhonemizer.Carry); 꽃's ㅊ ends as t; 국물 궁물, its ㄹ ending the line.
+        Assert.Equal(["- ba", "a b", "bi", "i j", "jo", "o a", "a R", "- ggo", "ot", "- gu", "u ng", "mu", "ul"], segments.Select(s => s.Oto.Alias));
+        var bridge = segments[1];
+        Assert.True(bridge.Bridge && bridge.End == 1.0);     // before 비's beat
+        var ng = segments[10];
+        Assert.Equal((4.38, 4.5), (Math.Round(ng.Start, 3), ng.End));   // the end of 국's note
+    }
+
+    [Fact]
+    public void AKoreanBank_SaysTheAliasesItLacks()
+    {
+        var bank = UtauVoicebank.Load(Bank("kr2", "a.wav=- ba,0,100,-500,60,20\n"));
+        var e = Assert.Throws<SingerException>(() => UtauPhonemizer.Segments(new SungScore([new SungNote(0, 0.5, 60, "바"), new SungNote(0.5, 0.5, 60, "뷔")], Language: "ko"), bank, "utau/kr2"));
+        Assert.Equal(SaidKind.NoSound, e.Problem?.Kind);
+        Assert.Contains("\"bwi\"", e.Message);
+        Assert.Throws<SingerException>(() => UtauPhonemizer.Segments(new SungScore([new SungNote(0, 0.5, 60, "ba")], Language: "ko"), bank, "utau/kr2"));
+    }
+
+    [Fact]
+    public async Task ARealKoreanVoicebank_SingsInTune()
+    {
+        var voice = Environment.GetEnvironmentVariable("CANTORIA_UTAU_KOREAN_VOICE");
+        if (voice is null || !UtauOptions.Built)
+        {
+            return;
+        }
+        var score = Korean();
+        foreach (var s in UtauPhonemizer.Segments(score, UtauVoicebank.Load(voice), "utau/ko"))
+        {
+            _output.WriteLine($"{s.Note,3} {s.Start,7:0.000} {s.End,7:0.000}  {s.Oto.Alias}");
+        }
+        using var singer = new UtauSinger(new UtauOptions(voice));
+        var audio = await singer.SingAsync(score);
+        foreach (var r in PitchCheck.Of(audio, score))
+        {
+            _output.WriteLine($"note {r.Index}: written {r.Written}, sung {r.Sung:0.00}, voiced {r.Voiced:0%}");
+            Assert.InRange(r.Sung!.Value, r.Written - 0.5, r.Written + 0.5);
+        }
+    }
 }

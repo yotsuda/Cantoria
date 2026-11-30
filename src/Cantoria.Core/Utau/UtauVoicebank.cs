@@ -50,17 +50,22 @@ public sealed class UtauVoicebank
     private IReadOnlyList<string>? _languages;
 
     /// <summary>The languages a voicebank of these aliases sings: <c>ja</c> where an alias is kana, <c>en</c> where it
-    /// has one of an English CVVC bank's (<see cref="UtauEnglishPhonemizer.Markers"/>); <c>ja</c> where neither (a
-    /// bank of romaji aliases).</summary>
+    /// has one of an English CVVC bank's (<see cref="UtauEnglishPhonemizer.Markers"/>), <c>ko</c> one of a Korean
+    /// bank's (<see cref="UtauKoreanPhonemizer.Markers"/>); <c>ja</c> where none (a bank of romaji aliases).</summary>
     public static IReadOnlyList<string> LanguagesOf(IEnumerable<string> aliases)
     {
-        bool kana = false, english = false;
+        bool kana = false, english = false, korean = false;
         foreach (var alias in aliases)
         {
             kana |= alias.Any(c => c is >= 'ぁ' and <= 'ヿ');
             english |= UtauEnglishPhonemizer.Markers.Contains(alias);
+            korean |= UtauKoreanPhonemizer.Markers.Contains(alias);
         }
-        return kana && english ? ["ja", "en"] : english ? ["en"] : ["ja"];
+        var languages = new List<string>();
+        if (kana) { languages.Add("ja"); }
+        if (english) { languages.Add("en"); }
+        if (korean) { languages.Add("ko"); }
+        return languages.Count > 0 ? languages : ["ja"];
     }
 
     /// <summary>The alias's entry as written, or null.</summary>
