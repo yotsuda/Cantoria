@@ -30,8 +30,10 @@ public sealed record OfferedFile(string Url, long Size, string Sha256, string Fo
 /// <param name="Terms">What the user is to know before: the points of its terms, in sentences.</param>
 /// <param name="TermsUrl">Where its whole terms are.</param>
 /// <param name="Files">What is fetched.</param>
+/// <param name="From">The offers file it was read from (<see cref="VoiceOffers.Read"/>); null for one
+/// Cantoria itself offers.</param>
 public sealed record VoiceOffer(string Id, string Voice, string Title, IReadOnlyList<string> Languages,
-    IReadOnlyList<string> Terms, string TermsUrl, IReadOnlyList<OfferedFile> Files)
+    IReadOnlyList<string> Terms, string TermsUrl, IReadOnlyList<OfferedFile> Files, string? From = null)
 {
     /// <summary>Bytes fetched when nothing of it is there yet.</summary>
     public long Size => Files.Sum(f => f.Size);
@@ -82,8 +84,159 @@ public static class VoiceOffers
             ]),
     ];
 
-    /// <summary>The offer asked for by its id (any case), or null.</summary>
-    public static VoiceOffer? Find(string id) => All.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));
+    /// <summary>The offer asked for by its id (any case) among <paramref name="offers"/> (else
+    /// <see cref="All"/>), or null.</summary>
+    public static VoiceOffer? Find(string id, IEnumerable<VoiceOffer>? offers = null)
+        => (offers ?? All).FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The engines an offer can install a voice for.</summary>
+    public static IReadOnlyList<string> Engines { get; } = ["diffsinger", "sinsy", "utau"];
+
+    /// <summary>
+    /// The offers of an application's own offers file (issue #2): <c>{"offers":[{"id", "voice", "title",
+    /// "languages", "terms", "termsUrl", "files":[{"url", "size", "sha256", "folder", "vocoder"?,
+    /// "marker"?}]}]}</c>, as <see cref="VoiceOffer"/> and <see cref="OfferedFile"/> have them. Each file
+    /// is pinned by its size and SHA-256 as Cantoria's own are, and fetched over https only. Whoever
+    /// writes the file answers for its terms. An offer whose id is one of <see cref="All"/>'s is
+    /// refused: it would change what that name fetches. Throws <see cref="InvalidDataException"/>
+    /// naming what is wrong.
+    /// </summary>
+    public static IReadOnlyList<VoiceOffer> Read(string json, string from)
+    {
+        System.Text.Json.JsonDocument document;
+        try
+        {
+            document = System.Text.Json.JsonDocument.Parse(json, new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        }
+        catch (System.Text.Json.JsonException e)
+        {
+            throw new InvalidDataException($"{from}: {e.Message}");
+        }
+        using (document)
+        {
+            if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object
+                || !document.RootElement.TryGetProperty("offers", out var list) || list.ValueKind != System.Text.Json.JsonValueKind.Array)
+            {
+                throw new InvalidDataException($"{from}: not an offers file (an object with \"offers\": […])");
+            }
+            var offers = new List<VoiceOffer>();
+            int index = 0;
+            foreach (var o in list.EnumerateArray())
+            {
+                string where = $"{from}: offer {index++}";
+                var offer = OfferOf(o, where, from);
+                if (Find(offer.Id) is not null)
+                {
+                    throw new InvalidDataException($"{where}: \"{offer.Id}\" is the name of one Cantoria offers itself; give it another");
+                }
+                if (Find(offer.Id, offers) is not null)
+                {
+                    throw new InvalidDataException($"{where}: \"{offer.Id}\" is offered twice");
+                }
+                offers.Add(offer);
+            }
+            return offers;
+        }
+    }
+
+    private static VoiceOffer OfferOf(System.Text.Json.JsonElement o, string where, string from)
+    {
+        if (o.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            throw new InvalidDataException($"{where}: not an object");
+        }
+        string id = Text(o, "id", where);
+        if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9][A-Za-z0-9._-]*$"))
+        {
+            throw new InvalidDataException($"{where}: \"id\" is letters, digits, '.', '_' and '-' (\"{id}\")");
+        }
+        where = $"{from}: offer \"{id}\"";
+        string voice = Text(o, "voice", where);
+        int slash = voice.IndexOf('/');
+        string engine = slash > 0 ? voice[..slash] : "";
+        if (!Engines.Contains(engine) || slash == voice.Length - 1 || voice.IndexOfAny(['\\', ':'], slash) >= 0)
+        {
+            throw new InvalidDataException($"{where}: \"voice\" is engine/name, the engine one of {string.Join(", ", Engines)} (\"{voice}\")");
+        }
+        var languages = Texts(o, "languages", where);
+        var terms = Texts(o, "terms", where);
+        string termsUrl = Https(Text(o, "termsUrl", where), "termsUrl", where);
+        if (!o.TryGetProperty("files", out var files) || files.ValueKind != System.Text.Json.JsonValueKind.Array || files.GetArrayLength() == 0)
+        {
+            throw new InvalidDataException($"{where}: \"files\" is a list of at least one file");
+        }
+        var offered = new List<OfferedFile>();
+        foreach (var f in files.EnumerateArray())
+        {
+            offered.Add(FileOf(f, engine, $"{where}, file {offered.Count}"));
+        }
+        return new VoiceOffer(id, voice, Text(o, "title", where), languages, terms, termsUrl, offered, from);
+    }
+
+    private static OfferedFile FileOf(System.Text.Json.JsonElement f, string engine, string where)
+    {
+        if (f.ValueKind != System.Text.Json.JsonValueKind.Object)
+        {
+            throw new InvalidDataException($"{where}: not an object");
+        }
+        string url = Https(Text(f, "url", where), "url", where);
+        if (!f.TryGetProperty("size", out var s) || !s.TryGetInt64(out long size) || size <= 0)
+        {
+            throw new InvalidDataException($"{where}: \"size\" is its length in bytes");
+        }
+        string sha = Text(f, "sha256", where).ToLowerInvariant();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(sha, "^[0-9a-f]{64}$"))
+        {
+            throw new InvalidDataException($"{where}: \"sha256\" is its SHA-256 in 64 hex digits");
+        }
+        string folder = Text(f, "folder", where);
+        if (folder.StartsWith('.') || folder.IndexOfAny(['/', '\\', ':']) >= 0 || folder.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            throw new InvalidDataException($"{where}: \"folder\" is one folder's name, not a path (\"{folder}\")");
+        }
+        string? vocoder = Optional(f, "vocoder", where);
+        string? marker = Optional(f, "marker", where);
+        if (marker is not null && (Path.IsPathRooted(marker) || marker.Replace('\\', '/').Split('/').Any(p => p is "" or "." or "..")))
+        {
+            throw new InvalidDataException($"{where}: \"marker\" is a file in its folder (\"{marker}\")");
+        }
+        marker ??= engine switch
+        {
+            "diffsinger" => "dsconfig.yaml",
+            "utau" => "oto.ini",
+            _ => throw new InvalidDataException($"{where}: a Sinsy voice names its \"marker\", the .htsvoice in its folder"),
+        };
+        return new OfferedFile(url, size, sha, folder, vocoder, marker);
+    }
+
+    private static string Text(System.Text.Json.JsonElement e, string name, string where)
+        => Optional(e, name, where) ?? throw new InvalidDataException($"{where}: \"{name}\" is missing");
+
+    private static string? Optional(System.Text.Json.JsonElement e, string name, string where)
+    {
+        if (!e.TryGetProperty(name, out var v) || v.ValueKind == System.Text.Json.JsonValueKind.Null)
+        {
+            return null;
+        }
+        return v.ValueKind == System.Text.Json.JsonValueKind.String && v.GetString()!.Trim() is { Length: > 0 } text
+            ? text
+            : throw new InvalidDataException($"{where}: \"{name}\" is a text");
+    }
+
+    private static IReadOnlyList<string> Texts(System.Text.Json.JsonElement e, string name, string where)
+    {
+        if (!e.TryGetProperty(name, out var v) || v.ValueKind != System.Text.Json.JsonValueKind.Array || v.GetArrayLength() == 0
+            || v.EnumerateArray().Any(t => t.ValueKind != System.Text.Json.JsonValueKind.String || string.IsNullOrWhiteSpace(t.GetString())))
+        {
+            throw new InvalidDataException($"{where}: \"{name}\" is a list of at least one text");
+        }
+        return [.. v.EnumerateArray().Select(t => t.GetString()!.Trim())];
+    }
+
+    private static string Https(string url, string name, string where)
+        => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            ? url
+            : throw new InvalidDataException($"{where}: \"{name}\" is an https address (\"{url}\")");
 
     /// <summary>Whether a file of an offer is already under <paramref name="voicesFolder"/>: its folder
     /// holding what it holds, or, for a vocoder, one of that name in any folder beside the voices.</summary>

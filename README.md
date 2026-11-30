@@ -124,6 +124,45 @@ keeps the engines warm for an editor (JSON lines on stdin and stdout; the next
 NEUTRINO render of a score takes under half a second). See
 [docs/design.md](docs/design.md).
 
+### Offers of your own
+
+`cantoria offers` lists the voices Cantoria can fetch from their authors, and `cantoria fetch <id>`
+fetches one into its engine's voices folder. An application can offer more voices — ones whose
+authors allow a program to download them — without waiting for a Cantoria release, by passing an
+offers file to both commands with `--offers <file>`:
+
+```json
+{
+  "offers": [
+    {
+      "id": "my-voice",
+      "voice": "diffsinger/MyVoice",
+      "title": "My Voice 1.0 (DiffSinger, by its author)",
+      "languages": ["ja", "en"],
+      "terms": ["What the user is to know before: the points of its terms, one sentence each."],
+      "termsUrl": "https://example.org/my-voice/terms",
+      "files": [
+        { "url": "https://example.org/my-voice/MyVoice_1.0.zip", "size": 123456789,
+          "sha256": "<its SHA-256 in hex>", "folder": "MyVoice" }
+      ]
+    }
+  ]
+}
+```
+
+- `voice` is `diffsinger/…`, `sinsy/…` or `utau/…`; it goes into that engine's voices folder
+  (`--voices-dir`, `--sinsy-dir`, `--utau-dir`, or as `sing` finds it).
+- Each file is fetched over https and checked against its `size` and `sha256`; one that is not
+  that is refused and nothing is left. A zip (or a `.tar.gz`) whose entries are all in one folder
+  is unpacked from inside it, into `folder`.
+- `marker` is the file whose presence says a file is already installed: by default
+  `dsconfig.yaml` for a DiffSinger voice and `oto.ini` for an UTAU voicebank; a Sinsy voice names
+  its `.htsvoice`. A DiffSinger vocoder is a file with `"vocoder"`, the name in its `vocoder.yaml`:
+  one of that name already beside the voices is not fetched again.
+- An id that Cantoria itself offers is refused. `offers --json` gives `from`, the offers file, for
+  each offer that came from one.
+- Whoever writes the offers file answers for its terms: Cantoria shows them, it does not check them.
+
 ## The score
 
 ```json

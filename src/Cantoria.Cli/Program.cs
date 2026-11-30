@@ -66,11 +66,13 @@ static int Help(int code)
           cantoria plan [<score.json>] [plan options] [options]
                                                           who would sing it here, without singing
           cantoria providers [--json]                    where DiffSinger models can run on this machine, and its GPUs
-          cantoria offers [--json]                        the voices Cantoria can fetch from their authors, with their terms
-          cantoria fetch <offer> [--voices-dir <folder>] [--sinsy-dir <folder>] [--json]
+          cantoria offers [--offers <file>] [--json]      the voices Cantoria can fetch from their authors, with their terms
+          cantoria fetch <offer> [--offers <file>] [--voices-dir <folder>] [--sinsy-dir <folder>] [--utau-dir <folder>] [--json]
                                                           fetch an offered voice into its engine's voices folder (what is there
                                                           already is kept); --json: a {"progress":…} line a MB, then
                                                           {"installed":"engine/name","folders":[…]}
+                                                          --offers: an application's own offers besides Cantoria's, each
+                                                          file pinned by its size and SHA-256 (README.md, "Offers of your own")
           cantoria serve [options]                        sing scores sent on stdin, one JSON line each
           cantoria --version
 
@@ -253,20 +255,31 @@ static int Voices(string[] rest)
 /// <summary>The voices that can be fetched (roadmap F): each with what it sings, its size and terms.</summary>
 static int Offers(string[] rest)
 {
-    bool json = rest is ["--json"];
-    if (rest.Length > 0 && !json)
+    bool json = false;
+    string? offersFile = null;
+    for (int i = 0; i < rest.Length; i++)
     {
-        Console.Error.WriteLine($"cantoria: unknown option {string.Join(" ", rest)}");
-        return Help(2);
+        switch (rest[i])
+        {
+            case "--json": json = true; break;
+            case "--offers" when i + 1 < rest.Length: offersFile = rest[++i]; break;
+            default:
+                Console.Error.WriteLine($"cantoria: unknown option {rest[i]}");
+                return Help(2);
+        }
+    }
+    if (OffersWith(offersFile) is not { } offers)
+    {
+        return 2;
     }
     if (json)
     {
-        Console.WriteLine(JsonSerializer.Serialize(VoiceOffers.All.Select(o => new { id = o.Id, voice = o.Voice, engine = o.Engine, title = o.Title, languages = o.Languages, size = o.Size, terms = o.Terms, termsUrl = o.TermsUrl }), Wire()));
+        Console.WriteLine(JsonSerializer.Serialize(offers.Select(o => new { id = o.Id, voice = o.Voice, engine = o.Engine, title = o.Title, languages = o.Languages, size = o.Size, terms = o.Terms, termsUrl = o.TermsUrl, from = o.From }), Wire()));
         return 0;
     }
-    foreach (var o in VoiceOffers.All)
+    foreach (var o in offers)
     {
-        Console.WriteLine($"{o.Id}: {o.Title}, sings {string.Join(", ", o.Languages)}, {o.Size / 1048576.0:0} MB; installs {o.Voice}");
+        Console.WriteLine($"{o.Id}: {o.Title}, sings {string.Join(", ", o.Languages)}, {o.Size / 1048576.0:0} MB; installs {o.Voice}{(o.From is null ? "" : $"; offered by {o.From}")}");
         foreach (var t in o.Terms)
         {
             Console.WriteLine($"  - {t}");
@@ -276,10 +289,34 @@ static int Offers(string[] rest)
     return 0;
 }
 
+/// <summary>Cantoria's offers, then those of the offers file given (issue #2); null with why on stderr
+/// when that file cannot be read or is not right.</summary>
+static IReadOnlyList<VoiceOffer>? OffersWith(string? file)
+{
+    if (file is null)
+    {
+        return VoiceOffers.All;
+    }
+    try
+    {
+        return [.. VoiceOffers.All, .. VoiceOffers.Read(File.ReadAllText(file), Path.GetFullPath(file))];
+    }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    {
+        Console.Error.WriteLine($"cantoria: cannot read {file}: {e.Message}");
+        return null;
+    }
+    catch (InvalidDataException e)
+    {
+        Console.Error.WriteLine($"cantoria: {e.Message}");
+        return null;
+    }
+}
+
 /// <summary>Fetches an offered voice into the voices folder (the option, else as `sing` finds it).</summary>
 static async Task<int> Fetch(string[] rest)
 {
-    string? id = null, voicesDir = null, sinsyDir = null;
+    string? id = null, voicesDir = null, sinsyDir = null, utauDir = null, offersFile = null;
     bool json = false;
     for (int i = 0; i < rest.Length; i++)
     {
@@ -287,6 +324,8 @@ static async Task<int> Fetch(string[] rest)
         {
             case "--voices-dir" when i + 1 < rest.Length: voicesDir = rest[++i]; break;
             case "--sinsy-dir" when i + 1 < rest.Length: sinsyDir = rest[++i]; break;
+            case "--utau-dir" when i + 1 < rest.Length: utauDir = rest[++i]; break;
+            case "--offers" when i + 1 < rest.Length: offersFile = rest[++i]; break;
             case "--json": json = true; break;
             case var s when !s.StartsWith('-') && id is null: id = s; break;
             default:
@@ -294,16 +333,24 @@ static async Task<int> Fetch(string[] rest)
                 return Help(2);
         }
     }
-    var offer = id is null ? null : VoiceOffers.Find(id);
-    if (offer is null)
+    if (OffersWith(offersFile) is not { } offers)
     {
-        Console.Error.WriteLine($"cantoria: {(id is null ? "name the voice to fetch" : $"no voice offered as \"{id}\"")} (offered: {string.Join(", ", VoiceOffers.All.Select(o => o.Id))})");
         return 2;
     }
-    // Each engine's voices folder: a Sinsy voice's always has one (~/Cantoria/Sinsy when nothing says).
-    string? folder = offer.Engine == "sinsy"
-        ? sinsyDir ?? Engines.Configure(null, null, null, OnnxProvider.Auto, 4, 20, false).SinsyFolder
-        : voicesDir ?? Engines.Configure(null, null, null, OnnxProvider.Auto, 4, 20, false).VoicesFolder;
+    var offer = id is null ? null : VoiceOffers.Find(id, offers);
+    if (offer is null)
+    {
+        Console.Error.WriteLine($"cantoria: {(id is null ? "name the voice to fetch" : $"no voice offered as \"{id}\"")} (offered: {string.Join(", ", offers.Select(o => o.Id))})");
+        return 2;
+    }
+    // Each engine's voices folder: a Sinsy voice's and an UTAU voicebank's always have one (~/Cantoria/… when nothing says).
+    var configured = Engines.Configure(null, null, null, OnnxProvider.Auto, 4, 20, false);
+    string? folder = offer.Engine switch
+    {
+        "sinsy" => sinsyDir ?? configured.SinsyFolder,
+        "utau" => utauDir ?? configured.UtauFolder,
+        _ => voicesDir ?? configured.VoicesFolder,
+    };
     if (folder is null)
     {
         Console.Error.WriteLine("cantoria: name the voices folder to fetch into (--voices-dir)");

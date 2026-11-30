@@ -146,6 +146,72 @@ public sealed class VoiceOffersTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(_voices));
     }
 
+    private const string Sha = "fe8ee7c95883d327a2b7facbbe832a7a53e1344918dc791ca83fc23b08034110";
+
+    private static string OffersFile(string offer) => $$"""{"offers":[{{offer}}]}""";
+
+    private static string AnOffer(string id = "chiaki", string voice = "diffsinger/Chiaki", string file = $$"""{"url":"https://example.org/Chiaki.zip","size":10,"sha256":"{{Sha}}","folder":"Chiaki"}""")
+        => $$"""{"id":"{{id}}","voice":"{{voice}}","title":"Chiaki","languages":["ja","ko"],"terms":["free"],"termsUrl":"https://chiaki.ch","files":[{{file}}]}""";
+
+    // Issue #2: an application offers its own voices, pinned as Cantoria's are.
+    [Fact]
+    public void AnOffersFile_IsRead_WithEachEnginesMarker()
+    {
+        var offers = VoiceOffers.Read(OffersFile(AnOffer() + ","
+            + AnOffer("teto", "utau/Teto", $$"""{"url":"https://e/t.zip","size":5,"sha256":"{{Sha.ToUpperInvariant()}}","folder":"Teto"}""")), "/apps/offers.json");
+        Assert.Equal(["chiaki", "teto"], offers.Select(o => o.Id));
+        var chiaki = offers[0];
+        Assert.Equal("/apps/offers.json", chiaki.From);
+        Assert.Equal(["ja", "ko"], chiaki.Languages);
+        Assert.Equal(new OfferedFile("https://example.org/Chiaki.zip", 10, Sha, "Chiaki"), Assert.Single(chiaki.Files));
+        Assert.Equal("utau", offers[1].Engine);
+        Assert.Equal("oto.ini", offers[1].Files[0].Marker);
+        Assert.Equal(Sha, offers[1].Files[0].Sha256);
+        Assert.Same(offers[1], VoiceOffers.Find("TETO", offers));
+    }
+
+    [Theory]
+    [InlineData("""{"voices":[]}""", "not an offers file")]
+    [InlineData("""{"offers":[{"id":"qixuan","voice":"diffsinger/Q","title":"Q","languages":["zh"],"terms":["t"],"termsUrl":"https://t","files":[{"url":"https://e/q.zip","size":1,"sha256":"fe8ee7c95883d327a2b7facbbe832a7a53e1344918dc791ca83fc23b08034110","folder":"Q"}]}]}""", "Cantoria offers itself")]
+    [InlineData("""{"offers":[{"id":"a b"}]}""", "\"id\" is letters")]
+    [InlineData("""{"offers":[{"id":"a","voice":"neutrino/MERROW"}]}""", "\"voice\" is engine/name")]
+    [InlineData("""{"offers":[{"id":"a","voice":"diffsinger/A","title":"A","languages":[],"terms":["t"],"termsUrl":"https://t","files":[]}]}""", "\"languages\" is a list")]
+    [InlineData("""{"offers":[{"id":"a","voice":"diffsinger/A","title":"A","languages":["ja"],"terms":["t"],"termsUrl":"http://t","files":[]}]}""", "\"termsUrl\" is an https address")]
+    [InlineData("""{"offers":[{"id":"a","voice":"diffsinger/A","title":"A","languages":["ja"],"terms":["t"],"termsUrl":"https://t","files":[]}]}""", "\"files\" is a list")]
+    public void AnOffersFileThatIsNotRight_IsRefused_SayingWhat(string json, string said)
+        => Assert.Contains(said, Assert.Throws<InvalidDataException>(() => VoiceOffers.Read(json, "offers.json")).Message);
+
+    [Theory]
+    [InlineData("""{"url":"http://e/a.zip","size":1,"sha256":"S","folder":"A"}""", "\"url\" is an https address")]
+    [InlineData("""{"url":"https://e/a.zip","size":0,"sha256":"S","folder":"A"}""", "\"size\" is its length")]
+    [InlineData("""{"url":"https://e/a.zip","size":1,"sha256":"abc","folder":"A"}""", "\"sha256\" is its SHA-256")]
+    [InlineData("""{"url":"https://e/a.zip","size":1,"sha256":"S","folder":"../A"}""", "\"folder\" is one folder's name")]
+    [InlineData("""{"url":"https://e/a.zip","size":1,"sha256":"S","folder":".A"}""", "\"folder\" is one folder's name")]
+    [InlineData("""{"url":"https://e/a.zip","size":1,"sha256":"S","folder":"A","marker":"../x"}""", "\"marker\" is a file in its folder")]
+    public void AFileThatIsNotPinnedOrWouldLandOutside_IsRefused(string file, string said)
+    {
+        var json = OffersFile(AnOffer(file: file.Replace("\"S\"", $"\"{Sha}\"")));
+        Assert.Contains(said, Assert.Throws<InvalidDataException>(() => VoiceOffers.Read(json, "offers.json")).Message);
+    }
+
+    [Fact]
+    public void ASinsyVoiceOffered_NamesItsMarker()
+    {
+        var json = OffersFile(AnOffer("s", "sinsy/s", $$"""{"url":"https://e/s.tgz","size":1,"sha256":"{{Sha}}","folder":"S"}"""));
+        Assert.Contains("\"marker\"", Assert.Throws<InvalidDataException>(() => VoiceOffers.Read(json, "offers.json")).Message);
+    }
+
+    [Fact]
+    public async Task AnOfferReadFromAFile_IsFetchedAndCheckedAsCantoriasOwn()
+    {
+        var voice = Zip(("C/dsconfig.yaml", "acoustic: a.onnx\n"));
+        string sha = Convert.ToHexStringLower(SHA256.HashData(voice));
+        var offer = Assert.Single(VoiceOffers.Read(OffersFile(AnOffer(file: $$"""{"url":"https://e/c.zip","size":{{voice.Length}},"sha256":"{{sha}}","folder":"Chiaki"}""")), "o.json"));
+        var serve = new Serve(new() { ["https://e/c.zip"] = voice });
+        Assert.Equal([Path.Combine(_voices, "Chiaki")], await VoiceOffers.FetchAsync(offer, _voices, new HttpClient(serve)));
+        Assert.True(System.IO.File.Exists(Path.Combine(_voices, "Chiaki", "dsconfig.yaml")));
+    }
+
     [Fact]
     public void TheOffers_AreWhatTheResearchFound()
     {
