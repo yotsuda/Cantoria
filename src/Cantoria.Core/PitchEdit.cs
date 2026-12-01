@@ -24,8 +24,10 @@ public sealed class PitchEdit
     /// <summary>Those an engine that does not sings through its pitch curve and loudness (a breathOut fading).</summary>
     public static readonly IReadOnlyList<string> SungVoiced = [Expressions.BreathOut, Expressions.Kobushi];
 
-    /// <summary>A whisper's loudness against the voice's (it has no tone to carry it).</summary>
-    public const double WhisperGain = 0.6;
+    /// <summary>A whispered vowel's loudness against the voice's (it has no tone to carry it). Its consonant keeps its
+    /// own: on Sinsy, the vowel at 0.6 left the weak k of か under its breath and か was heard as no か (owner's ear,
+    /// 2026-12-01). The engine says which frames are a vowel made breath (<see cref="ScaleSamples"/>).</summary>
+    public const double WhisperGain = 0.35;
 
     /// <summary>How far a breathOut's end fades: to this share of the voice at its end.</summary>
     public const double BreathOutFloor = 0.3;
@@ -85,14 +87,15 @@ public sealed class PitchEdit
         => _unvoice && i >= 0 && i < _semitones.Length
             && (_whisper?[i] >= 0.5f || _breathOut?[i] >= BreathOutUnvoiced);
 
-    /// <summary>What frame <paramref name="i"/>'s loudness is multiplied by.</summary>
-    public double Gain(int i)
+    /// <summary>What frame <paramref name="i"/>'s loudness is multiplied by; <paramref name="vowel"/>: whether it is a
+    /// vowel, which a whisper makes quieter (its consonant keeps its loudness).</summary>
+    public double Gain(int i, bool vowel = true)
     {
         if (i < 0 || i >= _semitones.Length)
         {
             return 1;
         }
-        double w = _whisper?[i] ?? 0, b = _breathOut?[i] ?? 0;
+        double w = vowel ? _whisper?[i] ?? 0 : 0, b = _breathOut?[i] ?? 0;
         return (1 - (1 - WhisperGain) * w) * (1 - (1 - BreathOutFloor) * b);
     }
 
@@ -102,8 +105,9 @@ public sealed class PitchEdit
 
     /// <summary>Scales sung samples by the frames' gains (frames of <paramref name="frameMs"/> from
     /// <paramref name="startMs"/>, the first sample at <paramref name="firstSampleSeconds"/>), between one frame's
-    /// and the next: for an engine whose loudness is set after it sings.</summary>
-    public void ScaleSamples(float[] samples, int rate, double frameMs, double startMs, double firstSampleSeconds = 0)
+    /// and the next: for an engine whose loudness is set after it sings. <paramref name="vowel"/>: which frames are a
+    /// vowel (a whisper quietens those only); null, all.</summary>
+    public void ScaleSamples(float[] samples, int rate, double frameMs, double startMs, double firstSampleSeconds = 0, Func<int, bool>? vowel = null)
     {
         for (int s = 0; s < samples.Length; s++)
         {
@@ -111,7 +115,7 @@ public sealed class PitchEdit
             double at = (ms - startMs) / frameMs;
             int i = (int)Math.Floor(at);
             double x = at - i;
-            double g = Gain(i) * (1 - x) + Gain(i + 1) * x;
+            double g = Gain(i, vowel?.Invoke(i) ?? true) * (1 - x) + Gain(i + 1, vowel?.Invoke(i + 1) ?? true) * x;
             if (g != 1)
             {
                 samples[s] = (float)(samples[s] * g);

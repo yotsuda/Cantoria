@@ -16,6 +16,30 @@ public class SinsySingerTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static string? Voice => Environment.GetEnvironmentVariable("CANTORIA_SINSY_VOICE");
 
+    // A burst of hts_engine's filter at a syllable's start (な after さ: 40 ms clipped, thirty times its nasal) is
+    // brought down to the voice around it; a voice that grows louder, and a quiet one, are left as they are.
+    [Fact]
+    public void ABurst_IsBroughtDown_AndTheVoiceAroundItIsNot()
+    {
+        const int rate = 48000;
+        var samples = new float[rate];
+        for (int i = 0; i < samples.Length; i++)
+        {
+            double t = (double)i / rate;
+            samples[i] = (float)(Math.Min(0.3, 0.03 + t * 0.3) * Math.Sin(2 * Math.PI * 330 * t));   // a crescendo, 0.03 to 0.3
+        }
+        for (int i = (int)(0.5 * rate); i < (int)(0.54 * rate); i++)
+        {
+            samples[i] = i % 2 == 0 ? 1f : -1f;    // the burst
+        }
+        var before = (float[])samples.Clone();
+        SinsySinger.Deburst(samples, rate);
+        double Peak(float[] x, double from, double to) => Enumerable.Range((int)(from * rate), (int)((to - from) * rate)).Max(i => Math.Abs(x[i]));
+        Assert.InRange(Peak(samples, 0.5, 0.54), 0, 0.4);
+        Assert.Equal(before.Take((int)(0.45 * rate)), samples.Take((int)(0.45 * rate)));
+        Assert.Equal(before.Skip((int)(0.6 * rate)), samples.Skip((int)(0.6 * rate)));
+    }
+
     // The pitch is edited before it is sung (PitchEdit): a whisper, a kobushi, a vibrato, a breathOut.
     [Fact]
     public async Task TheExpressionsOfThePitch_AreHeard()

@@ -131,11 +131,10 @@ public sealed class SinsySinger : ISinger, ISingExpressions, IDisposable
         double frameMs = 1000.0 * SinsyNative.FramePeriod(h) / rate;
         int frames = (int)Math.Ceiling((LeadInSeconds + score.End + 5) * 1000 / frameMs);
         var edit = PitchEdit.Of(score.Notes, frames, frameMs, -LeadInSeconds * 1000);
+        byte[] unvoiced = edit is null ? [] : [.. Enumerable.Range(0, frames).Select(i => edit.Unvoiced(i) ? (byte)1 : (byte)0)];
         int count = edit is null
             ? SinsyNative.Synthesize(h, -shift)
-            : SinsyNative.SynthesizeEdited(h, -shift,
-                [.. Enumerable.Range(0, frames).Select(edit.Semitones)],
-                [.. Enumerable.Range(0, frames).Select(i => edit.Unvoiced(i) ? (byte)1 : (byte)0)], frames);
+            : SinsyNative.SynthesizeEdited(h, -shift, [.. Enumerable.Range(0, frames).Select(edit.Semitones)], unvoiced, frames);
         if (count < 0)
         {
             throw new SingerException($"Sinsy did not sing: {Words(SinsyNative.Messages(h))}");
@@ -146,9 +145,92 @@ public sealed class SinsySinger : ISinger, ISingExpressions, IDisposable
         int from = Math.Min(count, (int)Math.Round(LeadInSeconds * rate));
         int to = Math.Clamp((int)Math.Round((LeadInSeconds + score.End + TailSeconds) * rate), from, count);
         var sung = samples[from..to];
-        edit?.ScaleSamples(sung, rate, frameMs, -LeadInSeconds * 1000);
+        Deburst(sung, rate);
+        // A whisper quietens the frames whose vowel the shim made breath (marked 2); its consonant keeps its loudness.
+        edit?.ScaleSamples(sung, rate, frameMs, -LeadInSeconds * 1000, vowel: i => i >= 0 && i < unvoiced.Length && unvoiced[i] == 2);
         return new SungAudio(sung, rate);
     }
+
+    /// <summary>The length of the blocks <see cref="Deburst"/> looks at, in seconds.</summary>
+    private const double BurstBlock = 0.0025;
+
+    /// <summary>
+    /// Brings down a burst hts_engine's filter sometimes sings at a syllable's start: a block louder than
+    /// <see cref="BurstTimes"/> the same voice around it (the loudest of the medians 20–200 ms before and after it)
+    /// and than <see cref="BurstFloor"/>, scaled to that loudness. MEASURED 2026-12-01 (NIT SONG070 F001): な or ま
+    /// up to 0.2 s after another syllable began with 40 ms at full scale, clipped, thirty times its nasal (its
+    /// spectrum's c0 jumped from 0.46 to −3.0 where the nasal began); heard as a noise before な (owner). Sinsy's own
+    /// synthesis sings the same; with the labels' times not kept it does not, but the notes' times are lost.
+    /// </summary>
+    public static void Deburst(float[] samples, int rate)
+    {
+        int block = Math.Max(1, (int)(rate * BurstBlock)), count = samples.Length / block;
+        if (count < 3)
+        {
+            return;
+        }
+        var peaks = new double[count];
+        for (int b = 0; b < count; b++)
+        {
+            for (int i = b * block; i < (b + 1) * block; i++)
+            {
+                peaks[b] = Math.Max(peaks[b], Math.Abs(samples[i]));
+            }
+        }
+        double Median(int from, int to)
+        {
+            var some = new List<double>();
+            for (int b = Math.Max(0, from); b < Math.Min(count, to); b++)
+            {
+                some.Add(peaks[b]);
+            }
+            if (some.Count == 0)
+            {
+                return 0;
+            }
+            some.Sort();
+            return some[some.Count / 2];
+        }
+        int near = (int)Math.Round(0.02 / BurstBlock), far = (int)Math.Round(0.2 / BurstBlock);
+        var gains = new double[count];
+        for (int b = 0; b < count; b++)
+        {
+            gains[b] = 1;
+            if (peaks[b] < BurstFloor)
+            {
+                continue;
+            }
+            double around = Math.Max(Median(b - far, b - near), Median(b + near, b + far));
+            if (peaks[b] > BurstTimes * around)
+            {
+                gains[b] = Math.Max(around, 1e-4) / peaks[b];
+            }
+        }
+        // Each block's gain is the least of its own and its neighbours', joined smoothly sample by sample.
+        var held = new double[count];
+        for (int b = 0; b < count; b++)
+        {
+            held[b] = gains[Math.Max(0, b - 1)];
+            held[b] = Math.Min(held[b], Math.Min(gains[b], gains[Math.Min(count - 1, b + 1)]));
+        }
+        for (int i = 0; i < count * block; i++)
+        {
+            double at = (double)i / block - 0.5;
+            int b = Math.Clamp((int)Math.Floor(at), 0, count - 1);
+            double x = Math.Clamp(at - b, 0, 1);
+            double g = held[b] * (1 - x) + held[Math.Min(count - 1, b + 1)] * x;
+            if (g < 1)
+            {
+                samples[i] = (float)(samples[i] * g);
+            }
+        }
+    }
+
+    /// <summary>How many times the voice around it a block must be to be a burst.</summary>
+    public const double BurstTimes = 4;
+
+    /// <summary>The least peak a burst has (a quiet block is never one).</summary>
+    public const double BurstFloor = 0.2;
 
     /// <summary>The library's Sinsy with the voice, opened on first use and kept.</summary>
     private IntPtr Handle()

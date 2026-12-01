@@ -213,6 +213,17 @@ a voice of a few MB (`VoiceOffers`: NIT SONG070 F001, CC BY 3.0).
   samples after. Measured on NIT SONG070 F001: a whisper 0 % voiced and 7.8 dB down, a kobushi 0.97 semitones of
   spread against 0.24, a vibrato of 100 cents 1.54 (`SinsySingerTests.TheExpressionsOfThePitch_AreHeard`).
   No breath in the tone (no bap stream) and no colour (the all-pass constant is one value a song).
+  The shim marks the frames whose vowel it made breath, and a whisper quietens those only (0.35): with the
+  whole syllable at 0.6 the owner heard the whispered か as no か (2026-12-01). Sinsy puts a consonant after
+  its note's start and, after a short rest, weak and late (か 0.2 s from its note 0.2 s after another: its k
+  0.007 against the vowel's 0.047), so a whispered syllable keeps little of its consonant even so.
+- **A burst at a nasal's start** (`SinsySinger.Deburst`, 2026-12-01): な or ま up to 0.2 s after another
+  syllable began with 40 ms at full scale, clipped, thirty times the nasal; the owner heard a noise before な.
+  It is hts_engine's filter on the voice's parameters (the spectrum's c0 jumps from 0.46 to −3.0 where the
+  nasal begins), with the labels' times kept; Sinsy's own synthesis sings it too, and without the times kept
+  it does not, but the notes' times are lost. Any 2.5 ms block louder than 4 times the voice 20–200 ms before
+  or after it, and than 0.2, is brought down to that voice. Measured: the burst 1.00 → 0.08; た, か, あ and
+  the notes 0.5 s apart unchanged.
 - **The shim drives hts_engine itself**: Sinsy only turns the score into full-context labels
   (`createLabelData(false, 1, 2)`, what its own synthesize uses) and the shim's `HTS_Engine`, with
   the voice loaded once, sings them with phoneme alignment. This is for the range: an HMM voice

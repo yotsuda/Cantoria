@@ -160,8 +160,9 @@ namespace
 // pitch moved by semitones[j], and a voiced frame made unvoiced where unvoiced[j] (hts_engine then sings
 // it on noise: breath). The stream is MSD: its parameters are those of the voiced frames only, in order,
 // so the rows of frames made unvoiced are moved to the end, where nothing reads them and the stream
-// still frees them. Frames past the arrays are left as they are.
-void EditLf0(HTS_PStreamSet* pss, const float* semitones, const unsigned char* unvoiced, int frames)
+// still frees them. A frame made unvoiced is marked 2 in unvoiced (a vowel made breath, where the frames
+// asked for that were unvoiced already are consonants or silence). Frames past the arrays are left as they are.
+void EditLf0(HTS_PStreamSet* pss, const float* semitones, unsigned char* unvoiced, int frames)
 {
    if (pss->nstream < 2 || !pss->pstream[1].msd_flag || pss->pstream[1].vector_length != 1) {
       return;
@@ -178,6 +179,7 @@ void EditLf0(HTS_PStreamSet* pss, const float* semitones, const unsigned char* u
       bool inside = j < static_cast<size_t>(frames);
       if (inside && unvoiced && unvoiced[j]) {
          p->msd_flag[j] = FALSE;
+         unvoiced[j] = 2;
          dropped.push_back(row);
       } else {
          if (inside && semitones) {
@@ -194,8 +196,9 @@ void EditLf0(HTS_PStreamSet* pss, const float* semitones, const unsigned char* u
 
 // Sings the score built so far, its pitch moved by halfTones (negative: down); the number of
 // samples, or -1 (the reason in the messages). semitones and unvoiced (frames long, either null) edit
-// the pitch frame by frame before it is sung (EditLf0): vibratos, bends, a whisper.
-CS_API int cantoria_sinsy_synthesize_edited(void* handle, double halfTones, const float* semitones, const unsigned char* unvoiced, int frames)
+// the pitch frame by frame before it is sung (EditLf0): vibratos, bends, a whisper. The frames of unvoiced
+// a vowel was made breath in come back marked 2.
+CS_API int cantoria_sinsy_synthesize_edited(void* handle, double halfTones, const float* semitones, unsigned char* unvoiced, int frames)
 {
    Handle* h = static_cast<Handle*>(handle);
    Caught c(h->messages);
