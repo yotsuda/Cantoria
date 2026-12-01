@@ -5,7 +5,24 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 リポジトリは `C:\MyProj\Cantoria` (GitHub: yotsuda/Cantoria)。下のパスはリポジトリの根から。
 2026-11-21 に作った (それまで引き継ぎのファイルはなかった)。
 
-## 現在地 (2026-11-28)
+## 現在地 (2026-12-01)
+
+- **Sonada の issue #2〜#6 を全部入れた** (2026-12-01、オーナーの選択「勧めで」。Unreleased、push 前。issue はまだ開いたまま。
+  閉じるのと Discussion #1 への報告はオーナー)。コミットは `c7b381a` `ac523e6` `9cdd12f` `6229f86` `c92c893` `c3a589a` `badf734`。
+  - #2 `offers` / `fetch` の `--offers <file>` (README「Offers of your own」)。https と size・SHA-256 で固定、Cantoria 自身の id は断る、utau も (`fetch --utau-dir`)。
+  - #3 声の folder の `cantoria.yaml` (`gender`、`languages`)。`VoiceFile.cs` と拡張の `voiceFileOf`。性別はファイル > 表、言語は「ファイルの並び ∩ 読める言語」。
+  - #4 筆音クミ 3 言語を UTAU で: `UtauKoreanPhonemizer` (CVC KOR、Carry を使う)、`UtauVccvPhonemizer` (VCCV 英語、`UtauEnglishPhonemizer.Phrases` を共有)、
+    `UtauChinesePhonemizer` (JOAN & OSCAR、`ChinesePhonemizer.Pinyin`)。音源は `C:\Tools\utau\Kumi - Korean` / `Kumi - English` / `Kumi - Chinese`
+    (zip は `_dl`)。OneDrive は shares API が 401 で、Web の匿名 token で取れた (design.md §3.5「Fetching Kumi」)。
+    どれも全音 0.1 半音以内。**オーナーの耳はまだ**: 聞き比べ `scratchpad\kumi\kumi-ko.wav`・`kumi-en.wav`・`kumi-zh.wav` (消えうる。
+    楽譜は同じ folder の `arirang.json`・`twinkle.json`・`zh.json`、`--voice "utau/Kumi - Korean" --utau-dir C:\Tools\utau`)。
+    ついでに直した: 一つの folder の中では自分の oto.ini を下の folder より先に読む (クミ中国語の `Presamp oto` が隠していた)。
+  - #5 win-arm64: CI と release に `windows-11-arm`、pack は 4 つ (`win32-arm64`、DirectML の ARM64)。**CI はまだ一度も走っていない** (push 後に見る)。
+    `build-native.ps1` は ARM64 の機械では vcvarsarm64。この機械には ARM64 の C++ ツールがない (手元で win-arm64 のネイティブは作れない)。
+    **大事な発見**: publish の RID は参照される Core のビルドに届かない。Windows から linux-x64 を publish すると win-x64 の `cantoria_sinsy.dll` が入っていた
+    (sinsy 以後まだ release していないので実害なし。release.yml の pack は `.so` が無いと断るので止まるはずだった)。Cli が Core に `CantoriaRid` を渡し、
+    Core は RID ごとの folder にビルドする。pack は Windows の DLL の machine (x64 / ARM64) を確かめる。
+  - #6 README「Compatibility」: 1.0 前は minor で壊しうる (CHANGELOG に **Breaking**)、1.0 から SemVer。終了コードも書いた。
 
 - **初めての外部の呼び手** (2026-11-30): The Dabom Project (dabom.org、視覚障害者向けのソフト) の音楽エディタ Sonada が
   cantoria.exe 0.6.0 を同梱して呼ぶ (`sing … --voice diffsinger/<name> --voices-dir … --cpu`)。声は Chiaki
@@ -13,8 +30,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   アプリ独自の申し出、声のメタデータ、再配布できる声、DirectML と ARM64、バグ報告先)。返信はオーナーが送る。GitHub への投稿も頼む。
   - Chiaki を `VoiceGenders` に female で載せた (オーナーの決定、次の版)。`C:\Tools\voices\Chiaki` (v1.6、Hugging Face
     chiakic/chiaki-diffsinger) が手を入れずに ja・ko・zh・en を歌った (CPU、7 s の句が 6〜10 s)。vocoder は声の中の `dsvocoder`。
-  - 未決 (オーナー): CLI と JSON の保証 (#6)、アプリ独自の申し出 (#2)、声のメタデータ (#3)、Windows ARM64 (#5)。
-    Discussion #1 に 8 つの質問と答えが載った (2026-11-30)。筆音クミの en VCCV・zh・ko は #4。
+  - Discussion #1 に 8 つの質問と答えが載った (2026-11-30)。そこから分けた #2〜#6 は 2026-12-01 に全部入れた (上)。
 
 - **roadmap E: utau を入れた** (2026-11-28、オーナーの求め「utau エンジンのサポートを追加して」。Unreleased)。設計は `docs/design.md` §3.5。
   - WORLD (mmorise、Modified BSD) を `native/world` の `cantoria_world` に。`native/` は sinsy と一つの CMake になり、
@@ -193,6 +209,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   **次の一手: オーナーに「第 1 版で効かない・効きすぎたのは、どの声の pp・ff か」を聞く** (答えが物差しを選ぶ正解)。
 
 **次の一手**:
+- **push 後に CI を見る** (オーナーが push してから): 4 つの OS (windows-11-arm が初めて)。赤なら直す。それから release.yml を手で一度動かし、4 つの VSIX を見る。
+- **オーナーの耳: 筆音クミの 3 言語** (上の wav)。韓国語の終声・英語 VCCV の `kx` `xl` (twinkle の kle)・中国語の橋。
+- issue #2〜#6 を閉じ、Discussion #1 に「入った」と書くのはオーナー (文案が要れば作る)。
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、
    Download a Voice に 2 つの申し出が出て NIT SONG070 が入り、Lily# から `sinsy/nitech_jp_song070_f001` で歌うことを見る
    (まだ画面で見ていない)。E の残り (cevio、acestudio、guide) はどれもオーナーの求めがあれば。
@@ -256,9 +275,11 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
    `src/Cantoria.Core/Cantoria.Core.csproj`。**`npm version` は使わない** (package.json の空白を百数十行書き換える)。
    該当行だけを置き換える。
 2. CHANGELOG の `## Unreleased` を `## X.Y.Z` に。節の中に空行を入れない。
-3. 試験 (下)。`tools/pack-extension.ps1 -Out <scratch>` で 3 つの VSIX が作れることを見る。
-   **sinsy 以後 (2026-11-28)**、手元では win-x64 しか作れない (Linux・macOS の `cantoria_sinsy` はその OS でしか
-   ビルドできず、pack-extension.ps1 はそれがない VSIX を断る)。3 つは `release.yml` を手で (workflow_dispatch) 動かして見る。
+3. 試験 (下)。`tools/pack-extension.ps1 -Out <scratch>` で VSIX が作れることを見る。
+   **sinsy 以後 (2026-11-28)**、手元では win-x64 しか作れない (Linux・macOS・Windows ARM64 の `cantoria_sinsy` はその機械でしか
+   ビルドできず、pack-extension.ps1 はそれがない VSIX を断る)。4 つ (win32-x64・win32-arm64・linux-x64・darwin-arm64) は
+   `release.yml` を手で (workflow_dispatch) 動かして見る。**次の release の前に必ず一度**: クロス publish でネイティブが正しく入るのは
+   2026-12-01 の `CantoriaRid` からで、release.yml ではまだ一度も試していない。
 4. ユーザーが push する。**CI が 3 つの OS で緑になってから**ユーザーがタグを push する (`release.yml` が動く)。
 5. **Marketplace は同じ版を二度と受け付けない。** ジョブの途中で止まったら `release.yml` を手で
    `publish_targets` 付きで動かし、残りのターゲットだけを出す。VSCE_PAT は 2027-10-16 に切れる。
