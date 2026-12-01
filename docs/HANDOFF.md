@@ -18,7 +18,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
     オーナーが話せないので発音の正しさは確かめられていない (確かめるなら韓国語の友人・中国語の答え手に、`docs/listening-2026-11-21.md` の形で)。聞き比べ `scratchpad\kumi\kumi-ko.wav`・`kumi-en.wav`・`kumi-zh.wav` (消えうる。
     楽譜は同じ folder の `arirang.json`・`twinkle.json`・`zh.json`、`--voice "utau/Kumi - Korean" --utau-dir C:\Tools\utau`)。
     ついでに直した: 一つの folder の中では自分の oto.ini を下の folder より先に読む (クミ中国語の `Presamp oto` が隠していた)。
-  - #5 win-arm64: CI と release に `windows-11-arm`、pack は 4 つ (`win32-arm64`、DirectML の ARM64)。**CI はまだ一度も走っていない** (push 後に見る)。
+  - #5 win-arm64: CI と release に `windows-11-arm`、pack は 4 つ (`win32-arm64`、DirectML の ARM64)。**CI は 4 OS とも緑** (2026-12-01、run 46545541634):
+    ARM64 のランナーでネイティブをビルドし、試験 434 件が通り、publish した本体が ONNX Runtime 1.23 を読み、Sinsy で歌った。DirectML は
+    「display adapter handle is invalid」で CPU に回った (ランナーに GPU がない。実機の GPU では未確認)。
     `build-native.ps1` は ARM64 の機械では vcvarsarm64。この機械には ARM64 の C++ ツールがない (手元で win-arm64 のネイティブは作れない)。
     **大事な発見**: publish の RID は参照される Core のビルドに届かない。Windows から linux-x64 を publish すると win-x64 の `cantoria_sinsy.dll` が入っていた
     (sinsy 以後まだ release していないので実害なし。release.yml の pack は `.so` が無いと断るので止まるはずだった)。Cli が Core に `CantoriaRid` を渡し、
@@ -210,7 +212,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   **次の一手: オーナーに「第 1 版で効かない・効きすぎたのは、どの声の pp・ff か」を聞く** (答えが物差しを選ぶ正解)。
 
 **次の一手**:
-- **push 後に CI を見る** (オーナーが push してから): 4 つの OS (windows-11-arm が初めて)。赤なら直す。それから release.yml を手で一度動かし、4 つの VSIX を見る。
+- CI は 4 OS とも緑 (2026-12-01)。**残り: release.yml を手で一度動かし、4 つの VSIX を見る** (クロス publish のネイティブが正しく入るのを release で見るのは初めて)。
 - 筆音クミの韓国語・中国語の発音は、話せる人に聞いてもらうまで確かでない (オーナーの耳では歌えている、2026-12-01)。
 - issue #2〜#6 を閉じ、Discussion #1 に「入った」と書くのはオーナー (文案が要れば作る)。
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、
