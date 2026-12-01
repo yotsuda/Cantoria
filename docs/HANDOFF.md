@@ -14,7 +14,8 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   - #4 筆音クミ 3 言語を UTAU で: `UtauKoreanPhonemizer` (CVC KOR、Carry を使う)、`UtauVccvPhonemizer` (VCCV 英語、`UtauEnglishPhonemizer.Phrases` を共有)、
     `UtauChinesePhonemizer` (JOAN & OSCAR、`ChinesePhonemizer.Pinyin`)。音源は `C:\Tools\utau\Kumi - Korean` / `Kumi - English` / `Kumi - Chinese`
     (zip は `_dl`)。OneDrive は shares API が 401 で、Web の匿名 token で取れた (design.md §3.5「Fetching Kumi」)。
-    どれも全音 0.1 半音以内。**オーナーの耳はまだ**: 聞き比べ `scratchpad\kumi\kumi-ko.wav`・`kumi-en.wav`・`kumi-zh.wav` (消えうる。
+    どれも全音 0.1 半音以内。**オーナーの耳 (2026-12-01): 3 つとも「ちゃんと歌えているように聴こえる」**。ただし韓国語・中国語は
+    オーナーが話せないので発音の正しさは確かめられていない (確かめるなら韓国語の友人・中国語の答え手に、`docs/listening-2026-11-21.md` の形で)。聞き比べ `scratchpad\kumi\kumi-ko.wav`・`kumi-en.wav`・`kumi-zh.wav` (消えうる。
     楽譜は同じ folder の `arirang.json`・`twinkle.json`・`zh.json`、`--voice "utau/Kumi - Korean" --utau-dir C:\Tools\utau`)。
     ついでに直した: 一つの folder の中では自分の oto.ini を下の folder より先に読む (クミ中国語の `Presamp oto` が隠していた)。
   - #5 win-arm64: CI と release に `windows-11-arm`、pack は 4 つ (`win32-arm64`、DirectML の ARM64)。**CI はまだ一度も走っていない** (push 後に見る)。
@@ -210,7 +211,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 
 **次の一手**:
 - **push 後に CI を見る** (オーナーが push してから): 4 つの OS (windows-11-arm が初めて)。赤なら直す。それから release.yml を手で一度動かし、4 つの VSIX を見る。
-- **オーナーの耳: 筆音クミの 3 言語** (上の wav)。韓国語の終声・英語 VCCV の `kx` `xl` (twinkle の kle)・中国語の橋。
+- 筆音クミの韓国語・中国語の発音は、話せる人に聞いてもらうまで確かでない (オーナーの耳では歌えている、2026-12-01)。
 - issue #2〜#6 を閉じ、Discussion #1 に「入った」と書くのはオーナー (文案が要れば作る)。
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、
    Download a Voice に 2 つの申し出が出て NIT SONG070 が入り、Lily# から `sinsy/nitech_jp_song070_f001` で歌うことを見る

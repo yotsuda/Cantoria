@@ -266,7 +266,8 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   running a little into the rest. A phrase ending on a vowel dies on `a R` (else `a-`, `a -`). A
   VC alias is tried from the whole vowel, then without its glide (`ya` `a`, `weo` `eo`, `eui` `i`).
   Kumi Korean (`C:\Tools\utau\Kumi - Korean`, four pitches by `prefix.map`) sang every note within
-  0.03 semitone (`CANTORIA_UTAU_KOREAN_VOICE`). Not yet heard by the owner.
+  0.03 semitone (`CANTORIA_UTAU_KOREAN_VOICE`). The owner heard it sing (2026-12-01), without the
+  Korean to judge its pronunciation.
 - **Mandarin** (`UtauChinesePhonemizer`, issue #4, for a Chinese CVVC bank of the "JOAN & OSCAR"
   list as Hitsune Kumi Chinese lays it out; told by `- zhi` or `h-i`, not `- zi`, which Kumi Korean
   has for English): Han characters are read by the word they stand in, as for a DiffSinger voice
@@ -278,7 +279,8 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   with no consonant (`bian` `yan`, `gui` `wei`, `jun` `yuen`, `bo` `wo`, `zhi` `h-i`, `zi` `-i`),
   else by the vowel it ends on (`wa` `a`, `yao` `ao`). A phrase ends on `yi R`. The tones are the
   score's pitches. Kumi Chinese sang 我爱你 / 北京 / 朋友 / 长城 within 0.03 semitone
-  (`CANTORIA_UTAU_CHINESE_VOICE`). Not yet heard by the owner.
+  (`CANTORIA_UTAU_CHINESE_VOICE`). The owner heard it sing (2026-12-01), without the Mandarin to
+  judge its pronunciation.
 - **Reading order**: a folder's own `oto.ini` is read before those of the folders in it. Kumi
   Chinese's `_CV\Presamp oto\oto.ini` (a copy for Classic UTAU, its recordings not beside it) sorted
   before `_CV\oto.ini` by name, and its first alias `- wo` named a recording that is not there.
@@ -327,7 +329,7 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   ends on `a-`, or on its consonants (`ar-`; `ip-` `ps-` `st-`, the longest the bank has first). The
   pieces are laid as the X-SAMPA bank's are, each before the next as long as its preutterance.
   Kumi English (`C:\Tools\utau\Kumi - English`, `_Core` and three pitches by `prefix.map`) sang
-  Twinkle, every note within 0.1 semitone (`CANTORIA_UTAU_VCCV_VOICE`). Not yet heard by the owner;
+  Twinkle, every note within 0.1 semitone (`CANTORIA_UTAU_VCCV_VOICE`); the owner heard it sing well (2026-12-01);
   its syllabic consonants (`ll`, `nn`) and "Strong" banks are not used.
 - **A schwa before l** that ends its syllable (twinkle, little) is the bank's `U` where it has
   `U l` (`kU`, then `U l` short at its end as any last consonant). The owner's ears, 2026-11-28:
