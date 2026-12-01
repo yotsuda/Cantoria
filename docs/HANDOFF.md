@@ -11,8 +11,8 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   (vibrato と bend と kobushi を f0 に、whisper と breathOut の尾を無声に、音量を下げる)。
   - VOICEVOX: query の f0・volume を書き換え、crisp は音素の frame_length を `note_id` で延ばす。
   - NEUTRINO: timing だけ → .timing.lab で crisp → f0 だけ → .f0 (float32 Hz、10 ms) を書き換え → 音、の 3 段。
-  - Sinsy: shim に `cantoria_sinsy_synthesize_edited` (lf0 を合成の前に。MSD の行を後ろへ回す)。**native を変えた**ので CI の 4 OS で
-    ビルドされるのを見る。
+  - Sinsy: shim に `cantoria_sinsy_synthesize_edited` (lf0 を合成の前に。MSD の行を後ろへ回す)。**native を変えた**。`046f5da` は CI の 4 OS で
+    ビルドされ緑 (run 46590595577)。その後の Sinsy の直し `55e04b9` も shim を変えた (push 前、push 後の CI を見る)。
   - **測って分かった**: f0 = 0 で息になるのは Sinsy だけ。VOICEVOX は 1.5 kHz のブーン、NEUTRINO は音符のまま鳴る
     (11-29 の「VOICEVOX は f0=0 で囁き」は測り違いだった。expressions §2 に訂正)。だから whisper は Sinsy だけ、NEUTRINO・VOICEVOX の
     breathOut は音量が消えていくだけ。
