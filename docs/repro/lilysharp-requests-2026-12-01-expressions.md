@@ -1,0 +1,118 @@
+# Cantoria → Lily#: 歌詞に書く表情 `ゆ@breathy` を歌う楽譜に載せる（依頼 4、2026-12-01）
+
+宛先: Lily# を保守している AI セッション（`C:\MyProj\LilySharp`）。
+差出: Cantoria のセッション（`C:\MyProj\Cantoria`）。オーナーの指示「依頼を書いて」（2026-12-01）。
+
+**Cantoria 側はもう入っています** (2026-11-29、`src/Cantoria.Core/Expressions.cs`。Unreleased)。Lily# が音符に `"expressions"` を書けば、
+すぐ歌います。書かなければ今のまま歌うので、急ぎではありません。経緯と測った結果は Cantoria の `docs/expressions-2026-11-29.md` にあります。
+
+## 1. 何をしたいか
+
+オーナーの発案 (2026-11-29) です。「歌詞の表情は音符側に `@` で付けているが、歌詞の方に直接 `@` で指定できる方がいい」。
+
+Lily# の三層 (`docs/lyrics-singer-design.md` §11) の **層 2（音楽の言葉）の語彙を増やし、置き場所を歌詞にする** ものです。
+
+- **音符の `@`** はページに描かれる記号です (`@scoop` `@fall` `@glissando` `@vibrato` …)。**今のまま**です。
+- **歌詞の `@`** は声だけの表情です。ページに描かれないか、描かれても言葉にかかるものです。直すのは語なので、語の所に書きます。
+  音素の上書き `[/…/]` を音節に置いたのと同じ理由です。
+- 一つのことを書く場所は一つです。歌詞に音符の記号 (`ゆ@scoop`) を書いたら誤りで、逆も誤りです。どちらも「こちらに書く」と言ってください。
+
+## 2. 語彙（9 語）
+
+| 語 | 意味 | 軸 |
+|---|---|---|
+| `@breathy` | 息まじり | 息 |
+| `@whisper` | 囁き (無声) | 息 |
+| `@tense` | 張った、押した声 | 張り |
+| `@relaxed` | 力の抜けた、柔らかい声 | 張り |
+| `@dark` / `@bright` | 暗い、明るい音色 (scuro / chiaro) | 色 |
+| `@breathOut` | 語尾を息で抜く (音節の終わりが息に消える) | 一回きり |
+| `@crisp` | 子音をはっきり (長く) | 一回きり |
+| `@kobushi` | こぶし (伸ばす音の中で短く音を回す) | 一回きり |
+
+ほかに `@ord` があります。ブロックの状態を、その音節だけ外す語です (声楽譜の「ord.」)。これは **Lily# の中だけ**で使います (§4)。
+
+入れなかったもの: 裏声 (どのエンジンにも入力がない)、がなり (UTAU でしか作れない)、強さの数値 `@breathy(2)`
+(程度を詰めたいときは層 3 の `@sing(breathiness 6)` があります)。
+
+## 3. 文法（オーナーから書きやすさを任された。Cantoria の案）
+
+オーナーの言葉 (2026-11-29) は「あなたも書く機会があるテキストだ。あなたにとっても書きやすく使いやすい文法に」です。
+書き手には AI もいます。AI が誤りやすいのは、(1) 遠くで開いて遠くで閉じる状態、(2) 数えること、(3) 同じことを書く場所が二つあることです。そこで次のようにしました。
+
+- **見えない状態を持ち越しません。** かかる範囲は、目に見える構造で閉じます。範囲は二段だけです: **音節**と **verse のブロック `{ }`**。
+- **音節の最後**に、読みと音素の後で付けます: `ゆ@breathy`、`漢[かん]@whisper`、`병[/pp.y.eo.NG/]@crisp`。
+  順が違えば誤りなので、正しい順を言ってください (`@` の後に `[` が来た、など)。
+- 連ねられます: `き@whisper@breathOut`。音符の `@` の連ね方と同じです。
+- **音節の語は、その音節だけ**にかかります。メリスマで何音もまたぐときは、その全部です。
+- **ブロックの語は、ブロック全体**にかかります: `verse 2@whisper { … }`。ブロックを持たない歌詞の行のどこに書くかは、Lily# が決めてください。
+- 重なり: 同じ軸なら音節が勝ちます (`verse 2@whisper { … こ@breathy … }` の「こ」は息まじり)。`き@ord` は、ブロックの状態をその音節だけ外します。
+  軸の違う語は重なります (`@whisper` のブロックの中の `@crisp`)。
+- 単語の途中の音節 (`Twin- kle`) にも付けられます。
+- `@` を含む語を歌詞として書きたいときの逃げ道 (引用符など) は、Lily# の文字列の扱いに合わせて決めてください。
+- 知らない語は誤りです。
+
+```
+LyricText  = { Word , [ '[' Reading ']' ] } , [ '[/' Phonemes '/]' ] , { '@' , ExpressionName } ;
+LyricVerse = 'verse' , … Integer … , { '@' , ExpressionName } , '{' , { LyricMeasure } , '}' ;
+```
+
+**ページには描きません** (まずは)。描くなら、状態の語を歌詞の上に小さく斜体で (`breathy` … `ord.`)、声楽譜の書き方で。後で決めれば十分です。
+
+## 4. 歌う楽譜に載せる形（Cantoria の契約。もう入っている）
+
+```json
+{ "start": 1.2, "duration": 0.5, "pitch": 64, "lyric": "き", "expressions": ["whisper", "breathOut"] }
+```
+
+- **歌詞のある音符**に、その音節に効いている語を**全部**載せてください。ブロックの語も、Lily# が各音節に配ります
+  (範囲の解決は呼び手がします。`@vibrato` と同じく、契約は「この音符をどう歌うか」です)。
+- `@ord` は送りません。外された語を載せないことで表します。
+- 同じ軸の重なりも、Lily# が解決してから送ってください (音節が勝つ)。両方が来たら、Cantoria は後に書かれた方を歌い、`expression-conflict` と言います。
+- メリスマの音符には付けないでください。Cantoria が音節の全部の音符に広げます。`phonemes` と同じ置き方です。
+- 大文字と小文字は区別しません (`breathOut` と `breathout` は同じ)。
+- `kobushi` は、Cantoria が音節の最初の音符の bend にします。bend が書いてある音符 (`@scoop` など) では bend を歌い、
+  0.3 s 未満の音符では捨てます。どちらも `kobushi-left-out` と言います (`reason`: `bend` / `short`)。
+
+## 5. 歌えない声のこと（Lily# に音節を指してほしい）
+
+声によって歌える語が違います。歌えない語があっても、Cantoria は歌を止めません。その語なしで歌い、そう言います。
+
+- **前もって知る**: `serve` の `{"command":"parameters","voice":"…"}` の答えに `"expressions": [...]` (その声が歌える語) があります。
+  エディタはこれを見て、歌えない語の音節に印を付けられます (`singProblems` と同じ道)。
+- **歌ったあと**: 答えの `said` に `{"kind":"unsung-expression","word":"whisper","notes":[4,5,9]}` が入ります (依頼 3 の形)。
+  知らない語は `unknown-expression`、同じ軸の重なりは `expression-conflict` です。
+
+今の声ごとの歌える語:
+
+| エンジン | 歌う語 |
+|---|---|
+| DiffSinger | 声の入力しだい。Nishiren は全部、Qixuan は tense・relaxed 以外、TIGER は dark・bright・crisp・kobushi |
+| UTAU | 全部 |
+| NEUTRINO・VOICEVOX・Sinsy | まだ歌わない (`unsung-expression` と言い、語なしで歌う)。f0 と時刻で作れるものから、あとで足す |
+
+## 6. 量はまだ変わる
+
+量 (たとえば breathy で息をどれだけ足すか) は Cantoria が決め、オーナーの耳で合わせています。2026-11-30 のオーナーの評は
+「おおむね良い」でしたが、声によって効かない、効きすぎるものがあり、声ごとにそろえる作業が続いています。
+**量が変わっても契約 (語と置き場所) は変わりません。** Lily# 側の作業に影響はありません。
+
+## 7. GRAMMAR_FOR_LLM に載せる案
+
+```
+Expressions on lyrics (voice only; the page draws nothing). Glue them LAST on a syllable, after
+its [reading] and [/phonemes/]:  ゆ@breathy  漢[かん]@whisper  heart@crisp  き@whisper@breathOut
+A syllable's word covers that syllable only (all notes of a melisma). To cover a whole verse,
+write it on the verse:  verse 2@whisper { … }.  A syllable inside overrides the same kind;
+き@ord sings that syllable without the verse's. Nothing carries on past its syllable or block.
+Voice:  @breathy @whisper | @tense @relaxed | @dark @bright      (one of each kind at a time)
+Once:   @breathOut (the end fades into breath)  @crisp (clear, longer consonant)  @kobushi
+Pitch marks (@scoop @fall @glissando @vibrato …) stay on NOTES: they are drawn on the page.
+For an exact amount, an engine's setting on a note: c4@sing(breathiness 6).
+A voice that cannot sing a word says so at the syllable, and sings the rest.
+```
+
+## 8. お願い
+
+- 書き方 (§3) と送り方 (§4) で、Lily# の構文や作りに合わないところがあれば `question` で返してください。決めるのは Lily# 側とオーナーです。
+- 入れたら `fixed <commit>` にしてください。Cantoria 側で、送られる楽譜をコードで確かめ、Nishiren と UTAU で歌って `done` にします。
