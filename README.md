@@ -221,6 +221,30 @@ offers file to both commands with `--offers <file>`:
   and after the last it holds, and outside the note it is nothing. DiffSinger voices sing it;
   the other engines sing the note plain.
 
+## Compatibility
+
+Cantoria is before 1.0 and promises no compatibility yet. An application that calls it should ship
+the version it was tested with and read the CHANGELOG
+([editors/vscode/CHANGELOG.md](editors/vscode/CHANGELOG.md)) before taking a newer one.
+
+- **Before 1.0**, a minor version (0.6 → 0.7) may change what a caller relies on. Each such change
+  is marked **Breaking** in the CHANGELOG, with what to do instead. A patch version (0.6.0 → 0.6.1)
+  does not break anything.
+- **From 1.0**, these follow semantic versioning: only a major version breaks them.
+  - the `sing` command line: its options and what they mean (`-o`, `--voice`, the folders,
+    `--cpu`, `--provider`, `--json`, …), and those of `voices`, `plan`, `offers` and `fetch`;
+  - the score JSON (the fields under "The score" above), and the offers file of `--offers`;
+  - the JSON a program reads: `serve`'s requests and answers, and `--json` of `sing`, `voices`,
+    `plan`, `offers`, `fetch` and `providers`, including the `kind` and `problem` names
+    (docs/design.md §4.1);
+  - the exit codes: 0 sung (or, for `plan`, everyone has a singer), 1 not sung, 2 a command line,
+    score or setting that is wrong, 3 `plan` with someone who has no singer.
+- **Adding is not breaking**: a new option, a new field in a reply or a score, a new `kind`, a new
+  engine or voice. A caller ignores fields it does not know.
+- **Not covered**: the words of messages on stderr and of `message` fields (read the `kind` or
+  `problem` instead), how a voice sounds (the engines' tuning changes between versions), the files
+  under the program's folder, and the C# API of `Cantoria.Core`.
+
 ## Relation to Lily#
 
 Cantoria was started for [Lily#](https://github.com/yotsuda/LilySharp), a

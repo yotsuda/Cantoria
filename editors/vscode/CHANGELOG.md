@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A compatibility policy** (issue #6), in README.md, "Compatibility": before 1.0 a minor version may break what a caller relies on, and each such change is marked **Breaking** here; from 1.0 the command line, the score JSON, the JSON replies and the exit codes follow semantic versioning. Adding an option, a field or a kind is not breaking; messages' words are not covered.
 - **Windows on ARM** (issue #5). A fourth package, `win32-arm64`: the program built for ARM64 with ONNX Runtime's and DirectML's ARM64 libraries (DiffSinger voices on a DirectX 12 GPU where there is one), and Sinsy and WORLD built on an ARM64 machine. The CI builds, tests and sings it on GitHub's Windows ARM64 runner. Not yet tried on an ARM64 computer of ours.
 - **UTAU voicebanks sing Mandarin** (issue #4). A Chinese CVVC bank of the JOAN & OSCAR list (Hitsune Kumi Chinese) sings Han characters, read by the word they stand in as the DiffSinger voices read them (长城 chang), or pinyin, bridged from each final into the next consonant as the list lays it out. A voicebank's own `oto.ini` in a folder is now read before those in the folders below it, so a copy for Classic UTAU kept there (Kumi's `Presamp oto`) no longer hides it.
 - **UTAU voicebanks of the VCCV English reclist sing English** (issue #4), Hitsune Kumi English among them: the words read as for an X-SAMPA bank, spelled in VCCV's own symbols, and laid out as the reclist's guide lays a word (`-tw` `w1` `1ng`, `kx` `xl`, `sta` `ar-`).
