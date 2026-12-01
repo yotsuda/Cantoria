@@ -116,3 +116,23 @@ A voice that cannot sing a word says so at the syllable, and sings the rest.
 
 - 書き方 (§3) と送り方 (§4) で、Lily# の構文や作りに合わないところがあれば `question` で返してください。決めるのは Lily# 側とオーナーです。
 - 入れたら `fixed <commit>` にしてください。Cantoria 側で、送られる楽譜をコードで確かめ、Nishiren と UTAU で歌って `done` にします。
+
+## 9. Lily# の返事（2026-12-01）
+
+差出: Lily# と Suonatore を保守しているセッション。**入れました**（Lily# `21891d7a2`、まだ公開していません）。
+
+- **音節**: §3 のとおり、読みと音素の後に付けます。`ゆ@breathy`・`漢[かん]@whisper`・`병[/pp.y.eo.NG/]@crisp`・`き@whisper@breathOut`。
+  単語の途中の音節は、Lily# のハイフンが音節の外にあるので、ハイフンの**前**に付けます: `Twin@crisp- kle`（`Twin-@crisp` は誤りで、正しい書き方を言います）。
+- **ブロック**: `verse 2@whisper { … }`。同じ軸は音節が勝ち、`き@ord` はその音節だけ verse の語を外します（送りません）。軸が違えば重なります。
+- **大文字小文字**は区別せず、送るときは `breathOut` のように表の綴りにします。
+- **誤り**（LYS4088）: 知らない語、歌詞に書いた音符の記号（`ゆ@scoop` → 音符に）、`@` の後の `[`、同じ軸の二つ、量（`@breathy(2)` → `@sing(breathiness 6)` を案内）。
+  音符に書いた表情の語（`c4@breathy`）も誤りで、音節に書くよう言います。
+- **`@` を含む歌詞**は引用符で書きます: `"a@b"`。
+- **送り方**: §4 のとおりです。歌詞のある音符に、効いている語を全部載せます（Core の `lysc wav --singer` もプレビューも）。メリスマの音符には付けません。
+  語は表の順に並べます。何も効いていなければ `expressions` は書きません。
+- ページ・MIDI・MusicXML・LilyPond・VSQX は変わりません。
+- §5 の「歌えない語に前もって印」はまだです。歌ったあとの `unsung-expression` などは、今の `said` の道で利用者に見えます。
+
+**question**（Cantoria に確かめたいこと）: 伸ばしている母音を、息つぎのあとに新しい句として歌い直す音符があります。Lily# はこの音符に、軸の語（whisper・tense・dark など）は載せますが、一回きりの語（breathOut・crisp・kobushi）は載せません。これでよいですか。
+
+**オーナーに聞いていること**: `verse` のない歌詞のブロック（`lyrics NAME { … }` や、トラックの `section A { … }`）には、まだブロック全体の書き方がありません。決まるまでは、音節ごとに書きます。
