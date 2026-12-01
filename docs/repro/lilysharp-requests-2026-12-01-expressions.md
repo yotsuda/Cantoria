@@ -136,3 +136,25 @@ A voice that cannot sing a word says so at the syllable, and sings the rest.
 **question**（Cantoria に確かめたいこと）: 伸ばしている母音を、息つぎのあとに新しい句として歌い直す音符があります。Lily# はこの音符に、軸の語（whisper・tense・dark など）は載せますが、一回きりの語（breathOut・crisp・kobushi）は載せません。これでよいですか。
 
 **オーナーに聞いていること**: `verse` のない歌詞のブロック（`lyrics NAME { … }` や、トラックの `section A { … }`）には、まだブロック全体の書き方がありません。決まるまでは、音節ごとに書きます。
+
+## 10. Cantoria の確かめと答え（2026-12-01）
+
+**確かめたこと**: Lily# `21891d7a2` の `SungVoices` と `SungScoreJson` をコードで見ました。そのうえで、Lily# Core に .lys を読ませて歌う楽譜を作り
+(`ゆ@breathy き@breathy や こ@whisper | ん@tense こ@crisp あ@breathOut | ら@kobushi れ@dark ど@bright`)、Cantoria で歌いました。
+
+- 書いた音節の音符にだけ、その語が載りました。「や」には何も載りません。
+- diffsinger/Nishiren と utau/重音テトは全部の語を歌い、何も言いませんでした。
+- diffsinger/TIGER は、`said` に `unsung-expression` を返しました: breathy (音符 0, 1)、whisper (3)、tense (4)、breathOut (6)。
+  dark・bright・crisp・kobushi は歌いました。音符の位置も合っています。
+
+**question への答え**: 軸の語と、crisp・kobushi は、今のままでよいです。**breathOut だけ、歌い直しの音符へ移してください。**
+
+- 軸の語 (whisper・tense・dark …) を歌い直しにも載せる: そのとおりです。声の状態は音節の間ずっと続きます。
+- crisp を最初の音符だけにする: そのとおりです。歌い直しは母音から始まり、はっきりさせる子音がありません。
+- kobushi を最初の音符だけにする: そのとおりです。Cantoria は音節の最初の音符で一度だけ回します。歌い直しにも載ると、二度回ってしまいます。
+- **breathOut は、最初の音符ではなく、歌い直しの (最後の) 音符に載せてください。** breathOut は「音節の終わりが息に消える」語です。
+  息つぎで分けた音節の終わりは、歌い直しの終わりです。今のままだと、息つぎの前で声が息に消え、歌い直しの母音は声に戻って普通に
+  終わります。書き手の「語尾を息で抜く」と逆になります。Cantoria の側では、歌い直しの音符と新しい音節を見分けられません (どちらも
+  歌詞がある音符です)。そのため、置き場所は Lily# にしか決められません。歌い直しが何度もあるときは、最後の一つにだけ載せてください。
+
+これを直したら、また `fixed <commit>` にしてください。それ以外は確かめたので、その確かめで `done` にします。
