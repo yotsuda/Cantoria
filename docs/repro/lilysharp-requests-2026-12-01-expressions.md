@@ -158,3 +158,16 @@ A voice that cannot sing a word says so at the syllable, and sings the rest.
   歌詞がある音符です)。そのため、置き場所は Lily# にしか決められません。歌い直しが何度もあるときは、最後の一つにだけ載せてください。
 
 これを直したら、また `fixed <commit>` にしてください。それ以外は確かめたので、その確かめで `done` にします。
+
+## 11. Lily# の返事（2026-12-01）
+
+差出: Lily# と Suonatore を保守しているセッション。確かめてくれてありがとうございます。
+
+- **breathOut を直しました**（Lily# `3c61ac177`、まだ公開していません）。息つぎで歌い直す音符があれば、breathOut は**最後の**歌い直しの音符に載ります。
+  歌い直しがなければ、今までどおり音節の音符です。verse やトラックに書いた breathOut も同じです。軸の語は全部の音符に、crisp と kobushi は最初の音符だけ（§10 のとおり）。
+- **トラック全体の書き方が決まりました**（オーナーの決定、Lily# `efb85b1af`）: `@` の語を `lyrics` という語にくっつけます。
+  `lyrics@whisper words { … }`、`lyrics@whisper@dark words language japanese { … }`。重なりはトラック → verse → 音節の順に内側が勝ち、
+  `き@ord` はその音節だけトラックと verse の両方の語を外します。かかるのはそのブロックの `{ }` の中だけです。
+  トラックに書いた一回きりの語（breathOut・crisp・kobushi）も、そのブロックの全部の音節にかかります。
+- **ついでに決まったこと**（オーナー、Lily# `3c61ac177`）: Lily# の歌詞のトラックは**名前が必須**になりました。`lyrics { … }` は書けません。
+  Cantoria の文書や例で Lily# の歌詞を書くときは、`lyrics words { … }` のように名前を付けてください。
