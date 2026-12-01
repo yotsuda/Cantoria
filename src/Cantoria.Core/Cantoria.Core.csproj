@@ -21,10 +21,19 @@
 
   <!-- DirectML.dll is copied by Microsoft.AI.DirectML's props only for a named PlatformTarget (the
        default AnyCPU copies nothing, and the first pack shipped without it — the inbox Windows
-       DirectML stood in on the build machine); x64 is the one Windows target published. The debug
+       DirectML stood in on the build machine): x64, or ARM64 for the win-arm64 program (CantoriaRid,
+       from Cantoria.Cli: with x64 here it took the x64 onnxruntime.dll and DirectML.dll). The debug
        layer is not shipped. -->
+  <!-- Built for a publish (CantoriaRid), into a folder of that rid's: publishes for several rids one
+       after another (tools/pack-extension.ps1) took the last one's build as up to date (the ARM64 one
+       for win-x64, refused as CS8012). -->
+  <PropertyGroup Condition="'$(CantoriaRid)' != ''">
+    <OutputPath>bin\$(Configuration)\$(CantoriaRid)\</OutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\$(CantoriaRid)\</IntermediateOutputPath>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(UseDirectML)' == 'true'">
     <PlatformTarget>x64</PlatformTarget>
+    <PlatformTarget Condition="'$(CantoriaRid)' == 'win-arm64'">ARM64</PlatformTarget>
     <Microsoft_AI_DirectML_SkipDebugLayerCopy>true</Microsoft_AI_DirectML_SkipDebugLayerCopy>
   </PropertyGroup>
 
@@ -52,12 +61,13 @@
   <!-- The native libraries: cantoria_sinsy (Sinsy and hts_engine_API, Modified BSD; native/sinsy) with
        Sinsy's Japanese dictionary for the sinsy backend, and cantoria_world (WORLD, Modified BSD;
        native/world) for the utau backend, built per platform by tools/build-native.ps1 into
-       native/out/<rid>/ and copied beside the program. The rid is the publish's, else this machine's.
-       A build for a rid with nothing there has neither engine (SinsyOptions.Validate and
-       UtauOptions.Validate say so); the CI builds them. -->
+       native/out/<rid>/ and copied beside the program. The rid is the publish's (CantoriaRid, handed
+       down by Cantoria.Cli), else this machine's. A build for a rid with nothing there has neither
+       engine (SinsyOptions.Validate and UtauOptions.Validate say so); the CI builds them. -->
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <SinsyRid>$(RuntimeIdentifier)</SinsyRid>
+    <SinsyRid>$(CantoriaRid)</SinsyRid>
+    <SinsyRid Condition="'$(SinsyRid)' == ''">$(RuntimeIdentifier)</SinsyRid>
     <SinsyRid Condition="'$(SinsyRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</SinsyRid>
     <SinsyNative>$(MSBuildThisFileDirectory)..\..\native\out\$(SinsyRid)\</SinsyNative>
   </PropertyGroup>

@@ -14,8 +14,12 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- The publish's runtime identifier does not reach a referenced library's build: it is handed to
+       Cantoria.Core as CantoriaRid, which picks the native libraries (native/out/<rid>) and, for
+       DirectML, the platform by it. Without it a linux-x64 program published on Windows took the
+       win-x64 cantoria_sinsy.dll, and a win-arm64 one the x64 onnxruntime.dll. -->
   <ItemGroup>
-    <ProjectReference Include="..\Cantoria.Core\Cantoria.Core.csproj" />
+    <ProjectReference Include="..\Cantoria.Core\Cantoria.Core.csproj" AdditionalProperties="CantoriaRid=$(RuntimeIdentifier)" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,6 @@
 param(
     [string]$Out = "$PSScriptRoot\..\artifacts\extension",   # where the .vsix files go
-    [string[]]$Targets = @('win-x64', 'linux-x64', 'osx-arm64'),  # the programs to publish, one VSIX each
+    [string[]]$Targets = @('win-x64', 'win-arm64', 'linux-x64', 'osx-arm64'),  # the programs to publish, one VSIX each
     [switch]$SkipPublish                                     # reuse editors\vscode\bin from the last run (one target)
 )
 # Cantoria as a VS Code extension (editors\vscode): the `cantoria` program published
@@ -9,10 +9,10 @@ param(
 # bin folder is remade per target). Packages only; publishing to the Marketplace is the owner's
 # (`vsce publish --packagePath <vsix>` per file, with the publisher's PAT).
 #
-# win-x64 is built on the DirectML package of ONNX Runtime (roadmap B3): its native library runs
-# the CPU provider too, so one program sings on DirectML where there is a DirectX 12 device and
-# on the CPU elsewhere (about 21 MB more than the CPU package). linux-x64 and osx-arm64 take the
-# CPU package (CoreML is inside it on macOS). Cross-publishing from Windows is enough: no
+# win-x64 and win-arm64 are built on the DirectML package of ONNX Runtime (roadmap B3): its native
+# library runs the CPU provider too, so one program sings on DirectML where there is a DirectX 12
+# device and on the CPU elsewhere (about 21 MB more than the CPU package). linux-x64 and osx-arm64
+# take the CPU package (CoreML is inside it on macOS). Cross-publishing from Windows is enough: no
 # trimming, no native AOT. ⚠️ A VSIX packed here carries no file modes, so the extension gives the
 # program its execute bit before the first start on Linux and macOS (engine.ts).
 $ErrorActionPreference = 'Stop'
@@ -42,7 +42,8 @@ try {
         $bin = "$ext\bin\$rid"
         if (-not $SkipPublish) {
             if (Test-Path "$ext\bin") { Remove-Item -Recurse -Force "$ext\bin" }
-            $dml = if ($rid -eq 'win-x64') { '-p:UseDirectML=true' } else { '' }
+            $windows = $rid.StartsWith('win')
+            $dml = if ($windows) { '-p:UseDirectML=true' } else { '' }
             cmd /d /s /c "dotnet publish `"$root\src\Cantoria.Cli`" -c Release -r $rid --self-contained $dml -o `"$bin`" -v q -nologo < NUL"
             if ($LASTEXITCODE -ne 0) { throw "dotnet publish $rid failed" }
             Get-ChildItem $bin -Filter *.pdb | Remove-Item
@@ -55,7 +56,7 @@ try {
                 "$packages\$($id.ToLowerInvariant())\$($found.Split('/')[1])"
             }
             $runtime = (Get-Content "$bin\cantoria.runtimeconfig.json" -Raw | ConvertFrom-Json).runtimeOptions.includedFrameworks[0].version
-            $onnxId = if ($rid -eq 'win-x64') { 'Microsoft.ML.OnnxRuntime.DirectML' } else { 'Microsoft.ML.OnnxRuntime' }
+            $onnxId = if ($windows) { 'Microsoft.ML.OnnxRuntime.DirectML' } else { 'Microsoft.ML.OnnxRuntime' }
             $copies = @{
                 'dotnet-LICENSE.txt'                 = "$packages\microsoft.netcore.app.runtime.$rid\$runtime\LICENSE.TXT"
                 'dotnet-THIRD-PARTY-NOTICES.txt'     = "$packages\microsoft.netcore.app.runtime.$rid\$runtime\THIRD-PARTY-NOTICES.TXT"
@@ -63,7 +64,7 @@ try {
                 'onnxruntime-ThirdPartyNotices.txt'  = "$(PackageDir $onnxId)\ThirdPartyNotices.txt"
                 'YamlDotNet-LICENSE.txt'             = "$(PackageDir 'YamlDotNet')\LICENSE.txt"
             }
-            if ($rid -eq 'win-x64') {
+            if ($windows) {
                 # (DirectML reaches the program as a native file, so the program's libraries do not name it: ONNX Runtime's package says which)
                 $directMl = [regex]::Match((Get-Content "$(PackageDir $onnxId)\$($onnxId.ToLowerInvariant()).nuspec" -Raw), '<dependency id="Microsoft\.AI\.DirectML" version="\[?([^",\]]+)').Groups[1].Value
                 if (-not $directMl) { throw "no DirectML version in the $onnxId package" }
@@ -75,7 +76,17 @@ try {
         }
         $exe = if ($rid.StartsWith('win')) { 'cantoria.exe' } else { 'cantoria' }
         if (-not (Test-Path "$bin\$exe")) { throw "$bin\$exe is missing" }
-        if ($rid -eq 'win-x64' -and -not (Test-Path "$bin\DirectML.dll")) { throw "$bin\DirectML.dll is missing: the DirectML package did not copy it (PlatformTarget?)" }
+        if ($rid.StartsWith('win') -and -not (Test-Path "$bin\DirectML.dll")) { throw "$bin\DirectML.dll is missing: the DirectML package did not copy it (PlatformTarget?)" }
+        # Each native library built for its rid's machine (PE: x64 0x8664, ARM64 0xAA64): a library of another
+        # build's rid was copied without a word before the publish's rid reached Cantoria.Core (CantoriaRid).
+        if ($rid.StartsWith('win')) {
+            $machine = if ($rid -eq 'win-arm64') { 0xAA64 } else { 0x8664 }
+            foreach ($dll in Get-ChildItem $bin -Filter *.dll | Where-Object Name -in 'onnxruntime.dll', 'DirectML.dll', 'cantoria_sinsy.dll', 'cantoria_world.dll') {
+                $bytes = [IO.File]::ReadAllBytes($dll.FullName)
+                $found = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
+                if ($found -ne $machine) { throw ("{0} is built for machine 0x{1:X4}, not {2}" -f $dll.FullName, $found, $rid) }
+            }
+        }
         # The native libraries (one build per platform: tools/build-native.ps1 there, into native\out\<rid>):
         # the Sinsy engine and WORLD, which the UTAU engine sings with.
         $lib = { param($name) if ($rid.StartsWith('win')) { "$name.dll" } elseif ($rid.StartsWith('osx')) { "lib$name.dylib" } else { "lib$name.so" } }

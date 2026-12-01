@@ -300,6 +300,8 @@ describe('the engine\'s wire', () => {
 describe('where the program and the voices are', () => {
     it('names the bundled build by the machine', () => {
         assert.equal(rid('win32', 'x64'), 'win-x64');
+        assert.equal(rid('win32', 'arm64'), 'win-arm64');
+        assert.equal(vsixTarget('win-arm64'), 'win32-arm64');
         assert.equal(rid('darwin', 'arm64'), 'osx-arm64');
         assert.equal(rid('linux', 'x64'), 'linux-x64');
         assert.equal(rid('freebsd', 'x64'), undefined);

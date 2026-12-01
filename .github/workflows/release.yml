@@ -1,7 +1,7 @@
 name: Release
 
 # Tag-driven release, after Calamo's and Lily#'s: pushing a tag like v0.4.0 runs the tests, packs
-# the three VSIX (tools/pack-extension.ps1: the program published self-contained for each
+# the four VSIX (tools/pack-extension.ps1: the program published self-contained for each
 # platform, the licenses of what it bundles beside it, `vsce package --target`), attaches them to
 # a GitHub Release, and publishes them to the VS Code Marketplace.
 #
@@ -9,9 +9,9 @@ name: Release
 # artifact: no Release, no Marketplace. Do that once before the first tag, so that the runner is
 # proven before a version is spent: THE MARKETPLACE NEVER ACCEPTS A VERSION TWICE.
 #
-# One Windows job packs all three: pack-extension.ps1 cross-publishes, and the Windows program
-# needs the DirectML package. The Sinsy engine is native: Linux's and macOS's libraries are built
-# on their own runners first (the sinsy job) and laid where the publish takes them from. The three are published one after another, each only once the one
+# One Windows job packs all four: pack-extension.ps1 cross-publishes, and the Windows programs
+# need the DirectML package. The Sinsy engine is native: Linux's, macOS's and Windows on ARM's libraries are built
+# on their own runners first (the sinsy job) and laid where the publish takes them from. The four are published one after another, each only once the one
 # before it is listed (tools/publish-marketplace.ps1): Lily#'s 0.4.0 lost targets to parallel legs,
 # and Cantoria's 0.4.0, sent ten seconds apart, had two accepted and never listed.
 #
@@ -43,7 +43,7 @@ permissions:
 jobs:
   sinsy:
     # The Sinsy engine is native code: each platform's library is built on that platform and handed
-    # to the Windows job that packs all three (the Windows one is built there).
+    # to the Windows job that packs all four (the win-x64 one is built there).
     if: github.event.inputs.publish_targets == ''
     strategy:
       matrix:
@@ -52,6 +52,8 @@ jobs:
             rid: linux-x64
           - os: macos-latest
             rid: osx-arm64
+          - os: windows-11-arm
+            rid: win-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -111,6 +113,10 @@ jobs:
         with:
           name: sinsy-osx-arm64
           path: native/out/osx-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: sinsy-win-arm64
+          path: native/out/win-arm64
 
       - name: Test the program
         run: dotnet test tests/Cantoria.Tests -c Release
@@ -124,7 +130,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "npm test failed" }
 
       - name: Pack
-        # The same script the local deploy uses, for all three platforms.
+        # The same script the local deploy uses, for all four platforms.
         run: pwsh -NoProfile -File tools/pack-extension.ps1 -Out "$PWD/out/extension"
 
       - name: Keep the VSIX

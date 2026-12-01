@@ -1,6 +1,6 @@
 name: CI
 
-# The library, the CLI and the extension on the three platforms the extension ships for. The
+# The library, the CLI and the extension on the four platforms the extension ships for. The
 # Sinsy engine (native/sinsy) is built on each, and its voice NIT SONG070 F001 (CC BY 3.0) is
 # fetched as a user fetches it (`cantoria fetch nitech-song070`, checked by its SHA-256, kept in
 # the cache), so the Sinsy tests and the published program sing on every platform. No other voice
@@ -28,6 +28,12 @@ jobs:
             dml: ''
           - os: windows-latest
             rid: win-x64
+            exe: cantoria.exe
+            dml: -p:UseDirectML=true
+          # Windows on ARM (issue #5): built and sung on an ARM64 runner, its own native libraries and
+          # ONNX Runtime's and DirectML's ARM64 builds.
+          - os: windows-11-arm
+            rid: win-arm64
             exe: cantoria.exe
             dml: -p:UseDirectML=true
     runs-on: ${{ matrix.os }}
@@ -68,9 +74,9 @@ jobs:
           out/${{ matrix.rid }}/${{ matrix.exe }} sing examples/yukiyakonko.json --voice sinsy/nitech_jp_song070_f001 --sinsy-dir ~/sinsy-voices -o sung.wav
           test -s sung.wav
       - name: DirectML.dll ships with the Windows program
-        if: matrix.rid == 'win-x64'
+        if: startsWith(matrix.rid, 'win-')
         shell: bash
-        run: test -f out/win-x64/DirectML.dll
+        run: test -f out/${{ matrix.rid }}/DirectML.dll
 
   extension:
     runs-on: ubuntu-latest

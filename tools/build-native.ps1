@@ -23,9 +23,11 @@ $Build = $Build -replace '\\', '/'
 $before = [Environment]::GetEnvironmentVariables()
 try {
     if ($IsWindows -and -not (Get-Command cl -ErrorAction SilentlyContinue)) {
-        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-        if (-not $vs) { throw "no Visual Studio with the C++ tools (vswhere found none)" }
-        foreach ($line in (cmd /d /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set")) {
+        # On an ARM64 machine (win-arm64), its own compiler: vcvarsarm64 and the ARM64 tools.
+        $tools, $vcvars = if ($arch -eq 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64', 'vcvarsarm64.bat' } else { 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', 'vcvars64.bat' }
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires $tools -property installationPath
+        if (-not $vs) { throw "no Visual Studio with the C++ tools for $arch (vswhere found none)" }
+        foreach ($line in (cmd /d /c "`"$vs\VC\Auxiliary\Build\$vcvars`" >nul && set")) {
             if ($line -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2]) }
         }
     }

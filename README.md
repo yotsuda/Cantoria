@@ -58,8 +58,9 @@ that is the one thing this library adds.
     folder (`--utau-dir`, default `~/Cantoria/UTAU`). Each voicebank is its
     author's, under its own terms.
 
-  The program is published for win-x64, linux-x64 and osx-arm64, and has been
-  heard only on Windows so far.
+  The program is published for win-x64, win-arm64 (Windows on ARM, with DirectML),
+  linux-x64 and osx-arm64, and has been heard only on Windows x64 so far; the CI
+  builds and sings it on each, Windows on ARM on an ARM64 runner.
 
 Cantoria ships **no voice**. A voice (a trained model, a singing library) is
 its author's work under its author's terms; the user installs one and points
