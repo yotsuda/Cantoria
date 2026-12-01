@@ -223,8 +223,10 @@ a voice of a few MB (`VoiceOffers`: NIT SONG070 F001, CC BY 3.0).
   It is hts_engine's filter on the voice's parameters (the spectrum's c0 jumps from 0.46 to −3.0 where the
   nasal begins), with the labels' times kept; Sinsy's own synthesis sings it too, and without the times kept
   it does not, but the notes' times are lost. Any 2.5 ms block louder than 4 times the voice 20–200 ms before
-  or after it, and than 0.2, is brought down to that voice. Measured: the burst 1.00 → 0.08; た, か, あ and
-  the notes 0.5 s apart unchanged.
+  or after it, and than 0.2, is brought down to a tenth of the quieter side (its clipped square wave holds
+  no voice). Brought to the louder side at first, it stayed at the vowel's loudness where な follows さ with
+  no rest (the burst 1.00 → 0.11 against the nasal's 0.03), still heard as a noise (owner, 2026-12-01); now
+  0.007. た, か, あ and the notes 0.5 s apart unchanged.
 - **The shim drives hts_engine itself**: Sinsy only turns the score into full-context labels
   (`createLabelData(false, 1, 2)`, what its own synthesize uses) and the shim's `HTS_Engine`, with
   the voice loaded once, sings them with phoneme alignment. This is for the range: an HMM voice

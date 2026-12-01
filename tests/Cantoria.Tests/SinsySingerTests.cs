@@ -40,6 +40,28 @@ public class SinsySingerTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(before.Skip((int)(0.6 * rate)), samples.Skip((int)(0.6 * rate)));
     }
 
+    // A burst straight after a sung vowel (な after さ with no rest): the vowel before is loud and the nasal after
+    // quiet, and the burst ends quieter than the nasal, not at the vowel's loudness (heard as a noise, 2026-12-01).
+    [Fact]
+    public void ABurstAfterALoudVowel_EndsQuieterThanTheNasalAfterIt()
+    {
+        const int rate = 48000;
+        var samples = new float[rate];
+        for (int i = 0; i < samples.Length; i++)
+        {
+            double t = (double)i / rate;
+            samples[i] = (float)((t < 0.5 ? 0.15 : 0.03) * Math.Sin(2 * Math.PI * 330 * t));   // the vowel, then the nasal
+        }
+        for (int i = (int)(0.5 * rate); i < (int)(0.55 * rate); i++)
+        {
+            samples[i] = i % 2 == 0 ? 1f : -1f;
+        }
+        SinsySinger.Deburst(samples, rate);
+        double Peak(double from, double to) => Enumerable.Range((int)(from * rate), (int)((to - from) * rate)).Max(i => Math.Abs(samples[i]));
+        Assert.InRange(Peak(0.505, 0.545), 0, 0.01);
+        Assert.InRange(Peak(0.3, 0.45), 0.14, 0.16);
+    }
+
     // The pitch is edited before it is sung (PitchEdit): a whisper, a kobushi, a vibrato, a breathOut.
     [Fact]
     public async Task TheExpressionsOfThePitch_AreHeard()

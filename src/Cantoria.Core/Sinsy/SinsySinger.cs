@@ -200,10 +200,13 @@ public sealed class SinsySinger : ISinger, ISingExpressions, IDisposable
             {
                 continue;
             }
-            double around = Math.Max(Median(b - far, b - near), Median(b + near, b + far));
-            if (peaks[b] > BurstTimes * around)
+            // Louder than both sides is a burst. Its clipped square wave holds no voice, so it is all but
+            // silenced (BurstLeft of the quieter side). Brought to the louder side, a burst straight after a
+            // sung vowel (no rest before な) stayed at that vowel's loudness and was heard as a noise (owner, 2026-12-01).
+            double before = Median(b - far, b - near), after = Median(b + near, b + far);
+            if (peaks[b] > BurstTimes * Math.Max(before, after))
             {
-                gains[b] = Math.Max(around, 1e-4) / peaks[b];
+                gains[b] = Math.Max(BurstLeft * Math.Min(before, after), 1e-5) / peaks[b];
             }
         }
         // Each block's gain is the least of its own and its neighbours', joined smoothly sample by sample.
@@ -231,6 +234,9 @@ public sealed class SinsySinger : ISinger, ISingExpressions, IDisposable
 
     /// <summary>The least peak a burst has (a quiet block is never one).</summary>
     public const double BurstFloor = 0.2;
+
+    /// <summary>How much of the quieter side's loudness a burst is left with.</summary>
+    public const double BurstLeft = 0.1;
 
     /// <summary>The library's Sinsy with the voice, opened on first use and kept.</summary>
     private IntPtr Handle()

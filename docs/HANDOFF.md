@@ -20,7 +20,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
     VOICEVOX は `CANTORIA_VOICEVOX_URL` (この機械では engine を `--port 50121` で起こした) があるときだけ。
   - **Sinsy の直し** (2026-12-01、オーナーの耳「か が か に聴こえない」「な の直前にノイズ」): な・ま の頭の吹き上がりを
     `SinsySinger.Deburst` で抑え、whisper は母音だけを 0.35 倍に (shim が母音を息にしたフレームに印を返す)。**オーナーの耳: 改善した**。
-    残り (オーナーが選べば): Sinsy は短い休みの後の子音を拍の 0.2 s 後に弱く置く。ラベルの時刻を shim で直して子音を前へ出す案。
+    短い休みの後の子音が拍の 0.2 s 後に弱く出る件は、**オーナーの耳で「タイミングはこれで良い」** (2026-12-01)。直さない。
+    同じ日の聞き比べで、休みなしの「な」の前にノイズ → Deburst が吹き上がりを前後の大きいほう (直前の母音) までしか下げて
+    いなかった。前後の小さいほうの 1 割へ (design.md §3.4)。**オーナーの耳はまだ** (聞き比べは下の強弱と同じページ)。
   - **NEUTRINO・VOICEVOX の音もオーナーの耳で良い** (2026-12-01)。聞き比べは `CANTORIA_KEEP_SUNG` に folder を渡して `TheExpressionsOfThePitch_AreHeard` を走らせると
     `expressions-{sinsy,neutrino,voicevox}.wav` ができる (今は scratchpad の `keep`、消えうる)。
 
@@ -226,7 +228,10 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   **声ごとの反応を測ってそろえる試みは未完** (ローカルのブランチ `wip/dynamics-response`、main に入れていない。経緯と数字は
   expressions の §6.2)。方針はオーナーの決定: 既知の声は表にハードコード、未知の声は初回に測って実行 PC に保存。
   ところが「幅」「メルの差」「波形の変化の大きさ」のどれも、囁きに寄る Qixuan の pp を小さいと測った (違いは向き)。
-  **次の一手: オーナーに「第 1 版で効かない・効きすぎたのは、どの声の pp・ff か」を聞く** (答えが物差しを選ぶ正解)。
+  **オーナーの答え (2026-12-01、expressions §6.3)**: ff はどの声でも声の特徴が失われてがなる、pp は良い、ff は音量中心に。
+  重音テトの pp は息の雑音が多い。→ DiffSinger の f の量を約 1/4、UTAU の p の息を 0.3 → 0.1 に直した。
+  **次の一手: 第 3 版をオーナーに聞いてもらう** (`C:\Users\ytsud\AppData\Local\Temp\claude\a23c98a2af3475fc\6239b5b1-8400-49ed-8add-be9206a6f594\scratchpad\listen\index.html`、
+  消えうる。Qixuan の pp も初めて聞いてもらう。それしだいでブランチを捨てる)。
 
 **次の一手**:
 - CI は 4 OS とも緑 (2026-12-01)。release.yml を手で動かし (run 46547612168、緑)、4 つの VSIX の中を見た: win32-x64 は PE x64、
