@@ -7,6 +7,20 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 
 ## 現在地 (2026-12-01)
 
+- **表情・vibrato・bend を NEUTRINO・VOICEVOX・Sinsy にも広げた** (2026-12-01、オーナーの求め。Unreleased)。共通の部品は `PitchEdit.cs`
+  (vibrato と bend と kobushi を f0 に、whisper と breathOut の尾を無声に、音量を下げる)。
+  - VOICEVOX: query の f0・volume を書き換え、crisp は音素の frame_length を `note_id` で延ばす。
+  - NEUTRINO: timing だけ → .timing.lab で crisp → f0 だけ → .f0 (float32 Hz、10 ms) を書き換え → 音、の 3 段。
+  - Sinsy: shim に `cantoria_sinsy_synthesize_edited` (lf0 を合成の前に。MSD の行を後ろへ回す)。**native を変えた**ので CI の 4 OS で
+    ビルドされるのを見る。
+  - **測って分かった**: f0 = 0 で息になるのは Sinsy だけ。VOICEVOX は 1.5 kHz のブーン、NEUTRINO は音符のまま鳴る
+    (11-29 の「VOICEVOX は f0=0 で囁き」は測り違いだった。expressions §2 に訂正)。だから whisper は Sinsy だけ、NEUTRINO・VOICEVOX の
+    breathOut は音量が消えていくだけ。
+  - 試験 `ExpressionsHeard` (4 音の楽譜、音高の幅と有声の割合と音量)。Sinsy は CI で走る。NEUTRINO は `CANTORIA_NEUTRINO_DIR`、
+    VOICEVOX は `CANTORIA_VOICEVOX_URL` (この機械では engine を `--port 50121` で起こした) があるときだけ。
+  - **オーナーの耳はまだ**。聞き比べは `CANTORIA_KEEP_SUNG` に folder を渡して `TheExpressionsOfThePitch_AreHeard` を走らせると
+    `expressions-{sinsy,neutrino,voicevox}.wav` ができる (今は scratchpad の `keep`、消えうる)。
+
 - **Sonada の issue #2〜#6 を全部入れた** (2026-12-01、オーナーの選択「勧めで」。Unreleased、push 前。issue はまだ開いたまま。
   閉じるのと Discussion #1 への報告はオーナー)。コミットは `c7b381a` `ac523e6` `9cdd12f` `6229f86` `c92c893` `c3a589a` `badf734`。
   - #2 `offers` / `fetch` の `--offers <file>` (README「Offers of your own」)。https と size・SHA-256 で固定、Cantoria 自身の id は断る、utau も (`fetch --utau-dir`)。

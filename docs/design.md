@@ -203,7 +203,16 @@ a voice of a few MB (`VoiceOffers`: NIT SONG070 F001, CC BY 3.0).
   start before its note) and is cut, as is the rest Sinsy fills the last 4/4 bar with (0.5 s of
   release kept). Melisma is `ー` (the dictionary's MACRON), a breath or an inhale a breath mark,
   the pitch the nearest semitone (Sinsy's pitch is MIDI − 12). Kana only (`NotKanaProblem`, shared
-  with NEUTRINO). Level, vibrato, bend and voice settings are not Sinsy's.
+  with NEUTRINO). Level and voice settings are not Sinsy's.
+- **The pitch is edited before it is sung** (2026-12-01, `PitchEdit`): the shim generates the parameters
+  (`HTS_Engine_generate_state_sequence_from_strings`, `…_parameter_sequence`), edits the LF0 stream, then sings
+  (`…_sample_sequence`). Each frame's log F0 is moved by the written vibrato and bends (a kobushi among them), and a
+  whisper and a breathOut's end are made unvoiced, which hts_engine sings on noise: breath. The stream is MSD, its
+  parameters those of the voiced frames only, so the rows of frames made unvoiced are moved to its end, where nothing
+  reads them and the stream still frees them. The loudness (a whisper 0.6, a breathOut fading to 0.3) is set on the
+  samples after. Measured on NIT SONG070 F001: a whisper 0 % voiced and 7.8 dB down, a kobushi 0.97 semitones of
+  spread against 0.24, a vibrato of 100 cents 1.54 (`SinsySingerTests.TheExpressionsOfThePitch_AreHeard`).
+  No breath in the tone (no bap stream) and no colour (the all-pass constant is one value a song).
 - **The shim drives hts_engine itself**: Sinsy only turns the score into full-context labels
   (`createLabelData(false, 1, 2)`, what its own synthesize uses) and the shim's `HTS_Engine`, with
   the voice loaded once, sings them with phoneme alignment. This is for the range: an HMM voice

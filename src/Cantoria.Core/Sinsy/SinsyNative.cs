@@ -43,6 +43,14 @@ internal static partial class SinsyNative
     [LibraryImport(Library, EntryPoint = "cantoria_sinsy_synthesize")]
     public static partial int Synthesize(IntPtr handle, double halfTones);
 
+    /// <summary>As <see cref="Synthesize"/>, the pitch edited frame by frame before it is sung: moved by
+    /// <paramref name="semitones"/>, and made breath where <paramref name="unvoiced"/> is 1.</summary>
+    [LibraryImport(Library, EntryPoint = "cantoria_sinsy_synthesize_edited")]
+    public static partial int SynthesizeEdited(IntPtr handle, double halfTones, float[] semitones, byte[] unvoiced, int frames);
+
+    [LibraryImport(Library, EntryPoint = "cantoria_sinsy_frame_period")]
+    public static partial int FramePeriod(IntPtr handle);
+
     [LibraryImport(Library, EntryPoint = "cantoria_sinsy_samples")]
     public static partial int Samples(IntPtr handle, [Out] float[] buffer, int count);
 

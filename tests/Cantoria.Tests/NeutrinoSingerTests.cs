@@ -10,9 +10,35 @@ namespace Cantoria.Tests;
 /// Runs only where NEUTRINO is installed: set CANTORIA_NEUTRINO_DIR to its folder. Elsewhere the
 /// facts pass without doing anything (xunit 2 cannot skip at run time), so CI stays green.
 /// </summary>
-public class NeutrinoSingerTests
+public class NeutrinoSingerTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static string? Folder => Environment.GetEnvironmentVariable("CANTORIA_NEUTRINO_DIR");
+
+    // Its .f0 file is edited between its steps (PitchEdit): a whisper, a kobushi, a vibrato, a breathOut.
+    [Fact]
+    public async Task TheExpressionsOfThePitch_AreHeard()
+    {
+        if (Folder is null)
+        {
+            return;
+        }
+        using var singer = new NeutrinoSinger(new NeutrinoOptions(Folder));
+        ExpressionsHeard.Check(await singer.SingAsync(ExpressionsHeard.Score()), singer.SungExpressions, output, "neutrino");
+    }
+
+    // A crisp syllable's consonant is lengthened into the phoneme before it; the vowel stays on the beat.
+    [Fact]
+    public void ACrispConsonant_IsLengthened_IntoThePhonemeBefore()
+    {
+        const string lab = "0 10000000 pau\n10000000 10500000 k\n10500000 15000000 a\n15000000 15200000 s\n15200000 20000000 a\n20000000 25000000 pau\n";
+        // か at 1.05 s: k (50 ms) takes 60 % more, at least 30 ms, from the pau before it.
+        Assert.Equal("0 9700000 pau\n9700000 10500000 k\n10500000 15000000 a\n15000000 15200000 s\n15200000 20000000 a\n20000000 25000000 pau\n",
+            NeutrinoTiming.Crisp(lab, [1.05]));
+        // A start no vowel is near is passed over; a syllable starting with a vowel has nothing to lengthen.
+        Assert.Equal(lab, NeutrinoTiming.Crisp(lab, [0.5]));
+        const string vowelFirst = "0 10000000 pau\n10000000 15000000 a\n15000000 25000000 pau\n";
+        Assert.Equal(vowelFirst, NeutrinoTiming.Crisp(vowelFirst, [1.0]));
+    }
 
     [Fact]
     public void Options_NameTheProblems()

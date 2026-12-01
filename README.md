@@ -218,8 +218,14 @@ offers file to both commands with `--offers <file>`:
 - `bend` bends a note's pitch (a trial): points `[seconds from the note's start, cents]`,
   in time order. `[[0, -200], [0.12, 0]]` scoops up into the note, `[[0.6, 0], [1, -700]]`
   falls off a note of one second. Between points the pitch moves smoothly, before the first
-  and after the last it holds, and outside the note it is nothing. DiffSinger voices sing it;
-  the other engines sing the note plain.
+  and after the last it holds, and outside the note it is nothing. Every engine sings it, and
+  `vibrato` (cents each way) and `vibratoRate` (swings a second) too.
+- `expressions` are words of singing on a syllable's note (a trial): `breathy`, `whisper`,
+  `tense`, `relaxed`, `dark`, `bright` for the voice, and `breathOut`, `crisp`, `kobushi` once.
+  Each engine sings those it can (DiffSinger: what the voice's models take; UTAU: all; NEUTRINO
+  and VOICEVOX: `breathOut`, `crisp`, `kobushi`; Sinsy: `whisper`, `breathOut`, `kobushi`), says
+  which it does not at their syllables, and sings those without them. `serve`'s `parameters`
+  lists a voice's.
 
 ## Compatibility
 

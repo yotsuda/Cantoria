@@ -148,9 +148,54 @@ CS_API int cantoria_sinsy_rest(void* handle, int duration)
    return h->sinsy.addRest(static_cast<size_t>(duration)) ? 1 : 0;
 }
 
+// The samples a frame of the engine's parameters lasts (its frame period).
+CS_API int cantoria_sinsy_frame_period(void* handle)
+{
+   return static_cast<int>(HTS_Engine_get_fperiod(&static_cast<Handle*>(handle)->engine));
+}
+
+namespace
+{
+// The log-F0 stream (stream 1 of a Sinsy voice: MGC, LF0, LPF) edited before it is sung: each frame's
+// pitch moved by semitones[j], and a voiced frame made unvoiced where unvoiced[j] (hts_engine then sings
+// it on noise: breath). The stream is MSD: its parameters are those of the voiced frames only, in order,
+// so the rows of frames made unvoiced are moved to the end, where nothing reads them and the stream
+// still frees them. Frames past the arrays are left as they are.
+void EditLf0(HTS_PStreamSet* pss, const float* semitones, const unsigned char* unvoiced, int frames)
+{
+   if (pss->nstream < 2 || !pss->pstream[1].msd_flag || pss->pstream[1].vector_length != 1) {
+      return;
+   }
+   HTS_PStream* p = &pss->pstream[1];
+   const double perSemitone = 0.057762265046662105;   // ln(2) / 12: the stream is the natural log of Hz
+   std::vector<double*> kept, dropped;
+   size_t m = 0;
+   for (size_t j = 0; j < pss->total_frame && m < p->length; ++j) {
+      if (!p->msd_flag[j]) {
+         continue;
+      }
+      double* row = p->par[m++];
+      bool inside = j < static_cast<size_t>(frames);
+      if (inside && unvoiced && unvoiced[j]) {
+         p->msd_flag[j] = FALSE;
+         dropped.push_back(row);
+      } else {
+         if (inside && semitones) {
+            row[0] += semitones[j] * perSemitone;
+         }
+         kept.push_back(row);
+      }
+   }
+   size_t k = 0;
+   for (double* row : kept) p->par[k++] = row;
+   for (double* row : dropped) p->par[k++] = row;
+}
+}
+
 // Sings the score built so far, its pitch moved by halfTones (negative: down); the number of
-// samples, or -1 (the reason in the messages).
-CS_API int cantoria_sinsy_synthesize(void* handle, double halfTones)
+// samples, or -1 (the reason in the messages). semitones and unvoiced (frames long, either null) edit
+// the pitch frame by frame before it is sung (EditLf0): vibratos, bends, a whisper.
+CS_API int cantoria_sinsy_synthesize_edited(void* handle, double halfTones, const float* semitones, const unsigned char* unvoiced, int frames)
 {
    Handle* h = static_cast<Handle*>(handle);
    Caught c(h->messages);
@@ -161,7 +206,16 @@ CS_API int cantoria_sinsy_synthesize(void* handle, double halfTones)
       return -1;
    }
    HTS_Engine_add_half_tone(&h->engine, halfTones);
-   if (HTS_Engine_synthesize_from_strings(&h->engine, const_cast<char**>(label->getData()), label->size()) != TRUE) {
+   if (HTS_Engine_generate_state_sequence_from_strings(&h->engine, const_cast<char**>(label->getData()), label->size()) != TRUE
+      || HTS_Engine_generate_parameter_sequence(&h->engine) != TRUE) {
+      HTS_Engine_refresh(&h->engine);
+      c.say("hts_engine could not sing the labels");
+      return -1;
+   }
+   if (frames > 0) {
+      EditLf0(&h->engine.pss, semitones, unvoiced, frames);
+   }
+   if (HTS_Engine_generate_sample_sequence(&h->engine) != TRUE) {
       HTS_Engine_refresh(&h->engine);
       c.say("hts_engine could not sing the labels");
       return -1;
@@ -174,6 +228,12 @@ CS_API int cantoria_sinsy_synthesize(void* handle, double halfTones)
    }
    HTS_Engine_refresh(&h->engine);
    return static_cast<int>(n);
+}
+
+// cantoria_sinsy_synthesize_edited with nothing edited.
+CS_API int cantoria_sinsy_synthesize(void* handle, double halfTones)
+{
+   return cantoria_sinsy_synthesize_edited(handle, halfTones, nullptr, nullptr, 0);
 }
 
 // The samples of the last synthesis into buffer; how many.

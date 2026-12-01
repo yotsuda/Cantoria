@@ -25,8 +25,21 @@ namespace Cantoria.Neutrino;
 /// </para>
 /// Nothing of NEUTRINO is copied or redistributed; see THIRD-PARTY-NOTICES.md.
 /// </summary>
-public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
+public sealed class NeutrinoSinger : ISinger, ISingParameters, ISingExpressions, IDisposable
 {
+    /// <summary>The frames of NEUTRINO's .f0 file, in ms: float32 Hz, 0 unvoiced (MEASURED 2026-12-01, v3.2.6:
+    /// 500 frames for a phrase timed at 5.0 s).</summary>
+    public const double F0FrameMs = 10;
+
+    /// <summary>
+    /// The expressions NEUTRINO is made to sing: its timing and pitch are files Cantoria can rewrite between
+    /// its steps (docs/expressions-2026-11-29.md §2) — a crisp consonant lengthened in .timing.lab; a kobushi in
+    /// .f0, with the written vibratos and bends; a breathOut fading its sound (PitchEdit). It has no input for
+    /// breath or tension, and a frame of .f0 set to 0 is still sung on the note (MEASURED 2026-12-01: its
+    /// strongest band 330 Hz, the note's): no whisper.
+    /// </summary>
+    public IReadOnlyList<string> SungExpressions { get; } = [Expressions.BreathOut, Expressions.Crisp, Expressions.Kobushi];
+
     private readonly NeutrinoOptions _options;
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     // The program a render goes to, and whether a server stands behind it: what the folder held
@@ -84,6 +97,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
         {
             throw new SingerException(notKana);
         }
+        score = Expressions.Resolve(score, Name);
         await _oneAtATime.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -131,10 +145,12 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
                 var timeout = _options.Allowance(score.End, _pace);
                 var watch = Stopwatch.StartNew();
 
-                // A join of like phonemes (ん after ん): the timing alone first, corrected, and
-                // the rest from it (NeutrinoTiming).
+                // A join of like phonemes (ん after ん), or a crisp syllable's consonant: the timing
+                // alone first, corrected, and the rest from it (NeutrinoTiming).
                 string full = await File.ReadAllTextAsync(Abs(".full.lab"), ct).ConfigureAwait(false);
-                if (NeutrinoTiming.HasRepeats(full))
+                var crisp = PitchEdit.CrispStarts(score.Notes).Select(s => s + NeutrinoMusicXml.LeadInSeconds).ToList();
+                bool repeats = NeutrinoTiming.HasRepeats(full);
+                if (repeats || crisp.Count > 0)
                 {
                     var timing = await Run(_program, [.. args, "--skip-f0", "--skip-melspec", "--skip-wav"], timeout, ct, render: true).ConfigureAwait(false);
                     log.Append(timing.Output);
@@ -143,8 +159,42 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
                         throw Failure($"NEUTRINO did not time the score ({_program} exit {timing.ExitCode}):\n{timing.Output.Trim()}", timing.Output);
                     }
                     string predicted = await File.ReadAllTextAsync(Abs(".timing.lab"), ct).ConfigureAwait(false);
-                    await File.WriteAllTextAsync(Abs(".timing.lab"), NeutrinoTiming.AlignRepeats(full, predicted), new UTF8Encoding(false), ct).ConfigureAwait(false);
+                    if (repeats)
+                    {
+                        predicted = NeutrinoTiming.AlignRepeats(full, predicted);
+                    }
+                    predicted = NeutrinoTiming.Crisp(predicted, crisp);
+                    await File.WriteAllTextAsync(Abs(".timing.lab"), predicted, new UTF8Encoding(false), ct).ConfigureAwait(false);
                     args.Add("--skip-timing");
+                }
+
+                // The written vibratos and bends and a kobushi are the pitch: it alone next, edited
+                // (PitchEdit), and the sound from it.
+                PitchEdit? edit = null;
+                if (PitchEdit.Writes(score.Notes))
+                {
+                    var pitch = await Run(_program, [.. args, "--skip-melspec", "--skip-wav"], timeout, ct, render: true).ConfigureAwait(false);
+                    log.Append(pitch.Output);
+                    if (pitch.ExitCode != 0 || !File.Exists(Abs(".f0")))
+                    {
+                        throw Failure($"NEUTRINO did not make the pitch ({_program} exit {pitch.ExitCode}):\n{pitch.Output.Trim()}", pitch.Output);
+                    }
+                    var f0 = await File.ReadAllBytesAsync(Abs(".f0"), ct).ConfigureAwait(false);
+                    edit = PitchEdit.Of(score.Notes, f0.Length / 4, F0FrameMs, -NeutrinoMusicXml.LeadInSeconds * 1000, unvoice: false);
+                    if (edit is not null)
+                    {
+                        for (int i = 0; i < edit.Frames; i++)
+                        {
+                            float hz = BitConverter.ToSingle(f0, i * 4);
+                            BitConverter.TryWriteBytes(f0.AsSpan(i * 4, 4), (float)edit.Hz(i, hz));
+                        }
+                        await File.WriteAllBytesAsync(Abs(".f0"), f0, ct).ConfigureAwait(false);
+                    }
+                    if (!args.Contains("--skip-timing"))
+                    {
+                        args.Add("--skip-timing");
+                    }
+                    args.Add("--skip-f0");
                 }
 
                 var render = await Run(_program, args, timeout, ct, render: true).ConfigureAwait(false);
@@ -164,6 +214,7 @@ public sealed class NeutrinoSinger : ISinger, ISingParameters, IDisposable
                 var audio = Wav.Read(await File.ReadAllBytesAsync(Abs(".wav"), ct).ConfigureAwait(false));
                 int leadIn = (int)Math.Round(NeutrinoMusicXml.LeadInSeconds * audio.SampleRate);
                 var trimmed = audio.Samples.Length > leadIn ? audio.Samples[leadIn..] : [];
+                edit?.ScaleSamples(trimmed, audio.SampleRate, F0FrameMs, -NeutrinoMusicXml.LeadInSeconds * 1000);
                 return new SungAudio(trimmed, audio.SampleRate);
             }
             finally

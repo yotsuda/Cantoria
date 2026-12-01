@@ -12,9 +12,21 @@ namespace Cantoria.Tests;
 /// anything, as DiffSingerSingerTests do. The engine itself (cantoria_sinsy beside the tests) is
 /// built by tools/build-native.ps1.
 /// </summary>
-public class SinsySingerTests
+public class SinsySingerTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static string? Voice => Environment.GetEnvironmentVariable("CANTORIA_SINSY_VOICE");
+
+    // The pitch is edited before it is sung (PitchEdit): a whisper, a kobushi, a vibrato, a breathOut.
+    [Fact]
+    public async Task TheExpressionsOfThePitch_AreHeard()
+    {
+        if (Voice is null)
+        {
+            return;
+        }
+        using var singer = new SinsySinger(new SinsyOptions(Voice));
+        ExpressionsHeard.Check(await singer.SingAsync(ExpressionsHeard.Score()), PitchEdit.Sung, output, "sinsy");
+    }
 
     [Fact]
     public async Task Sings_TheExample_InTune_FromTheScoresZero()

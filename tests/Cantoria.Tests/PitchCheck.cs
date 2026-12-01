@@ -41,7 +41,35 @@ public static class PitchCheck
         return results;
     }
 
-    private static double Pitch(float[] x, int start, int n, int rate)
+    /// <summary>The pitch (MIDI, null where unvoiced) of each 23 ms window, a window every 5 ms, from
+    /// <paramref name="from"/> to <paramref name="to"/> seconds, none above <paramref name="maxHz"/>, and only where the
+    /// window repeats itself by <paramref name="minCorrelation"/> or more. Breath shaped by a voice correlates too, over
+    /// a millisecond or two and up to some 0.7: a whisper is told from a tone only with both raised.</summary>
+    public static List<double?> Track(SungAudio audio, double from, double to, double maxHz = 1000, double minCorrelation = 0.6)
+    {
+        int rate = audio.SampleRate, window = rate / 1000 * 23, hop = rate / 200;
+        var track = new List<double?>();
+        for (int s = (int)(from * rate); s + window <= Math.Min((int)(to * rate), audio.Samples.Length); s += hop)
+        {
+            double f = Pitch(audio.Samples, s, window, rate, maxHz, minCorrelation);
+            track.Add(f > 0 ? 69 + 12 * Math.Log2(f / 440.0) : null);
+        }
+        return track;
+    }
+
+    /// <summary>The loudness (RMS, dB) from <paramref name="from"/> to <paramref name="to"/> seconds.</summary>
+    public static double Db(SungAudio audio, double from, double to)
+    {
+        int a = Math.Max(0, (int)(from * audio.SampleRate)), b = Math.Min(audio.Samples.Length, (int)(to * audio.SampleRate));
+        double e = 0;
+        for (int i = a; i < b; i++)
+        {
+            e += audio.Samples[i] * audio.Samples[i];
+        }
+        return 10 * Math.Log10(e / Math.Max(1, b - a) + 1e-12);
+    }
+
+    private static double Pitch(float[] x, int start, int n, int rate, double maxHz = 1000, double minCorrelation = 0.6)
     {
         double mean = 0;
         for (int i = 0; i < n; i++)
@@ -59,7 +87,7 @@ public static class PitchCheck
         {
             return 0;
         }
-        int minLag = rate / 1000, maxLag = rate / 70;
+        int minLag = (int)(rate / maxHz), maxLag = rate / 70;
         double best = 0;
         int bestLag = 0;
         for (int lag = minLag; lag <= maxLag && lag < n / 2; lag++)
@@ -71,7 +99,7 @@ public static class PitchCheck
                 bestLag = lag;
             }
         }
-        if (best < 0.6 || bestLag == 0)
+        if (best < minCorrelation || bestLag == 0)
         {
             return 0;
         }

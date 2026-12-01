@@ -14,10 +14,17 @@ namespace Cantoria.Sinsy;
 /// and ends on the tick nearest its time, so no rounding adds up. A second of rest leads in (Sinsy
 /// lets a first consonant start before its note) and is cut from what it sings. A melisma note gets
 /// <c>ー</c> (the dictionary's MACRON: the vowel goes on); a breath or an inhale is a breath mark.
-/// The pitch is the nearest semitone. Level, vibrato, bend and the voice settings are not Sinsy's.</para>
+/// The pitch is the nearest semitone. Level and the voice settings are not Sinsy's.</para>
+/// <para>The shim drives hts_engine itself, so the pitch it generates is edited before it is sung
+/// (<see cref="PitchEdit"/>): the written vibratos and bends, a kobushi, and a whisper and a breathOut's end as
+/// breath (an unvoiced frame is sung on noise). The voice has no stream for breath in the tone (no bap), and its
+/// colour (the all-pass constant) is one value a whole song.</para>
 /// </summary>
-public sealed class SinsySinger : ISinger, IDisposable
+public sealed class SinsySinger : ISinger, ISingExpressions, IDisposable
 {
+    /// <summary>The expressions Sinsy is made to sing: those its pitch makes.</summary>
+    public IReadOnlyList<string> SungExpressions => PitchEdit.Sung;
+
     /// <summary>Sinsy's ticks a quarter note (its BASE_DIVISIONS).</summary>
     public const int TicksPerQuarter = 960;
 
@@ -50,6 +57,7 @@ public sealed class SinsySinger : ISinger, IDisposable
         {
             throw new SingerException(notKana);
         }
+        score = Expressions.Resolve(score, Name);
         await _oneAtATime.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -117,18 +125,29 @@ public sealed class SinsySinger : ISinger, IDisposable
             Check(SinsyNative.Note(h, end - start, lyric, pitch, 0, 0, 0, n.Breath || n.Inhale ? 1 : 0), h, $"take note {i} at {n.Start:0.###} s");
             at = end;
         }
-        int count = SinsyNative.Synthesize(h, -shift);
+        int rate = SinsyNative.SampleRate(h);
+        // The written vibratos and bends, a whisper, a breathOut's end and a kobushi: the pitch edited frame
+        // by frame before it is sung (PitchEdit). The frames run past the score's end: Sinsy fills its last bar.
+        double frameMs = 1000.0 * SinsyNative.FramePeriod(h) / rate;
+        int frames = (int)Math.Ceiling((LeadInSeconds + score.End + 5) * 1000 / frameMs);
+        var edit = PitchEdit.Of(score.Notes, frames, frameMs, -LeadInSeconds * 1000);
+        int count = edit is null
+            ? SinsyNative.Synthesize(h, -shift)
+            : SinsyNative.SynthesizeEdited(h, -shift,
+                [.. Enumerable.Range(0, frames).Select(edit.Semitones)],
+                [.. Enumerable.Range(0, frames).Select(i => edit.Unvoiced(i) ? (byte)1 : (byte)0)], frames);
         if (count < 0)
         {
             throw new SingerException($"Sinsy did not sing: {Words(SinsyNative.Messages(h))}");
         }
         var samples = new float[count];
         SinsyNative.Samples(h, samples, count);
-        int rate = SinsyNative.SampleRate(h);
         // The lead-in is cut, and the rest Sinsy fills the last bar with (its bars are 4 s here).
         int from = Math.Min(count, (int)Math.Round(LeadInSeconds * rate));
         int to = Math.Clamp((int)Math.Round((LeadInSeconds + score.End + TailSeconds) * rate), from, count);
-        return new SungAudio(samples[from..to], rate);
+        var sung = samples[from..to];
+        edit?.ScaleSamples(sung, rate, frameMs, -LeadInSeconds * 1000);
+        return new SungAudio(sung, rate);
     }
 
     /// <summary>The library's Sinsy with the voice, opened on first use and kept.</summary>

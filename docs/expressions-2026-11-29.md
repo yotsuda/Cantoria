@@ -22,13 +22,16 @@ Lily# の三層 (`LilySharp/docs/lyrics-singer-design.md` §11):
 | エンジン | 受け取れるもの | 確かめ方 |
 |---|---|---|
 | DiffSinger | breathiness・voicing・tension・energy (variance の予測への足し算)、gender (key shift)、velocity (子音の速さ)、f0 (bend・vibrato は実装済み)。**声ごとに違う**: Qixuan = breathiness・voicing・gender・velocity (tension・energy なし)、Nishiren = breathiness・voicing・tension・gender・velocity、TIGER = gender・velocity だけ | 各声の `dsconfig.yaml` の `use_*_embed` (2026-11-29)。Cantoria の `DiffSingerSinger.Parameters` |
-| VOICEVOX (歌) | `sing_frame_audio_query` の **f0・volume (フレームごと)・音素ごとの frame_length** を書き換えて `frame_synthesis` に渡せる。スタイル (ノーマル・あまあま・ツンツン・セクシー・ヒソヒソ・ヘロヘロ・なみだめ…) は呼び出しごとに 1 つ | **実測 (2026-11-29、0.26.2、ずんだもん 3003)**: f0 を 0 にした区間は周期性 0.96 → 0.25、ゼロ交差 3125 → 5360/s で**無声 (囁き) になる**。volume ×0.25 で −10.8 dB。f0 に揺れを足すとそのまま歌う。**歌の「ヒソヒソ」(3038) は周期性 0.84 で有声のまま** (音色が変わるだけで囁きではない) |
-| NEUTRINO v3 | 中間ファイル `.timing.lab` (音素の時刻)・`.f0` を書き換えて続きを走らせられる (Cantoria はもう timing を直して `--skip-timing` で続けている)。息・張りの入力はない。ダイナミクスの編集は調声支援ツールの最新版で削られた (melspec になったため) | 調声支援ツール v1.11 の README (ピッチ・タイミング・ビブラートの編集)、`NeutrinoSinger` の注記 (2026-11-12 の実測)。**f0 = 0 が囁きになるかは未測定** |
+| VOICEVOX (歌) | `sing_frame_audio_query` の **f0・volume (フレームごと)・音素ごとの frame_length** を書き換えて `frame_synthesis` に渡せる。スタイル (ノーマル・あまあま・ツンツン・セクシー・ヒソヒソ・ヘロヘロ・なみだめ…) は呼び出しごとに 1 つ | **実測 (2026-11-29、0.26.2、ずんだもん 3003)**: f0 を 0 にした区間は周期性 0.96 → 0.25、ゼロ交差 3125 → 5360/s で**無声 (囁き) になる**。volume ×0.25 で −10.8 dB。f0 に揺れを足すとそのまま歌う。**歌の「ヒソヒソ」(3038) は周期性 0.84 で有声のまま** (音色が変わるだけで囁きではない)。**訂正 (2026-12-01)**: f0 = 0 の所は囁きではなかった。周波数で見ると 1.5 kHz とその倍音 (4.5k・6k・7.5k) だけの小さなブーン (−14 dB、相関 0.99)。「周期性 0.25」は測り方の誤り。VOICEVOX は whisper を歌えない |
+| NEUTRINO v3 | 中間ファイル `.timing.lab` (音素の時刻)・`.f0` を書き換えて続きを走らせられる (Cantoria はもう timing を直して `--skip-timing` で続けている)。息・張りの入力はない。ダイナミクスの編集は調声支援ツールの最新版で削られた (melspec になったため) | 調声支援ツール v1.11 の README (ピッチ・タイミング・ビブラートの編集)、`NeutrinoSinger` の注記 (2026-11-12 の実測)。**f0 = 0 は囁きにならない** (2026-12-01 実測: 一番強い帯域が音符の 330 Hz のまま、有声 100%)。.f0 は float32 の Hz、10 ms ごと |
 | Sinsy (hts_engine) | Cantoria が hts_engine を自分で回すので、生成した **lf0** を合成の前に書き換えられる。lf0 を無声にした所は雑音の励振 (MSD)。全域通過定数 alpha (今 0.55) で声道長 (gender に近い)。stream は MGC・LF0・LPF で **bap がない** = 息の混ざり具合は作れない | `nitech_jp_song070_f001.htsvoice` のヘッダー、hts_engine API の仕様。shim は今 lf0 に触っていない (要改修) |
 | UTAU (Cantoria の WORLD) | 合成を全部 Cantoria が持つ: f0、非周期性 (息)、スペクトルの傾き (張り)、周波数の伸縮 (gender)、音量、子音の長さ | `UtauSinger` (WORLD の解析・合成) |
 
 ついでに分かったこと: **今ある `@vibrato` と bend は DiffSinger と UTAU だけが歌っている**が、VOICEVOX (実測)・NEUTRINO
 (f0 ファイル)・Sinsy (lf0) も f0 を書き換えれば歌える。表情の語彙と同じ仕組み (f0 の曲線) で全エンジンに広げられる。
+**広げた (2026-12-01、`PitchEdit`)**: 全エンジンが vibrato と bend を歌う。測った (100 セントのビブラートの音高の幅 /
+何も書かない音): Sinsy 1.54 / 0.24、VOICEVOX 1.56 / 0.36、NEUTRINO 1.07〜1.31 / 0.24〜0.36 半音 (NEUTRINO と VOICEVOX の声には
+もともと 0.4〜0.6 半音の揺れがある。NEUTRINO は 100 セントで 1.9、200 セントで 3.7 と書いたとおり揺れる)。
 
 ## 3. 線の引き方
 
@@ -144,7 +147,9 @@ LyricVerse = 'verse' , … Integer … , { '@' , ExpressionName } , '{' , { Lyri
 |---|---|---|
 | DiffSinger | 声の入力しだい (`SungExpressions`)。Nishiren は全部、Qixuan は tense・relaxed 以外、TIGER は dark・bright・crisp・kobushi | breathy: breathiness +12 dB・voicing −4 (breathiness がなければ voicing −8)。whisper: voicing −40・breathiness +20。breathOut: voicing −30・breathiness +10 (尾で)。tense/relaxed: tension ±5。bright/dark: gender ±0.35。crisp: velocity ×0.65。kobushi: bend |
 | UTAU | 全部 | breathy: 非周期性を 1 へ 50 % 寄せる。whisper: 非周期性 1・無声。breathOut: 尾で 85 % 寄せ、最後は無声。tense/relaxed: 包絡を ±3 dB/oct 傾ける (フレームの電力は保つ)。bright/dark: 包絡を周波数方向に ±1 半音動かす。crisp: 子音 (CV の頭) を +4 dB。kobushi: bend |
-| NEUTRINO・VOICEVOX・Sinsy | まだない | 言われて、語なしで歌う。§2 の通り f0 (囁き・こぶし・breathOut) と timing (crisp) では作れる |
+| VOICEVOX | breathOut・crisp・kobushi (2026-12-01) | query を書き換える (`PitchEdit`)。kobushi・vibrato・bend は f0 に足す。breathOut は volume を尾で 0.3 まで下げる (息にはならない)。crisp は子音の frame_length を 1.6 倍 (30 ms 以上) にし、前の音素から取る (`note_id` で音節を探す)。whisper は歌えない (§2 の訂正) |
+| NEUTRINO | breathOut・crisp・kobushi (2026-12-01) | 3 段に分けて走らせる: timing だけ → crisp の子音を .timing.lab で延ばす → f0 だけ → .f0 に kobushi・vibrato・bend → 音。breathOut は音を尾で下げる。whisper は歌えない |
+| Sinsy | whisper・breathOut・kobushi (2026-12-01) | shim が lf0 を合成の前に書き換える (whisper と breathOut の尾は無声 = 雑音の励振)。crisp はない (時刻は HMM が決める) |
 
 **測った (2026-11-29、雪やこんこの 2 句目にだけ語、1 句目と plain の 2 句目と比べた。周期性は 0〜1 で 1 が有声)**:
 Nishiren — plain の 2 句目は −19.1 dB・周期性 0.98。breathy −21.6 dB・0.94。whisper −31.0 dB・**0.25** (最初の

@@ -46,6 +46,58 @@ public static partial class NeutrinoTiming
         return string.Join("\n", timing.Select(t => string.Join(' ', t))) + "\n";
     }
 
+    /// <summary>The phonemes that carry no consonant: the vowels (voiceless too), ん, っ, silence and breath.</summary>
+    private static readonly HashSet<string> NotConsonants = ["a", "i", "u", "e", "o", "A", "I", "U", "E", "O", "N", "cl", "pau", "sil", "br"];
+
+    /// <summary>How near a vowel's start must be to a crisp syllable's note to be its own, in seconds.</summary>
+    private const double CrispReach = 0.15;
+
+    /// <summary>
+    /// <paramref name="timingLab"/> (times in 100 ns from the audio's start) with the consonant before each vowel
+    /// that starts at one of <paramref name="crispStarts"/> (seconds on the same clock: a crisp syllable's note,
+    /// <see cref="Expressions.Crisp"/>) lengthened by <see cref="PitchEdit.CrispStretch"/>, and at least
+    /// <see cref="PitchEdit.CrispAtLeast"/>, into the phoneme before it, which keeps 20 ms. The vowel stays where
+    /// the model put it, on the beat. A syllable that begins with a vowel has nothing to lengthen.
+    /// </summary>
+    public static string Crisp(string timingLab, IEnumerable<double> crispStarts)
+    {
+        var timing = Lines(timingLab).Select(l => l.Split(' ', 3)).ToList();
+        if (timing.Any(t => t.Length < 3 || !long.TryParse(t[0], out _) || !long.TryParse(t[1], out _)))
+        {
+            return timingLab;
+        }
+        bool changed = false;
+        foreach (double start in crispStarts)
+        {
+            long at = (long)Math.Round(start * 1e7);
+            int vowel = -1;
+            long nearest = (long)(CrispReach * 1e7);
+            for (int i = 2; i < timing.Count; i++)
+            {
+                long distance = Math.Abs(long.Parse(timing[i][0]) - at);
+                if (distance <= nearest && NotConsonants.Contains(timing[i][2]) && !NotConsonants.Contains(timing[i - 1][2]))
+                {
+                    (vowel, nearest) = (i, distance);
+                }
+            }
+            if (vowel < 0)
+            {
+                continue;
+            }
+            var consonant = timing[vowel - 1];
+            var before = timing[vowel - 2];
+            long cStart = long.Parse(consonant[0]), cEnd = long.Parse(consonant[1]), bStart = long.Parse(before[0]);
+            long want = Math.Max((long)Math.Round((cEnd - cStart) * (PitchEdit.CrispStretch - 1)), (long)(PitchEdit.CrispAtLeast * 1e7));
+            long give = Math.Min(want, cStart - bStart - 200_000);
+            if (give > 0)
+            {
+                consonant[0] = before[1] = (cStart - give).ToString();
+                changed = true;
+            }
+        }
+        return changed ? string.Join("\n", timing.Select(t => string.Join(' ', t))) + "\n" : timingLab;
+    }
+
     private static bool IsRepeat(string before, string after) => before == after && after is not ("pau" or "sil" or "br");
 
     private static List<string> Lines(string lab)

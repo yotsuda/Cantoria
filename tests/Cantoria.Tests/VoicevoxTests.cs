@@ -166,4 +166,34 @@ public class VoicevoxTests
         var e = await Assert.ThrowsAsync<SingerException>(() => singer.SingAsync(new SungScore([new SungNote(0, 1, 60, "か")])));
         Assert.Contains("lyricが不正です: ヰ", e.Message);
     }
+
+    // A crisp syllable's consonant is lengthened into the phoneme before it, by the note_id the query gives back.
+    [Fact]
+    public void ACrispConsonant_IsLengthened_IntoThePhonemeBefore()
+    {
+        var phonemes = JsonNode.Parse("""
+            [{"phoneme":"pau","frame_length":28},{"phoneme":"k","frame_length":2,"note_id":"n0"},{"phoneme":"a","frame_length":36,"note_id":"n0"},
+             {"phoneme":"s","frame_length":9,"note_id":"n1"},{"phoneme":"a","frame_length":45,"note_id":"n1"},{"phoneme":"a","frame_length":20,"note_id":"n2"}]
+            """)!.AsArray();
+        VoicevoxScore.Crisp(phonemes, [new SungNote(0, 0.4, 64, "か", Expressions: [Expressions.Crisp]), new SungNote(0.4, 0.5, 67, "さ"), new SungNote(0.9, 0.2, 67, "あ", Expressions: [Expressions.Crisp])]);
+        // k: 2 frames, 60 % more is 1, at least 30 ms is 3 → 5, from the pau; さ is not crisp; あ has no consonant.
+        Assert.Equal([25, 5, 36, 9, 45, 20], phonemes.Select(p => (int)p!["frame_length"]!));
+    }
+
+    // Sung by a running VOICEVOX (CANTORIA_VOICEVOX_URL, its first singing voice): its query's pitch and loudness
+    // edited (PitchEdit): a whisper, a kobushi, a vibrato, a breathOut.
+    [Fact]
+    public async Task TheExpressionsOfThePitch_AreHeard()
+    {
+        if (Environment.GetEnvironmentVariable("CANTORIA_VOICEVOX_URL") is not { } url || VoicevoxEngine.Singers(url) is not { Teacher: { } teacher } singers)
+        {
+            return;
+        }
+        using var singer = new VoicevoxSinger(VoicevoxEngine.Client(url), singers.Voices[0], teacher);
+        ExpressionsHeard.Check(await singer.SingAsync(ExpressionsHeard.Score() with { SampleRate = 48000 }), singer.SungExpressions, _output, "voicevox");
+    }
+
+    private readonly Xunit.Abstractions.ITestOutputHelper? _output;
+
+    public VoicevoxTests(Xunit.Abstractions.ITestOutputHelper output) => _output = output;
 }
