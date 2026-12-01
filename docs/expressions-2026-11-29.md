@@ -29,7 +29,8 @@ Lily# の三層 (`LilySharp/docs/lyrics-singer-design.md` §11):
 
 ついでに分かったこと: **今ある `@vibrato` と bend は DiffSinger と UTAU だけが歌っている**が、VOICEVOX (実測)・NEUTRINO
 (f0 ファイル)・Sinsy (lf0) も f0 を書き換えれば歌える。表情の語彙と同じ仕組み (f0 の曲線) で全エンジンに広げられる。
-**広げた (2026-12-01、`PitchEdit`)**: 全エンジンが vibrato と bend を歌う。測った (100 セントのビブラートの音高の幅 /
+**広げた (2026-12-01、`PitchEdit`)**: 全エンジンが vibrato と bend を歌う。オーナーの耳: NEUTRINO・VOICEVOX は「それで良い」、
+Sinsy は whisper の か と な の前の吹き上がりを直した後「改善した」(2026-12-01)。測った (100 セントのビブラートの音高の幅 /
 何も書かない音): Sinsy 1.54 / 0.24、VOICEVOX 1.56 / 0.36、NEUTRINO 1.07〜1.31 / 0.24〜0.36 半音 (NEUTRINO と VOICEVOX の声には
 もともと 0.4〜0.6 半音の揺れがある。NEUTRINO は 100 セントで 1.9、200 セントで 3.7 と書いたとおり揺れる)。
 

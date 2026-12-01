@@ -21,7 +21,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   - **Sinsy の直し** (2026-12-01、オーナーの耳「か が か に聴こえない」「な の直前にノイズ」): な・ま の頭の吹き上がりを
     `SinsySinger.Deburst` で抑え、whisper は母音だけを 0.35 倍に (shim が母音を息にしたフレームに印を返す)。**オーナーの耳: 改善した**。
     残り (オーナーが選べば): Sinsy は短い休みの後の子音を拍の 0.2 s 後に弱く置く。ラベルの時刻を shim で直して子音を前へ出す案。
-  - NEUTRINO・VOICEVOX の音はオーナーの耳がまだ。聞き比べは `CANTORIA_KEEP_SUNG` に folder を渡して `TheExpressionsOfThePitch_AreHeard` を走らせると
+  - **NEUTRINO・VOICEVOX の音もオーナーの耳で良い** (2026-12-01)。聞き比べは `CANTORIA_KEEP_SUNG` に folder を渡して `TheExpressionsOfThePitch_AreHeard` を走らせると
     `expressions-{sinsy,neutrino,voicevox}.wav` ができる (今は scratchpad の `keep`、消えうる)。
 
 - **Sonada の issue #2〜#6 を全部入れた** (2026-12-01、オーナーの選択「勧めで」。Unreleased、push 前。issue はまだ開いたまま。
