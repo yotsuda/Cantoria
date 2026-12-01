@@ -216,7 +216,8 @@ a voice of a few MB (`VoiceOffers`: NIT SONG070 F001, CC BY 3.0).
   The shim marks the frames whose vowel it made breath, and a whisper quietens those only (0.35): with the
   whole syllable at 0.6 the owner heard the whispered か as no か (2026-12-01). Sinsy puts a consonant after
   its note's start and, after a short rest, weak and late (か 0.2 s from its note 0.2 s after another: its k
-  0.007 against the vowel's 0.047), so a whispered syllable keeps little of its consonant even so.
+  0.007 against the vowel's 0.047), so a whispered syllable keeps little of its consonant even so. The
+  owner heard the new version as better (2026-12-01); moving Sinsy's consonants before their beat is left.
 - **A burst at a nasal's start** (`SinsySinger.Deburst`, 2026-12-01): な or ま up to 0.2 s after another
   syllable began with 40 ms at full scale, clipped, thirty times the nasal; the owner heard a noise before な.
   It is hts_engine's filter on the voice's parameters (the spectrum's c0 jumps from 0.46 to −3.0 where the
