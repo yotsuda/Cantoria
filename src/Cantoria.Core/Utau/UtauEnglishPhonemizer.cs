@@ -50,7 +50,7 @@ public static class UtauEnglishPhonemizer
 
     /// <summary>One vowel and the consonants about it: those before it in its syllable, and those after
     /// it that end its word's syllable.</summary>
-    private sealed record Unit(List<string> Onset, string Vowel, List<string> Coda, double Start, double End, int Note, int Midi, bool Syllabic = false);
+    internal sealed record Unit(List<string> Onset, string Vowel, List<string> Coda, double Start, double End, int Note, int Midi, bool Syllabic = false);
 
     /// <summary>The consonants a schwa before them is all but swallowed by (button, rhythm). Not l: see <see cref="Phrase"/>.</summary>
     private static readonly HashSet<string> SyllabicConsonants = ["n", "m"];
@@ -66,6 +66,32 @@ public static class UtauEnglishPhonemizer
     /// <exception cref="SingerException">A word that cannot be read, or a vowel the voicebank has no recording for;
     /// <see cref="SaidKind.NoSound"/>, with its note.</exception>
     public static List<UtauSegment> Segments(SungScore score, UtauVoicebank bank, string voice)
+    {
+        if (UtauVccvPhonemizer.IsVccv(bank))
+        {
+            return UtauVccvPhonemizer.Segments(score, bank, voice);
+        }
+        var phrases = Phrases(score, voice);
+        var segments = new List<UtauSegment>();
+        double before = double.PositiveInfinity;    // the silence before the phrase
+        for (int p = 0; p < phrases.Count; p++)
+        {
+            var units = phrases[p];
+            if (units.Count == 0)
+            {
+                continue;
+            }
+            double after = p + 1 < phrases.Count && phrases[p + 1].Count > 0 ? phrases[p + 1][0].Start - units[^1].End : double.PositiveInfinity;
+            Phrase(segments, units, bank, voice, score, before, after);
+            before = after;
+        }
+        return segments;
+    }
+
+    /// <summary>Each phrase's vowels in X-SAMPA, with the consonants about each: a syllable from its note to the end of
+    /// the melisma after it.</summary>
+    /// <exception cref="SingerException">A word that cannot be read (<see cref="SaidKind.NoSound"/>, with its note).</exception>
+    internal static List<List<Unit>> Phrases(SungScore score, string voice)
     {
         var notes = score.Notes;
         var sungNotes = notes.Select((n, i) => (Note: n, Index: i)).Where(x => !x.Note.Melisma).ToList();
@@ -119,21 +145,7 @@ public static class UtauEnglishPhonemizer
             }
             AddUnits(units, sung.Phonemes.Select(p => XSampa[p]).ToList(), n, i);
         }
-
-        var segments = new List<UtauSegment>();
-        double before = double.PositiveInfinity;    // the silence before the phrase
-        for (int p = 0; p < phrases.Count; p++)
-        {
-            var units = phrases[p];
-            if (units.Count == 0)
-            {
-                continue;
-            }
-            double after = p + 1 < phrases.Count && phrases[p + 1].Count > 0 ? phrases[p + 1][0].Start - units[^1].End : double.PositiveInfinity;
-            Phrase(segments, units, bank, voice, score, before, after);
-            before = after;
-        }
-        return segments;
+        return phrases;
     }
 
     /// <summary>A syllable's vowels as units, the note's time shared evenly among them; consonants with no

@@ -292,7 +292,22 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   consonants (`A r-`; `{ l` then `l mz-`, else pair by pair), each as long as its recording after its
   preutterance, ending up to 0.15 s into the rest and beginning no sooner than halfway through the
   vowel, so a breath with no rest still has them. A consonant the bank lacks is passed over; a vowel
-  is refused with the note named. Not yet: VCCV (Hitsune Kumi), ARPAsing, a note's `phonemes`.
+  is refused with the note named. Not yet: ARPAsing, a note's `phonemes`.
+- **VCCV English** (`UtauVccvPhonemizer`, issue #4, for a bank of the standard VCCV reclist as
+  Hitsune Kumi English lays it out; told by `-&` or `_l&`): the words are read and dealt as above
+  (`UtauEnglishPhonemizer.Phrases`) and spelled in VCCV's symbols (`a` heart, `@` cat, `&` the a of
+  "and" before m n, `A` day, `E` bee, `i` fit, `I` fly, `O` broke, `0` before l or r, `o` blue, `u`
+  cut, `x` the schwa, `1` the i before ng, `Ang` "fang" taking the ng in; `ch` `dh` `j` `ng` `sh`
+  `th` `y` `zh`). A vowel is sung on its consonants running into it, the longest run the bank has
+  (`skO`, `sta`; `-ba` after silence), the consonants before that on a cluster (`-tw` before `w1`),
+  or on a cluster then the concatenating CV (`-pl` then `_l&`); from the vowel before on the VV
+  (`8I`), else `_a`. Between two syllables: the connecting VC (`a st`, `I w`) where the first has no
+  last consonant, its ending VC (`1ng`, `un`) where it has one, `&n-` then `nd` where more. A phrase
+  ends on `a-`, or on its consonants (`ar-`; `ip-` `ps-` `st-`, the longest the bank has first). The
+  pieces are laid as the X-SAMPA bank's are, each before the next as long as its preutterance.
+  Kumi English (`C:\Tools\utau\Kumi - English`, `_Core` and three pitches by `prefix.map`) sang
+  Twinkle, every note within 0.1 semitone (`CANTORIA_UTAU_VCCV_VOICE`). Not yet heard by the owner;
+  its syllabic consonants (`ll`, `nn`) and "Strong" banks are not used.
 - **A schwa before l** that ends its syllable (twinkle, little) is the bank's `U` where it has
   `U l` (`kU`, then `U l` short at its end as any last consonant). The owner's ears, 2026-11-28:
   held as Teto sings `@` it was "win-kEtz", "littEl"; with the l held over most of the syllable
@@ -335,8 +350,8 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   consonant) and sings it wherever `cantoria_world` is built, so the CI sings on all three
   platforms with no voicebank fetched; `CANTORIA_UTAU_VOICE` (a voicebank's folder) adds a real one,
   and `CANTORIA_UTAU_ENGLISH_VOICE` an English one singing Twinkle (its recordings in the test's output),
-  `CANTORIA_UTAU_KOREAN_VOICE` a Korean one.
-- Not yet: other English styles (VCCV, ARPAsing), the bank's own pitch modulation, flags, a disk cache of the
+  `CANTORIA_UTAU_KOREAN_VOICE` a Korean one, `CANTORIA_UTAU_VCCV_VOICE` a VCCV English one.
+- Not yet: ARPAsing, the bank's own pitch modulation, flags, a disk cache of the
   analyses (each recording is analysed again in a new process), offering a voicebank for download.
 
 ## 4. CLI

@@ -398,6 +398,10 @@ export function utauText(bytes: Uint8Array): string {
  *  CVVC bank's schwa or "cat" vowel from silence, or into it. */
 export const UTAU_ENGLISH_MARKERS = ['- @', '@ -', '- {', '{ -'];
 
+/** The aliases that say an UTAU voicebank is VCCV English (UtauVccvPhonemizer.Markers): the vowel of "and"
+ *  from silence, a concatenating CV. */
+export const UTAU_VCCV_MARKERS = ['-&', '_l&'];
+
 /** The aliases that say an UTAU voicebank sings Korean (UtauKoreanPhonemizer.Markers): ㅓ and ㅡ from silence. */
 export const UTAU_KOREAN_MARKERS = ['- eo', '- eu'];
 
@@ -407,7 +411,7 @@ export function utauLanguagesOf(aliases: Iterable<string>): string[] {
     let kana = false, english = false, korean = false;
     for (const alias of aliases) {
         kana ||= /[ぁ-ヿ]/.test(alias);
-        english ||= UTAU_ENGLISH_MARKERS.includes(alias);
+        english ||= UTAU_ENGLISH_MARKERS.includes(alias) || UTAU_VCCV_MARKERS.includes(alias);
         korean ||= UTAU_KOREAN_MARKERS.includes(alias);
     }
     const languages = [...(kana ? ['ja'] : []), ...(english ? ['en'] : []), ...(korean ? ['ko'] : [])];

@@ -446,6 +446,44 @@ public sealed class UtauTests : IDisposable
         }
     }
 
+    // Issue #4: a VCCV English bank (Hitsune Kumi English's aliases), as Kumi's own guide lays a word out.
+    [Fact]
+    public void AVccvBank_SingsTwinkle_InItsOwnSymbols()
+    {
+        string[] aliases = ["-&", "-tw", "w1", "1ng", "kx", "xl", "tw", "li", "i t", "tx", "sta", "ar-", "-h8", "8I", "I w", "wu", "un", "d3", "3 w", "ut", "yo", "_a"];
+        var bank = UtauVoicebank.Load(Bank("vccv", string.Concat(aliases.Select(a => $"a.wav={a},0,100,-500,60,20\n"))));
+        Assert.True(UtauVccvPhonemizer.IsVccv(bank));
+        Assert.Equal(["en"], bank.Languages);
+        var segments = UtauPhonemizer.Segments(Twinkle(), bank, "utau/vccv");
+        Assert.Equal(["-tw", "w1", "1ng", "kx", "xl", "tw", "w1", "1ng", "kx", "xl", "li", "i t", "tx", "xl", "sta", "ar-",
+            "-h8", "8I", "I w", "wu", "un", "d3", "3 w", "wu", "ut", "yo", "_a", "ar-"], segments.Select(s => s.Oto.Alias));
+        Assert.True(segments[0].Bridge && segments[0].End == 0.5);    // -tw before the first beat
+    }
+
+    [Fact]
+    public async Task ARealVccvVoicebank_SingsTwinkle_InTune()
+    {
+        var voice = Environment.GetEnvironmentVariable("CANTORIA_UTAU_VCCV_VOICE");
+        if (voice is null || !UtauOptions.Built)
+        {
+            return;
+        }
+        var score = Twinkle();
+        var bank = UtauVoicebank.Load(voice);
+        Assert.True(UtauVccvPhonemizer.IsVccv(bank));
+        foreach (var s in UtauPhonemizer.Segments(score, bank, "utau/vccv"))
+        {
+            _output.WriteLine($"{s.Note,3} {s.Start,7:0.000} {s.End,7:0.000}  {s.Oto.Alias}");
+        }
+        using var singer = new UtauSinger(new UtauOptions(voice));
+        var audio = await singer.SingAsync(score);
+        foreach (var r in PitchCheck.Of(audio, score).Where(r => score.Notes[r.Index].Duration >= 0.5))
+        {
+            _output.WriteLine($"note {r.Index}: written {r.Written}, sung {r.Sung:0.00}, voiced {r.Voiced:0%}");
+            Assert.InRange(r.Sung!.Value, r.Written - 0.5, r.Written + 0.5);
+        }
+    }
+
     /// <summary>밥이 좋아 / 꽃 / 국물, a syllable a half second, each line after a rest.</summary>
     private static SungScore Korean()
     {
