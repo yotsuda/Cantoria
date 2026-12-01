@@ -212,7 +212,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   **次の一手: オーナーに「第 1 版で効かない・効きすぎたのは、どの声の pp・ff か」を聞く** (答えが物差しを選ぶ正解)。
 
 **次の一手**:
-- CI は 4 OS とも緑 (2026-12-01)。**残り: release.yml を手で一度動かし、4 つの VSIX を見る** (クロス publish のネイティブが正しく入るのを release で見るのは初めて)。
+- CI は 4 OS とも緑 (2026-12-01)。release.yml を手で動かし (run 46547612168、緑)、4 つの VSIX の中を見た: win32-x64 は PE x64、
+  win32-arm64 は PE ARM64 (sinsy・world・onnxruntime・DirectML とも)、linux-x64 は ELF x86-64、darwin-arm64 は Mach-O ARM64、どれも sinsy-dic つき。
+  **次の版はこのまま出せる** (版を上げるのはオーナーの指示で)。
 - 筆音クミの韓国語・中国語の発音は、話せる人に聞いてもらうまで確かでない (オーナーの耳では歌えている、2026-12-01)。
 - issue #2〜#6 を閉じ、Discussion #1 に「入った」と書くのはオーナー (文案が要れば作る)。
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、
