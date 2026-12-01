@@ -173,8 +173,8 @@ p は息を混ぜ張りを緩める。音量の掛け算は残す。Lily# の変
 
 | エンジン | f (1 で) | p (−1 で) |
 |---|---|---|
-| DiffSinger | tension +4、breathiness −4 dB、voicing +2 dB (energy +4 dB、持つ声はまだない) | tension −3、breathiness +8 dB、voicing −3 dB |
-| UTAU | 包絡の傾き +0.8 (× 3 dB/oct、電力は保つ)、非周期性を 30 % 減らす | 傾き −0.7、息を 30 % 寄せる |
+| DiffSinger | tension +1、breathiness −1 dB、voicing +0.5 dB (energy +1 dB、持つ声はまだない)。2026-12-01 までは +4・−4・+2・+4 (下の §6.3) | tension −3、breathiness +8 dB、voicing −3 dB |
+| UTAU | 包絡の傾き +0.8 (× 3 dB/oct、電力は保つ)、非周期性を 30 % 減らす | 傾き −0.7、息を 10 % 寄せる (2026-12-01 までは 30 %) |
 
   声が持つ入力だけが動く: Nishiren は tension・breathiness・voicing、Chiaki は tension・breathiness、Qixuan は breathiness・voicing、TIGER はなし。
 - **張りの足し算は ±6 で止める** (表情と強弱と合わせて。層 3 の設定は別): Chiaki は tense (+5) なら歌うが、ff と重なった +9 で
@@ -233,6 +233,24 @@ UTAU は録音が一つの強さなので測る手がかりがない。量は固
 次の一手の候補: オーナーの答えで「効かない・効きすぎ」の声が分かったら、それに合う物差しを選ぶ。たとえば向きを含めて
 「pp で囁きに寄りすぎない」を周期性ではなく高域の雑音の割合 (HNR の類) で上限にする、など。
 聞き比べのページ (scratchpad、消えうる): `C:\Users\ytsud\AppData\Local\Temp\claude\a23c98a2af3475fc\7949e885-1d80-401f-83a7-ef2e9b85fe6b\scratchpad\listen\index.html` (第 2 版・第 1 版・表情)。
+
+### 6.3 オーナーの答え (2026-12-01、第 1 版の pp・ff を聞き直して)
+
+- 「どの声も、ff にすると声の特徴が失われがちで、がなった聴きづらい声になる」。「pp は小さい声になる効果が良く出ている」。
+- 「ff は、ユーザーが音量を大きくする意図で書くけど、音量以外の効果が強く出るのは良くない」。「ff の効果はもっと小さめにして、
+  音量を少し大きくするだけの方がよさそう」。張った声は `@tense` と書いたときに出ればよい (「tense の効果はこれでいいのかも」)。
+- 重音テト: 「もともと表現力が貧弱な声だから、あまり効果をかけなくてもいい」。pp は「breathy なノイズの多い音」、
+  ff は「mf からそれほど変化がないから、これはこれで良い」。
+
+**直した (2026-12-01)**: DiffSinger の f の量を約 1/4 に (§6.1 の表)。UTAU の p の息を 0.3 → 0.1 に。UTAU の f はそのまま。
+音量の掛け算 (ff +3 dB) は前のまま。聞き比べ (第 3 版、Qixuan も入れた): この会話の scratchpad の `listen\index.html`
+(`C:\Users\ytsud\AppData\Local\Temp\claude\a23c98a2af3475fc\6239b5b1-8400-49ed-8add-be9206a6f594\scratchpad\listen`、消えうる。
+作り方は同じ folder の `make-v3.ps1`、楽譜は §6.1 の `dyn` の JSON)。
+
+**§6.2 の声ごとにそろえる試みへの意味**: 答えは「ff は声ごとに強すぎる」でなく「どの声でも ff は声を変えすぎ」、pp は
+どの声でも良い、だった。ff を音量中心にしたことで、声ごとに測ってそろえる必要はほぼなくなった。残る問いは Qixuan の pp
+(§6.2 で囁きに寄ると測った。第 1 版のページには Qixuan がなく、オーナーはまだ聞いていない)。ブランチ `wip/dynamics-response` は
+その答えしだいで捨てるか、Qixuan の pp だけのために一部を使う。
 
 ## 7. 進め方
 

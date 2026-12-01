@@ -74,10 +74,11 @@ public sealed class UtauSinger : ISinger, ISingExpressions, ISingDynamics, IDisp
     // How far each expression moves the synthesis at its fullest (a trial, 2026-11-29: to be set by ear).
     private const double BreathyMix = 0.5, BreathOutMix = 0.85, TiltPerOctaveDb = 3, ColourSemitones = 1, CrispDb = 4;
 
-    // How far the dynamics move it, at ff (loud) and pp (soft) (a trial, 2026-11-30: to be set by ear with the
-    // expressions): forte tilts the envelope up and takes breath out of the aperiodicity, piano tilts it down
-    // and mixes breath in. A tilt of 1 is TiltPerOctaveDb.
-    private const double LoudTilt = 0.8, LoudBreathOut = 0.3, SoftTilt = 0.7, SoftBreathMix = 0.3;
+    // How far the dynamics move it, at ff (loud) and pp (soft): forte tilts the envelope up and takes breath
+    // out of the aperiodicity, piano tilts it down and mixes breath in. A tilt of 1 is TiltPerOctaveDb.
+    // The owner's ear (2026-12-01, 重音テト): ff close to mf, which is right (a forte is written to be
+    // louder); pp at a breath mix of 0.3 a noisy, breathy sound, so piano mixes in little breath.
+    private const double LoudTilt = 0.8, LoudBreathOut = 0.3, SoftTilt = 0.7, SoftBreathMix = 0.1;
 
     private static Shapes ShapesOf(SungScore score, int frames, double lead)
     {

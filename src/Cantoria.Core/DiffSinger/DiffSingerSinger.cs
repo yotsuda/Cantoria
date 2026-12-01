@@ -103,11 +103,13 @@ public sealed class DiffSingerSinger : ISinger, ISingParameters, ISingExpression
     private const float BreathyDb = 12, BreathyByVoicingDb = -8, WhisperVoicingDb = -40, WhisperBreathDb = 20,
         BreathOutVoicingDb = -30, BreathOutBreathDb = 10, TensionStep = 5, ColourStep = 0.35f, CrispVelocity = 0.65f;
 
-    // How much the dynamics move it, at ff (loud) and at pp (soft) (a trial, 2026-11-30: to be set by
-    // ear with the expressions above). Only the inputs a voice was trained on are moved: Nishiren
-    // all but energy, Chiaki tension and breath, Qixuan breath and voicing, TIGER none.
-    private const float LoudTension = 4, SoftTension = -3, LoudBreathDb = -4, SoftBreathDb = 8,
-        LoudVoicingDb = 2, SoftVoicingDb = -3, LoudEnergyDb = 4, SoftEnergyDb = -4, TensionMost = 6;
+    // How much the dynamics move it, at ff (loud) and at pp (soft). Only the inputs a voice was trained on
+    // are moved: Nishiren all but energy, Chiaki tension and breath, Qixuan breath and voicing, TIGER none.
+    // The owner's ear (2026-12-01): pp sounded well as a quiet voice; ff, at tension +4 and breath −4 dB,
+    // lost each voice's own character to a harsh, shouted one. A forte is written to be louder, so it now
+    // barely moves the voice and SungLevels makes it louder; a pressed voice is what @tense is for.
+    private const float LoudTension = 1, SoftTension = -3, LoudBreathDb = -1, SoftBreathDb = 8,
+        LoudVoicingDb = 0.5f, SoftVoicingDb = -3, LoudEnergyDb = 1, SoftEnergyDb = -4, TensionMost = 6;
 
     /// <summary>What the expressions the notes write add to a curve the acoustic model is told, a frame
     /// (gender, the variance curves) — or, for velocity, the factor on it; null when none touches it.</summary>
