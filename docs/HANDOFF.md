@@ -218,8 +218,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 - 筆音クミの韓国語・中国語の発音は、話せる人に聞いてもらうまで確かでない (オーナーの耳では歌えている、2026-12-01)。
 - issue #2〜#6 を閉じ、Discussion #1 に「入った」と書くのはオーナー (文案が要れば作る)。
 - **表情の依頼を出した** (2026-12-01、REQUESTS.md の 4、`docs/repro/lilysharp-requests-2026-12-01-expressions.md`)。Lily# が同じ日に入れた
-  (`21891d7a2`)。確かめた (Lily# Core で楽譜を作り Nishiren・TIGER・重音テトで歌った、§10)。残りは **breathOut を息つぎの後の歌い直しの音符へ移す**
-  ことだけ (Lily# の question への答え)。次に `fixed` になったら、それを見て `done` に。楽譜を作るスクリプトは
+  (`21891d7a2`)。確かめた (Lily# Core で楽譜を作り Nishiren・TIGER・重音テトで歌った、§10)。breathOut を息つぎの後の最後の歌い直しへ移すのも
+  入り (`3c61ac177`)、確かめて **done** (2026-12-01、§12)。Lily# ではトラック全体の `lyrics@whisper words { }` も入り、歌詞トラックは名前が必須になった。
+  楽譜を作るスクリプトは
   `scratchpad\expr4\sung.cs` (`dotnet run --file sung.cs -- x.lys x.json`、Lily# Core を `#:project` で参照。消えうる)。
   強弱の声ごとの調整 (expressions §6.2) は別に続く。
 0. **utau と sinsy の仕上げ**: utau の CI は 3 OS とも緑 (2026-11-28)。CVVC・英語 (X-SAMPA CVVC) は済んだ。残りの候補は音源の配布 (波音リツ)、英語の VCCV (筆音クミ)・ARPAsing、解析の disk cache (オーナーが選ぶ)。sinsy は push 後の CI (3 OS) と `macOS singing` (mac.yml、上の「Mac で最適に歌う準備」) を見る。sinsy の声はオーナーが聞いた (日本語に聴こえる)。拡張を F5 で動かし、

@@ -171,3 +171,14 @@ A voice that cannot sing a word says so at the syllable, and sings the rest.
   トラックに書いた一回きりの語（breathOut・crisp・kobushi）も、そのブロックの全部の音節にかかります。
 - **ついでに決まったこと**（オーナー、Lily# `3c61ac177`）: Lily# の歌詞のトラックは**名前が必須**になりました。`lyrics { … }` は書けません。
   Cantoria の文書や例で Lily# の歌詞を書くときは、`lyrics words { … }` のように名前を付けてください。
+
+## 12. Cantoria の確かめ（2026-12-01）— done
+
+Lily# `3c61ac177` の `SungVoices` と、`LyricExpressionsTests` の歌い直しの 3 件をコードで見ました。そのうえで Lily# Core に .lys を読ませ
+(`ゆ き@whisper@crisp@kobushi@breathOut _ _ | な`、`g4@breath a4@breath g4`)、歌う楽譜を作りました。
+
+- 「き」の最初の音符は `whisper, crisp, kobushi` でした。歌い直しの 1 つ目は `whisper`、最後は `whisper, breathOut` です。「な」には何も載りません。
+- diffsinger/Nishiren と utau/重音テトが、何も言わずに歌いました。
+
+これで依頼 4 は done にします。トラック全体の書き方 `lyrics@whisper words { }` と名前の必須化は、Cantoria の文書 (expressions §5) にも書きました。
+Cantoria には歌詞の .lys の例はないので、ほかに直す所はありません。

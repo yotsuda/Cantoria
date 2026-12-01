@@ -105,7 +105,9 @@ LyricVerse = 'verse' , … Integer … , { '@' , ExpressionName } , '{' , { Lyri
 - 連ねる: `き@whisper@breathOut`。音符の `@` の連ね方と同じ。
 - **音節の語はその音節だけ**。メリスマで音節が何音もまたぐときは、その全部 (`@breathOut` は最後の音の終わり)。
 - **ブロックの語はブロック全体**: `verse 2@whisper { … }` — 2 番を全部囁きで。ブロックを持たない歌詞の行には、その行の頭
-  (`lyrics … sings lead@whisper { … }` の形。正確な位置は Lily# が決める)。
+  (`lyrics … sings lead@whisper { … }` の形。正確な位置は Lily# が決める)。**決まった** (オーナー、Lily# `efb85b1af`、2026-12-01):
+  `lyrics` の語にくっつける `lyrics@whisper words { … }`。トラック → verse → 音節の順に内側が勝つ。Lily# の歌詞トラックは名前が必須
+  (`lyrics words { … }`、`3c61ac177`)。
 - 重なり: 同じ軸なら音節が勝つ (`verse 2@whisper { … こ@breathy … }` の「こ」は息まじり)。`き@ord` はブロックの状態を
   その音節だけ外す。軸の違う語は重なる (`@whisper` のブロックの中の `@crisp`)。
 - 単語の途中の音節 (`Twin- kle`) にも付く。音節ごとに書く。
