@@ -226,6 +226,8 @@ describe('the engine\'s wire', () => {
         assert.deepEqual(utauLanguagesOf(['か', '{ -']), ['ja', 'en']);
         assert.deepEqual(utauLanguagesOf(['- eo', 'a k']), ['ko']);     // a Korean CVVC bank (Hitsune Kumi)
         assert.deepEqual(utauLanguagesOf(['ka']), ['ja']);
+        assert.deepEqual(utauLanguagesOf(['-&', 'a b']), ['en']);       // VCCV English (Hitsune Kumi English)
+        assert.deepEqual(utauLanguagesOf(['- zhi', 'a b']), ['zh']);    // JOAN & OSCAR Chinese (Hitsune Kumi Chinese)
         assert.equal(utauText(new Uint8Array([0xef, 0xbb, 0xbf, 0xe3, 0x81, 0x82])), 'あ');   // UTF-8, its BOM dropped
         assert.deepEqual(utauVoicesIn('nowhere', dirs, () => [], exists, join), []);
         assert.equal(defaultUtauFolder('/home/u', join), '/home/u/Cantoria/UTAU');

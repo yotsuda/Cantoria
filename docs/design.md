@@ -267,6 +267,27 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   VC alias is tried from the whole vowel, then without its glide (`ya` `a`, `weo` `eo`, `eui` `i`).
   Kumi Korean (`C:\Tools\utau\Kumi - Korean`, four pitches by `prefix.map`) sang every note within
   0.03 semitone (`CANTORIA_UTAU_KOREAN_VOICE`). Not yet heard by the owner.
+- **Mandarin** (`UtauChinesePhonemizer`, issue #4, for a Chinese CVVC bank of the "JOAN & OSCAR"
+  list as Hitsune Kumi Chinese lays it out; told by `- zhi` or `h-i`, not `- zi`, which Kumi Korean
+  has for English): Han characters are read by the word they stand in, as for a DiffSinger voice
+  (`ChinesePhonemizer.Read`, then `Pinyin`), pinyin as written, toneless with ü as v. Each syllable
+  is one recording of its pinyin (`- ba` after silence, `ba`; `lv`); one with no consonant from the
+  final before (`wo ai`). Before a consonant the bridge from the final before (`ai n`, `ei j`; into
+  a syllable spelled with y or w, the syllable itself, then `y` or `w`: `eng y` before `you`) takes
+  the end of the sound before, as the Japanese CVVC bridge does. A final is named as it is spelled
+  with no consonant (`bian` `yan`, `gui` `wei`, `jun` `yuen`, `bo` `wo`, `zhi` `h-i`, `zi` `-i`),
+  else by the vowel it ends on (`wa` `a`, `yao` `ao`). A phrase ends on `yi R`. The tones are the
+  score's pitches. Kumi Chinese sang 我爱你 / 北京 / 朋友 / 长城 within 0.03 semitone
+  (`CANTORIA_UTAU_CHINESE_VOICE`). Not yet heard by the owner.
+- **Reading order**: a folder's own `oto.ini` is read before those of the folders in it. Kumi
+  Chinese's `_CV\Presamp oto\oto.ini` (a copy for Classic UTAU, its recordings not beside it) sorted
+  before `_CV\oto.ini` by name, and its first alias `- wo` named a recording that is not there.
+- **Fetching Kumi** (2026-12-01): its three banks are OneDrive shares (`1drv.ms`), now on
+  SharePoint (`my.microsoftpersonalcontent.com`). The shares API at `api.onedrive.com` answers 401;
+  an anonymous token from `api-badgerp.svc.ms/v1.0/token` (the web viewer's) opens
+  `…/_api/v2.0/shares/u!<base64url of the link>/driveitem`, whose `@content.downloadUrl` fetches
+  the zip (Korean 334 MB, Chinese 803 MB, English 1.19 GB). The script is not kept in the repository;
+  offering Kumi through `fetch` would rest on that undocumented token.
 - **English** (`UtauEnglishPhonemizer`, for X-SAMPA CVVC banks laid out as Kasane Teto English): a
   word is read as the CMU dictionary lists it, else by the model trained on it (`EnglishG2p`, what a
   DiffSinger voice falls back on), dealt over its notes a vowel each (`EnglishPhonemizer.Deal`), and
@@ -350,7 +371,8 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
   consonant) and sings it wherever `cantoria_world` is built, so the CI sings on all three
   platforms with no voicebank fetched; `CANTORIA_UTAU_VOICE` (a voicebank's folder) adds a real one,
   and `CANTORIA_UTAU_ENGLISH_VOICE` an English one singing Twinkle (its recordings in the test's output),
-  `CANTORIA_UTAU_KOREAN_VOICE` a Korean one, `CANTORIA_UTAU_VCCV_VOICE` a VCCV English one.
+  `CANTORIA_UTAU_KOREAN_VOICE` a Korean one, `CANTORIA_UTAU_VCCV_VOICE` a VCCV English one,
+  `CANTORIA_UTAU_CHINESE_VOICE` a Chinese one.
 - Not yet: ARPAsing, the bank's own pitch modulation, flags, a disk cache of the
   analyses (each recording is analysed again in a new process), offering a voicebank for download.
 

@@ -186,9 +186,9 @@ public sealed class UtauSinger : ISinger, ISingExpressions, ISingDynamics, IDisp
     public static Said? LanguageProblem(SungScore score) => score.Language switch
     {
         "ja" => NeutrinoMusicXml.NotKanaProblem(score, "UTAU"),
-        "en" or "ko" => null,
-        _ => Said.Of(SaidKind.Language, $"UTAU sings Japanese (kana), English and Korean, and these words are {score.Language}",
-            null, ("language", score.Language), ("sung", new[] { "ja", "en", "ko" })),
+        "en" or "ko" or "zh" => null,
+        _ => Said.Of(SaidKind.Language, $"UTAU sings Japanese (kana), English, Korean and Mandarin, and these words are {score.Language}",
+            null, ("language", score.Language), ("sung", new[] { "ja", "en", "ko", "zh" })),
     };
 
     private SungAudio Sing(SungScore score, CancellationToken ct)

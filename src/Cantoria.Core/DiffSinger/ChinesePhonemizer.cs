@@ -135,6 +135,39 @@ public static class ChinesePhonemizer
         }
     }
 
+    /// <summary>The toneless pinyin of one note's syllable, a syllable each: its Han characters read as
+    /// <paramref name="readings"/> says (<see cref="Read"/>; null: each alone), its pinyin as written. A character
+    /// the table does not read is null.</summary>
+    public static List<string?> Pinyin(string syllable, string?[]? readings = null)
+    {
+        var pinyin = new List<string?>();
+        var text = Toneless(syllable);
+        int han = 0;
+        for (int i = 0; i < text.Length;)
+        {
+            if (IsHan(text[i]))
+            {
+                pinyin.Add(readings is not null && han < readings.Length ? readings[han] : Reading(text[i]));
+                han++;
+                i++;
+            }
+            else if (char.IsAsciiLetterLower(text[i]))
+            {
+                int start = i;
+                while (i < text.Length && char.IsAsciiLetterLower(text[i]))
+                {
+                    i++;
+                }
+                pinyin.Add(text[start..i]);
+            }
+            else
+            {
+                i++;
+            }
+        }
+        return pinyin;
+    }
+
     private static bool IsHan(char c) => c is >= '㐀' and <= '鿿';
 
     /// <summary>Lower case, no tone marks, ü as v. Han characters pass through.</summary>

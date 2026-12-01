@@ -74,8 +74,10 @@ that `VoiceOffers` can pin by SHA-256:
   readme). **Teto** is the best-known voice and individuals may sell songs, but its terms forbid
   redistribution; offering it means reading "fetch from the official URL" as not distribution,
   better asked of TWINDRILL first.
-- **English, Mandarin, Korean: Hitsune Kumi**, if a OneDrive share can be fetched as a file
-  (the shares API can, untested). Teto English is the other English choice, under Teto's terms.
+- **English, Mandarin, Korean: Hitsune Kumi**, if a OneDrive share can be fetched as a file.
+  2026-12-01: the shares API answers 401, but the web viewer's anonymous token fetches all three
+  (design.md §3.5, "Fetching Kumi"); Cantoria sings all three since (issue #4). The Chinese bank's
+  `使用规约.txt` is the same terms as the site's. Teto English is the other English choice, under Teto's terms.
 - Each bank's style (CV, VCV, CVVC, VCCV, ARPAsing) needs its own phonemizer; OpenUtau (MIT) has
   them. Kumi zh names OpenUtau's "JOAN & OSCAR" list, Kumi ko its "CVC KOR" phonemizer, Kumi en
   the VCCV English phonemizer with `envccv.yaml` (github.com/mmemim/OU-EN-VCCV-Custom-Dictionary).

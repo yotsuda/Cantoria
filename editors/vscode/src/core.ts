@@ -405,16 +405,22 @@ export const UTAU_VCCV_MARKERS = ['-&', '_l&'];
 /** The aliases that say an UTAU voicebank sings Korean (UtauKoreanPhonemizer.Markers): ㅓ and ㅡ from silence. */
 export const UTAU_KOREAN_MARKERS = ['- eo', '- eu'];
 
+/** The aliases that say an UTAU voicebank sings Mandarin (UtauChinesePhonemizer.Markers): zhi from silence, the
+ *  final of zhi alone. */
+export const UTAU_CHINESE_MARKERS = ['- zhi', 'h-i'];
+
 /** The languages a voicebank of these aliases sings, as the program reads them (UtauVoicebank.LanguagesOf):
- *  `ja` where an alias is kana, `en` where one is an English marker, `ko` a Korean one; `ja` where none. */
+ *  `ja` where an alias is kana, `en` where one is an English marker, `ko` a Korean one, `zh` a Chinese one;
+ *  `ja` where none. */
 export function utauLanguagesOf(aliases: Iterable<string>): string[] {
-    let kana = false, english = false, korean = false;
+    let kana = false, english = false, korean = false, chinese = false;
     for (const alias of aliases) {
         kana ||= /[ぁ-ヿ]/.test(alias);
         english ||= UTAU_ENGLISH_MARKERS.includes(alias) || UTAU_VCCV_MARKERS.includes(alias);
         korean ||= UTAU_KOREAN_MARKERS.includes(alias);
+        chinese ||= UTAU_CHINESE_MARKERS.includes(alias);
     }
-    const languages = [...(kana ? ['ja'] : []), ...(english ? ['en'] : []), ...(korean ? ['ko'] : [])];
+    const languages = [...(kana ? ['ja'] : []), ...(english ? ['en'] : []), ...(korean ? ['ko'] : []), ...(chinese ? ['zh'] : [])];
     return languages.length > 0 ? languages : ['ja'];
 }
 

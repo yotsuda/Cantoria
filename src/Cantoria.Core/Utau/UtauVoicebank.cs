@@ -52,20 +52,23 @@ public sealed class UtauVoicebank
     /// <summary>The languages a voicebank of these aliases sings: <c>ja</c> where an alias is kana, <c>en</c> where it
     /// has one of an English CVVC bank's (<see cref="UtauEnglishPhonemizer.Markers"/>) or a VCCV English bank's
     /// (<see cref="UtauVccvPhonemizer.Markers"/>), <c>ko</c> one of a Korean
-    /// bank's (<see cref="UtauKoreanPhonemizer.Markers"/>); <c>ja</c> where none (a bank of romaji aliases).</summary>
+    /// bank's (<see cref="UtauKoreanPhonemizer.Markers"/>), <c>zh</c> one of a Chinese bank's
+    /// (<see cref="UtauChinesePhonemizer.Markers"/>); <c>ja</c> where none (a bank of romaji aliases).</summary>
     public static IReadOnlyList<string> LanguagesOf(IEnumerable<string> aliases)
     {
-        bool kana = false, english = false, korean = false;
+        bool kana = false, english = false, korean = false, chinese = false;
         foreach (var alias in aliases)
         {
             kana |= alias.Any(c => c is >= 'ぁ' and <= 'ヿ');
             english |= UtauEnglishPhonemizer.Markers.Contains(alias) || UtauVccvPhonemizer.Markers.Contains(alias);
             korean |= UtauKoreanPhonemizer.Markers.Contains(alias);
+            chinese |= UtauChinesePhonemizer.Markers.Contains(alias);
         }
         var languages = new List<string>();
         if (kana) { languages.Add("ja"); }
         if (english) { languages.Add("en"); }
         if (korean) { languages.Add("ko"); }
+        if (chinese) { languages.Add("zh"); }
         return languages.Count > 0 ? languages : ["ja"];
     }
 
@@ -88,10 +91,12 @@ public sealed class UtauVoicebank
     /// <exception cref="SingerException">It has no <c>oto.ini</c>.</exception>
     public static UtauVoicebank Load(string folder)
     {
+        // A folder's own oto.ini before those of the folders in it (Hitsune Kumi Chinese's _CV\oto.ini before its
+        // _CV\Presamp oto\oto.ini, a copy for Classic UTAU whose recordings are not beside it).
         var otos = Directory.EnumerateFiles(folder, "oto.ini", UtauOptions.NoCase)
             .Concat(Directory.EnumerateDirectories(folder).Order(StringComparer.Ordinal)
                 .SelectMany(d => Directory.EnumerateFiles(d, "oto.ini", new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, RecurseSubdirectories = true })
-                    .Order(StringComparer.Ordinal)))
+                    .OrderBy(f => f.Count(c => c == Path.DirectorySeparatorChar)).ThenBy(f => f, StringComparer.Ordinal)))
             .ToList();
         if (otos.Count == 0)
         {

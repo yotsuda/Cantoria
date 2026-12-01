@@ -242,7 +242,8 @@ public sealed class UtauTests : IDisposable
     {
         Assert.Equal(["ja"], Vcv().Languages);
         Assert.Equal(["ja", "en"], UtauVoicebank.LanguagesOf(["か", "- @"]));
-        Assert.Contains("these words are zh", UtauSinger.LanguageProblem(new SungScore([new SungNote(0, 1, 60, "好")], Language: "zh"))!.Message);
+        Assert.Contains("these words are la", UtauSinger.LanguageProblem(new SungScore([new SungNote(0, 1, 60, "ave")], Language: "la"))!.Message);
+        Assert.Null(UtauSinger.LanguageProblem(new SungScore([new SungNote(0, 1, 60, "好")], Language: "zh")));
         Assert.Null(UtauSinger.LanguageProblem(new SungScore([new SungNote(0, 1, 60, "star")], Language: "en")));
         if (!UtauOptions.Built)
         {
@@ -484,6 +485,76 @@ public sealed class UtauTests : IDisposable
         }
     }
 
+    /// <summary>我爱你 / 北京 / 朋友 / 长城, a syllable a half second, each line after a rest.</summary>
+    private static SungScore Chinese()
+    {
+        string[][] lines = [["我", "爱", "你"], ["北", "京"], ["朋", "友"], ["长", "城"]];
+        var notes = new List<SungNote>();
+        double t = 0.5;
+        foreach (var line in lines)
+        {
+            foreach (var syllable in line)
+            {
+                notes.Add(new SungNote(t, 0.5, 64, syllable));
+                t += 0.5;
+            }
+            t += 0.5;
+        }
+        return new SungScore(notes, Language: "zh");
+    }
+
+    // Issue #4: a Chinese CVVC bank of the JOAN & OSCAR list (Hitsune Kumi Chinese's aliases).
+    [Fact]
+    public void AChineseCvvcBank_SingsPinyin_BridgedFromEachFinalAsSpelledAlone()
+    {
+        string[] aliases = ["- wo", "wo ai", "ai n", "ni", "yi R", "- bei", "ei j", "jing", "ying R", "- peng", "eng y", "you", "you R",
+            "- chang", "ang ch", "cheng", "eng R"];
+        var bank = UtauVoicebank.Load(Bank("zh", string.Concat(aliases.Select(a => $"a.wav={a},0,100,-500,60,20\n")) + "a.wav=- zhi,0,100,-500,60,20\n"));
+        Assert.Equal(["zh"], bank.Languages);
+        // 长城 is read chang by the word (ChinesePhonemizer.Read), 友 you bridged from peng's eng by y.
+        Assert.Equal(aliases, UtauPhonemizer.Segments(Chinese(), bank, "utau/zh").Select(s => s.Oto.Alias));
+        Assert.Equal(("b", "yan"), UtauChinesePhonemizer.Split("bian"));
+        Assert.Equal(("g", "wei"), UtauChinesePhonemizer.Split("gui"));
+        Assert.Equal(("j", "yuen"), UtauChinesePhonemizer.Split("jun"));
+        Assert.Equal(("l", "yu"), UtauChinesePhonemizer.Split("lv"));
+        Assert.Equal(("zh", "h-i"), UtauChinesePhonemizer.Split("zhi"));
+        Assert.Equal(("b", "wo"), UtauChinesePhonemizer.Split("bo"));
+        Assert.Equal(("", "an"), UtauChinesePhonemizer.Split("an"));
+    }
+
+    // A folder's own oto.ini is read before those of the folders in it, whatever their names.
+    [Fact]
+    public void AFoldersOwnOtoIni_IsReadBeforeTheOnesBelowIt()
+    {
+        var folder = Bank("order", "a.wav=- a,0,100,-500,60,20\n", sub: "_CV");
+        var below = Path.Combine(folder, "_CV", "Presamp oto");
+        Directory.CreateDirectory(below);
+        File.WriteAllText(Path.Combine(below, "oto.ini"), "a.wav=- a,5,100,-500,60,20\n");
+        Assert.Equal(Path.Combine(folder, "_CV", "a.wav"), UtauVoicebank.Load(folder).Get("- a")!.File);
+    }
+
+    [Fact]
+    public async Task ARealChineseVoicebank_SingsInTune()
+    {
+        var voice = Environment.GetEnvironmentVariable("CANTORIA_UTAU_CHINESE_VOICE");
+        if (voice is null || !UtauOptions.Built)
+        {
+            return;
+        }
+        var score = Chinese();
+        foreach (var s in UtauPhonemizer.Segments(score, UtauVoicebank.Load(voice), "utau/zh"))
+        {
+            _output.WriteLine($"{s.Note,3} {s.Start,7:0.000} {s.End,7:0.000}  {s.Oto.Alias}");
+        }
+        using var singer = new UtauSinger(new UtauOptions(voice));
+        var audio = await singer.SingAsync(score);
+        foreach (var r in PitchCheck.Of(audio, score))
+        {
+            _output.WriteLine($"note {r.Index}: written {r.Written}, sung {r.Sung:0.00}, voiced {r.Voiced:0%}");
+            Assert.InRange(r.Sung!.Value, r.Written - 0.5, r.Written + 0.5);
+        }
+    }
+
     /// <summary>밥이 좋아 / 꽃 / 국물, a syllable a half second, each line after a rest.</summary>
     private static SungScore Korean()
     {
@@ -510,6 +581,7 @@ public sealed class UtauTests : IDisposable
         var bank = UtauVoicebank.Load(Bank("kr", string.Concat(aliases.Select(a => $"a.wav={a},0,100,-500,60,20\n"))));
         Assert.Equal(["ko"], UtauVoicebank.LanguagesOf(["- eo", "a k"]));
         Assert.Equal(["ja", "ko"], UtauVoicebank.LanguagesOf(["- か", "- eu"]));
+        Assert.Equal(["ko"], UtauVoicebank.LanguagesOf(["- eo", "- zi"]));    // Kumi Korean's English z is not Mandarin
         var segments = UtauPhonemizer.Segments(Korean(), bank, "utau/kr");
         // 밥이 바비 and 좋아 조아 (KoreanPhonemizer.Carry); 꽃's ㅊ ends as t; 국물 궁물, its ㄹ ending the line.
         Assert.Equal(["- ba", "a b", "bi", "i j", "jo", "o a", "a R", "- ggo", "ot", "- gu", "u ng", "mu", "ul"], segments.Select(s => s.Oto.Alias));

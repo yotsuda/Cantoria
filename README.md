@@ -53,7 +53,8 @@ that is the one thing this library adds.
     recorded at several pitches; English with an English CVVC bank in X-SAMPA
     (Kasane Teto English) or a VCCV English bank (Hitsune Kumi English), its words read as the DiffSinger voices read a word their
     dictionary lacks; Korean from Hangul with a Korean CVVC bank in romanised aliases
-    (Hitsune Kumi Korean). The voicebank folders are in the UTAU voices
+    (Hitsune Kumi Korean); Mandarin from Han characters or pinyin with a Chinese CVVC bank of the
+    JOAN & OSCAR list (Hitsune Kumi Chinese). The voicebank folders are in the UTAU voices
     folder (`--utau-dir`, default `~/Cantoria/UTAU`). Each voicebank is its
     author's, under its own terms.
 
