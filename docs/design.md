@@ -419,7 +419,10 @@ A voice is `engine/name`; a bare name is NEUTRINO's. The folders come from the
 options, else the environment (`CANTORIA_NEUTRINO_DIR`, `CANTORIA_VOICES_DIR`,
 `CANTORIA_VOCODER_DIR`), else `cantoria.json` in the user's config folder
 (`%APPDATA%\cantoria` on Windows, `~/.config/cantoria` elsewhere: `neutrino.folder`,
-`diffsinger.voices`, `diffsinger.vocoder`). `--provider auto|cpu|directml|coreml` picks where
+`diffsinger.voices`, `diffsinger.vocoder`, `sinsy.voices`, `utau.voices`, `voicevox.url`,
+`default.female`, `default.male`). The VS Code extension writes its settings there too, each one
+that is set, so the program run by itself finds the voices the extension does (Lily#'s tools for
+another AI app ask `cantoria voices --json`). `--provider auto|cpu|directml|coreml` picks where
 a DiffSinger voice's models run (§3.2; `--cpu` is `cpu` for every engine). NEUTRINO runs on
 Windows only. Exit codes: 0 sung, 1 the backend failed (its message on stderr), 2 bad
 arguments, score or settings, 3 (`plan` only) something asked for has no singer. `sing`

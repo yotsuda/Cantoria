@@ -11,9 +11,34 @@ import {
     planAsked, planLine, planOfNoOne,
     cancelLine, defaultVoiceFor, firstOfGender, genderOfWord, requestLine, resolveSinger, rid, scoreProblems, serveArgs, speakerOf, splitVoiceId, voiceEntriesIn, voiceId, voiceKey, voicesFolderProblems, voicesIn, voicevoxEntriesFrom, vsixTarget,
     findEngines, VoiceOffer, defaultVoicesFolder, fetchLine, offerDetail, offerRows, defaultSinsyFolder, sinsyEntriesIn, sinsyVoicesIn, defaultUtauFolder, utauAliasesIn, utauEntriesIn, utauLanguagesOf, utauVoicesIn, utauText,
-    voiceFileOf, voiceLanguagesOf,
+    voiceFileOf, voiceLanguagesOf, programSettingsFolder, programSettingsText, VOICEVOX_URL,
 } from '../src/core';
 import { DIFFSINGER_GENDERS, diffSingerGender } from '../src/diffSingerGenders';
+
+// Lily#'s request 2026-12-02: its voice list asks the program, which read only the environment and cantoria.json —
+// the folders were the extension's settings alone.
+describe('the settings the program reads too', () => {
+    const none = { neutrinoFolder: '', voicesFolder: '', vocoderFolder: '', sinsyFolder: '', utauFolder: '', voicevoxUrl: VOICEVOX_URL, defaultFemale: '', defaultMale: '' };
+    it('are written into cantoria.json, a setting that is set winning and the file\'s other keys kept', () => {
+        const text = programSettingsText(undefined, { ...none, neutrinoFolder: 'C:\\NEUTRINO', voicesFolder: 'C:\\voices', defaultFemale: 'neutrino/MERROW' });
+        assert.deepEqual(JSON.parse(text!), { neutrino: { folder: 'C:\\NEUTRINO' }, diffsinger: { voices: 'C:\\voices' }, default: { female: 'neutrino/MERROW' } });
+        const mine = '{ "diffsinger": { "voices": "D:\\\\old", "vocoder": "D:\\\\vocoder" }, "mine": 1 }';
+        assert.deepEqual(JSON.parse(programSettingsText(mine, { ...none, voicesFolder: 'C:\\voices', voicevoxUrl: 'http://127.0.0.1:50121' })!),
+            { diffsinger: { voices: 'C:\\voices', vocoder: 'D:\\vocoder' }, mine: 1, voicevox: { url: 'http://127.0.0.1:50121' } });
+    });
+    it('leave the file alone when nothing changes, or when it is not JSON the extension can read', () => {
+        assert.equal(programSettingsText(undefined, none), undefined);
+        assert.equal(programSettingsText('{ "neutrino": { "folder": "C:\\\\N" } }', { ...none, neutrinoFolder: 'C:\\N' }), undefined);
+        assert.equal(programSettingsText('{ broken', { ...none, neutrinoFolder: 'C:\\N' }), undefined);
+        assert.equal(programSettingsText('[1]', { ...none, neutrinoFolder: 'C:\\N' }), undefined);
+    });
+    it('are where the program reads them', () => {
+        const join = (...p: string[]) => p.join('/');
+        assert.equal(programSettingsFolder('win32', { APPDATA: 'C:/Users/u/AppData/Roaming' }, 'C:/Users/u', join), 'C:/Users/u/AppData/Roaming/cantoria');
+        assert.equal(programSettingsFolder('linux', {}, '/home/u', join), '/home/u/.config/cantoria');
+        assert.equal(programSettingsFolder('darwin', { XDG_CONFIG_HOME: '/x' }, '/Users/u', join), '/x/cantoria');
+    });
+});
 import { VOICEVOX_GENDERS, voicevoxGender } from '../src/voicevoxGenders';
 
 const join = (...parts: string[]) => parts.join('\\');

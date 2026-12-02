@@ -17,7 +17,7 @@ import {
     PlanAsk, SingParameter, SingProgress, SingerPlan, planAsked, planOfNoOne,
     CantoriaScore, DefaultVoices, ENGINES, EngineName, VOICEVOX_URL, VoiceEntry, VoiceGender, defaultVoiceFor, diffSingerEntriesIn, diffSingerVoicesIn, findEngines, languageProblem, missingProgramNote, needsVoicevox, neutrinoFolderProblems, voicevoxRunIn, programCandidates,
     resolveSinger, SingError, scoreProblems, splitVoiceId, voiceEntriesIn, voiceId, voicesFolderProblems, voicesIn,
-    VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, defaultUtauFolder, utauEntriesIn, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
+    VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, programSettingsFolder, programSettingsText, defaultUtauFolder, utauEntriesIn, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
 } from './core';
 import { Engine, EngineSetup, RenderedVoice } from './engine';
 import { VoicevoxServer } from './voicevox';
@@ -139,6 +139,25 @@ function voices(): VoiceEntry[] {
         ...sinsyEntriesIn(sinsyFolder(), listDirs, listFiles, fs.existsSync, path.join),
         ...utauEntriesIn(utauFolder(), listDirs, listFiles, fs.existsSync, path.join, readBytesOr),
     ];
+}
+
+/** The settings written into the program's `cantoria.json` too (programSettingsText), so that the program run by
+ *  itself finds the voices the extension does. What cannot be written is said in the output, and nothing else. */
+function writeProgramSettings(): void {
+    const folder = programSettingsFolder(process.platform, process.env, os.homedir(), path.join);
+    const file = path.join(folder, 'cantoria.json');
+    const text = programSettingsText(readTextOr(file), {
+        neutrinoFolder: neutrinoFolder(), voicesFolder: voicesFolder(), vocoderFolder: vocoderFolder(),
+        sinsyFolder: settings().get<string>('sinsy.voicesFolder', '').trim(), utauFolder: settings().get<string>('utau.voicesFolder', '').trim(),
+        voicevoxUrl: voicevoxUrl(), defaultFemale: defaultVoices().female.trim(), defaultMale: defaultVoices().male.trim(),
+    });
+    if (text === undefined) { return; }
+    try {
+        fs.mkdirSync(folder, { recursive: true });
+        fs.writeFileSync(file, text, 'utf8');
+    } catch (e) {
+        output.appendLine(`settings: ${file} could not be written: ${(e as Error).message}`);
+    }
 }
 
 /** The `cantoria` program: the first candidate that exists (the bare name is trusted to the PATH). */
@@ -584,10 +603,13 @@ export function activate(context: vscode.ExtensionContext): CantoriaApi {
                 release();
             }
             if (['voicevox.address', 'voicevox.installFolder', 'general.useGPU'].some(s => e.affectsConfiguration('cantoria.' + s))) { voicevox.changed(); }
+            if (['neutrino.installFolder', 'diffsinger.voicesFolder', 'diffsinger.vocoderFolder', 'sinsy.voicesFolder', 'utau.voicesFolder', 'voicevox.address',
+                'general.defaultFemaleVoice', 'general.defaultMaleVoice'].some(s => e.affectsConfiguration('cantoria.' + s))) { writeProgramSettings(); }
         }),
         { dispose: release },
         { dispose: () => voicevox.dispose() },
     );
+    writeProgramSettings();
     const version = String((context.extension.packageJSON as { version?: string }).version ?? '0');
     return Object.freeze<CantoriaApi>({
         version,

@@ -375,6 +375,57 @@ export function defaultUtauFolder(home: string, join: (...parts: string[]) => st
     return join(home, 'Cantoria', 'UTAU');
 }
 
+/** The extension's settings the program reads from `cantoria.json` too: each `''` when not set. */
+export interface ProgramSettings {
+    neutrinoFolder: string; voicesFolder: string; vocoderFolder: string; sinsyFolder: string; utauFolder: string;
+    voicevoxUrl: string; defaultFemale: string; defaultMale: string;
+}
+
+/** The folder of the program's `cantoria.json`, as .NET's ApplicationData has it: `%APPDATA%\cantoria` on
+ *  Windows, `$XDG_CONFIG_HOME/cantoria` (else `~/.config/cantoria`) elsewhere. */
+export function programSettingsFolder(platform: string, env: Readonly<Record<string, string | undefined>>, home: string,
+    join: (...parts: string[]) => string): string {
+    const root = platform === 'win32' ? env.APPDATA ?? join(home, 'AppData', 'Roaming') : env.XDG_CONFIG_HOME || join(home, '.config');
+    return join(root, 'cantoria');
+}
+
+/**
+ * `cantoria.json` with the extension's settings written in (the program's `Engines.Configure` reads it), so that
+ * the program run by itself — `cantoria voices`, by Lily#'s tools for another AI app — finds the voices the
+ * extension does (Lily#'s request 2026-12-02: its voice list asked the program, and the folders were the
+ * extension's settings alone). A setting that is set wins; one not set leaves what the file says, and the
+ * file's other keys stay. The new text, or undefined when nothing changes — or when the file is not JSON
+ * the extension can read, which it does not write over.
+ */
+export function programSettingsText(current: string | undefined, s: ProgramSettings): string | undefined {
+    let json: Record<string, unknown>;
+    try {
+        const parsed: unknown = current === undefined || current.trim() === '' ? {} : JSON.parse(current);
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) { return undefined; }
+        json = parsed as Record<string, unknown>;
+    } catch {
+        return undefined;
+    }
+    let changed = false;
+    const put = (section: string, key: string, value: string) => {
+        if (value.trim() === '') { return; }
+        const old = json[section];
+        const at = typeof old === 'object' && old !== null && !Array.isArray(old) ? old as Record<string, unknown> : {};
+        if (at[key] === value) { return; }
+        json[section] = { ...at, [key]: value };
+        changed = true;
+    };
+    put('neutrino', 'folder', s.neutrinoFolder);
+    put('diffsinger', 'voices', s.voicesFolder);
+    put('diffsinger', 'vocoder', s.vocoderFolder);
+    put('sinsy', 'voices', s.sinsyFolder);
+    put('utau', 'voices', s.utauFolder);
+    put('voicevox', 'url', s.voicevoxUrl === VOICEVOX_URL ? '' : s.voicevoxUrl);
+    put('default', 'female', s.defaultFemale);
+    put('default', 'male', s.defaultMale);
+    return changed ? JSON.stringify(json, null, 2) + '\n' : undefined;
+}
+
 /** The UTAU voicebanks in a folder, by name, as the program lists them (UtauOptions.Voices): each
  *  folder in it with an `oto.ini` in it or in one of its folders (the name matched whatever its case),
  *  sorted by UTF-16 code unit. */
