@@ -137,7 +137,7 @@ static int Help(int code)
 
         The folders are taken from the options, else the environment (CANTORIA_NEUTRINO_DIR,
         CANTORIA_VOICES_DIR, CANTORIA_VOCODER_DIR, CANTORIA_SINSY_DIR, CANTORIA_UTAU_DIR), else cantoria.json in the user's
-        config folder (%APPDATA%\cantoria on Windows, ~/.config/cantoria elsewhere: "neutrino": {"folder": …},
+        config folder (%APPDATA%\Cantoria on Windows, ~/.config/cantoria elsewhere: "neutrino": {"folder": …},
         "diffsinger": {"voices": …, "vocoder": …}, "sinsy": {"voices": …}, "utau": {"voices": …}). NEUTRINO runs on Windows only. The score format
         is documented in README.md.
 

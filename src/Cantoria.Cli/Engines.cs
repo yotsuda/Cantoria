@@ -58,7 +58,7 @@ sealed class Engines
     /// The folders from the options, else the environment (<c>CANTORIA_NEUTRINO_DIR</c>,
     /// <c>CANTORIA_VOICES_DIR</c>, <c>CANTORIA_VOCODER_DIR</c>, <c>CANTORIA_SINSY_DIR</c>, <c>CANTORIA_UTAU_DIR</c>), else <c>cantoria.json</c> in the
     /// user's config folder (<c>neutrino.folder</c>, <c>diffsinger.voices</c>, <c>diffsinger.vocoder</c>, <c>sinsy.voices</c>, <c>utau.voices</c>;
-    /// <c>%APPDATA%\cantoria</c> on Windows, <c>~/.config/cantoria</c> elsewhere). NEUTRINO runs on
+    /// <see cref="SettingsFolder"/>). NEUTRINO runs on
     /// Windows only: elsewhere its folder is read as not set, whatever says it. The Sinsy folder is
     /// <see cref="DefaultSinsyFolder"/> when nothing says, the UTAU folder <see cref="DefaultUtauFolder"/>.
     /// </summary>
@@ -88,10 +88,18 @@ sealed class Engines
 
     private static string? First(params string?[] candidates) => candidates.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c));
 
-    /// <summary>A reader of <c>%APPDATA%\cantoria\cantoria.json</c>'s string values, section.key; null when absent.</summary>
+    /// <summary>
+    /// The folder of <c>cantoria.json</c>: <c>%APPDATA%\Cantoria</c> on Windows, named as the product, as most of the
+    /// folders there are (owner's decision 2026-12-02); <c>~/.config/cantoria</c> elsewhere, as a command's config is
+    /// named there. Windows does not tell the cases apart, so a <c>cantoria</c> folder made before is read the same.
+    /// </summary>
+    public static string SettingsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        OperatingSystem.IsWindows() ? "Cantoria" : "cantoria");
+
+    /// <summary>A reader of <see cref="SettingsFolder"/>'s <c>cantoria.json</c>, its string values, section.key; null when absent.</summary>
     private static Func<string, string, string?> Settings()
     {
-        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "cantoria", "cantoria.json");
+        var file = Path.Combine(SettingsFolder, "cantoria.json");
         if (!File.Exists(file))
         {
             return (_, _) => null;

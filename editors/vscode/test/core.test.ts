@@ -11,7 +11,7 @@ import {
     planAsked, planLine, planOfNoOne,
     cancelLine, defaultVoiceFor, firstOfGender, genderOfWord, requestLine, resolveSinger, rid, scoreProblems, serveArgs, speakerOf, splitVoiceId, voiceEntriesIn, voiceId, voiceKey, voicesFolderProblems, voicesIn, voicevoxEntriesFrom, vsixTarget,
     findEngines, VoiceOffer, defaultVoicesFolder, fetchLine, offerDetail, offerRows, defaultSinsyFolder, sinsyEntriesIn, sinsyVoicesIn, defaultUtauFolder, utauAliasesIn, utauEntriesIn, utauLanguagesOf, utauVoicesIn, utauText,
-    voiceFileOf, voiceLanguagesOf, programSettingsFolder, programSettingsText, VOICEVOX_URL,
+    voiceFileOf, voiceLanguagesOf, programSettingsFolder, programSettingsText, otherCaseOf, VOICEVOX_URL,
 } from '../src/core';
 import { DIFFSINGER_GENDERS, diffSingerGender } from '../src/diffSingerGenders';
 
@@ -34,9 +34,15 @@ describe('the settings the program reads too', () => {
     });
     it('are where the program reads them', () => {
         const join = (...p: string[]) => p.join('/');
-        assert.equal(programSettingsFolder('win32', { APPDATA: 'C:/Users/u/AppData/Roaming' }, 'C:/Users/u', join), 'C:/Users/u/AppData/Roaming/cantoria');
+        // Owner's decision 2026-12-02: on Windows named as the product, as most folders of %APPDATA% are.
+        assert.equal(programSettingsFolder('win32', { APPDATA: 'C:/Users/u/AppData/Roaming' }, 'C:/Users/u', join), 'C:/Users/u/AppData/Roaming/Cantoria');
         assert.equal(programSettingsFolder('linux', {}, '/home/u', join), '/home/u/.config/cantoria');
         assert.equal(programSettingsFolder('darwin', { XDG_CONFIG_HOME: '/x' }, '/Users/u', join), '/x/cantoria');
+    });
+    it('rename a folder made in other cases before, and nothing else', () => {
+        assert.equal(otherCaseOf(['Code', 'cantoria', 'npm'], 'Cantoria'), 'cantoria');
+        assert.equal(otherCaseOf(['Cantoria', 'cantoria'], 'Cantoria'), undefined);
+        assert.equal(otherCaseOf(['Code'], 'Cantoria'), undefined);
     });
 });
 import { VOICEVOX_GENDERS, voicevoxGender } from '../src/voicevoxGenders';

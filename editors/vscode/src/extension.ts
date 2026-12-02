@@ -17,7 +17,7 @@ import {
     PlanAsk, SingParameter, SingProgress, SingerPlan, planAsked, planOfNoOne,
     CantoriaScore, DefaultVoices, ENGINES, EngineName, VOICEVOX_URL, VoiceEntry, VoiceGender, defaultVoiceFor, diffSingerEntriesIn, diffSingerVoicesIn, findEngines, languageProblem, missingProgramNote, needsVoicevox, neutrinoFolderProblems, voicevoxRunIn, programCandidates,
     resolveSinger, SingError, scoreProblems, splitVoiceId, voiceEntriesIn, voiceId, voicesFolderProblems, voicesIn,
-    VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, programSettingsFolder, programSettingsText, defaultUtauFolder, utauEntriesIn, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
+    VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, programSettingsFolder, programSettingsText, otherCaseOf, defaultUtauFolder, utauEntriesIn, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
 } from './core';
 import { Engine, EngineSetup, RenderedVoice } from './engine';
 import { VoicevoxServer } from './voicevox';
@@ -151,6 +151,13 @@ function writeProgramSettings(): void {
         sinsyFolder: settings().get<string>('sinsy.voicesFolder', '').trim(), utauFolder: settings().get<string>('utau.voicesFolder', '').trim(),
         voicevoxUrl: voicevoxUrl(), defaultFemale: defaultVoices().female.trim(), defaultMale: defaultVoices().male.trim(),
     });
+    try {
+        // A folder made as `cantoria` before the product's name was given it is renamed: only its case changes.
+        const other = otherCaseOf(listDirs(path.dirname(folder)), path.basename(folder));
+        if (other !== undefined) { fs.renameSync(path.join(path.dirname(folder), other), folder); }
+    } catch (e) {
+        output.appendLine(`settings: ${folder} could not be named so: ${(e as Error).message}`);
+    }
     if (text === undefined) { return; }
     try {
         fs.mkdirSync(folder, { recursive: true });

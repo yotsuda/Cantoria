@@ -381,12 +381,21 @@ export interface ProgramSettings {
     voicevoxUrl: string; defaultFemale: string; defaultMale: string;
 }
 
-/** The folder of the program's `cantoria.json`, as .NET's ApplicationData has it: `%APPDATA%\cantoria` on
- *  Windows, `$XDG_CONFIG_HOME/cantoria` (else `~/.config/cantoria`) elsewhere. */
+/** The folder of the program's `cantoria.json` (the program's `Engines.SettingsFolder`): `%APPDATA%\Cantoria` on
+ *  Windows, named as the product as most folders there are (owner's decision 2026-12-02), `$XDG_CONFIG_HOME/cantoria`
+ *  (else `~/.config/cantoria`) elsewhere, as a command's config is named there. */
 export function programSettingsFolder(platform: string, env: Readonly<Record<string, string | undefined>>, home: string,
     join: (...parts: string[]) => string): string {
-    const root = platform === 'win32' ? env.APPDATA ?? join(home, 'AppData', 'Roaming') : env.XDG_CONFIG_HOME || join(home, '.config');
-    return join(root, 'cantoria');
+    return platform === 'win32'
+        ? join(env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'Cantoria')
+        : join(env.XDG_CONFIG_HOME || join(home, '.config'), 'cantoria');
+}
+
+/** Of a folder's entries, the one that is `wanted` in other cases (`cantoria` for `Cantoria`), to be renamed to it;
+ *  undefined when `wanted` is there as it is, or not at all. Windows reads either, and shows the name it was made with. */
+export function otherCaseOf(names: readonly string[], wanted: string): string | undefined {
+    if (names.includes(wanted)) { return undefined; }
+    return names.find(n => n.toLowerCase() === wanted.toLowerCase());
 }
 
 /**
