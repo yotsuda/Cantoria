@@ -230,8 +230,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   ところが「幅」「メルの差」「波形の変化の大きさ」のどれも、囁きに寄る Qixuan の pp を小さいと測った (違いは向き)。
   **オーナーの答え (2026-12-01、expressions §6.3)**: ff はどの声でも声の特徴が失われてがなる、pp は良い、ff は音量中心に。
   重音テトの pp は息の雑音が多い。→ DiffSinger の f の量を約 1/4、UTAU の p の息を 0.3 → 0.1 に直した。
-  **次の一手: 第 3 版をオーナーに聞いてもらう** (`C:\Users\ytsud\AppData\Local\Temp\claude\a23c98a2af3475fc\6239b5b1-8400-49ed-8add-be9206a6f594\scratchpad\listen\index.html`、
-  消えうる。Qixuan の pp も初めて聞いてもらう。それしだいでブランチを捨てる)。
+  **第 3 版でオーナーの耳 OK (2026-12-01)**: 「だいたいこのくらいで良い」、声ごとの調整は入れない。強弱はこれで区切り
+  (ブランチ `wip/dynamics-response` は使わない)。以下は第 3 版のページの場所: (`C:\Users\ytsud\AppData\Local\Temp\claude\a23c98a2af3475fc\6239b5b1-8400-49ed-8add-be9206a6f594\scratchpad\listen\index.html`、
+  消えうる)。
 
 **次の一手**:
 - CI は 4 OS とも緑 (2026-12-01)。release.yml を手で動かし (run 46547612168、緑)、4 つの VSIX の中を見た: win32-x64 は PE x64、
