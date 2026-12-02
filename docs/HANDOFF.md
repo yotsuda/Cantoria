@@ -22,7 +22,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
     `SinsySinger.Deburst` で抑え、whisper は母音だけを 0.35 倍に (shim が母音を息にしたフレームに印を返す)。**オーナーの耳: 改善した**。
     短い休みの後の子音が拍の 0.2 s 後に弱く出る件は、**オーナーの耳で「タイミングはこれで良い」** (2026-12-01)。直さない。
     同じ日の聞き比べで、休みなしの「な」の前にノイズ → Deburst が吹き上がりを前後の大きいほう (直前の母音) までしか下げて
-    いなかった。前後の小さいほうの 1 割へ (design.md §3.4)。**オーナーの耳はまだ** (聞き比べは下の強弱と同じページ)。
+    いなかった。前後の小さいほうの 1 割へ (design.md §3.4)。**オーナーの耳: 直っている** (2026-12-02)。
   - **NEUTRINO・VOICEVOX の音もオーナーの耳で良い** (2026-12-01)。聞き比べは `CANTORIA_KEEP_SUNG` に folder を渡して `TheExpressionsOfThePitch_AreHeard` を走らせると
     `expressions-{sinsy,neutrino,voicevox}.wav` ができる (今は scratchpad の `keep`、消えうる)。
 
@@ -231,7 +231,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   **オーナーの答え (2026-12-01、expressions §6.3)**: ff はどの声でも声の特徴が失われてがなる、pp は良い、ff は音量中心に。
   重音テトの pp は息の雑音が多い。→ DiffSinger の f の量を約 1/4、UTAU の p の息を 0.3 → 0.1 に直した。
   **第 3 版でオーナーの耳 OK (2026-12-01)**: 「だいたいこのくらいで良い」、声ごとの調整は入れない。強弱はこれで区切り
-  (ブランチ `wip/dynamics-response` は使わない)。以下は第 3 版のページの場所: (`C:\Users\ytsud\AppData\Local\Temp\claude\a23c98a2af3475fc\6239b5b1-8400-49ed-8add-be9206a6f594\scratchpad\listen\index.html`、
+  (ブランチ `wip/dynamics-response` はオーナーの指示で消した、2026-12-02)。以下は第 3 版のページの場所: (`C:\Users\ytsud\AppData\Local\Temp\claude\a23c98a2af3475fc\6239b5b1-8400-49ed-8add-be9206a6f594\scratchpad\listen\index.html`、
   消えうる)。
 
 **次の一手**:
