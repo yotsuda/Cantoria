@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **The program run by itself finds the voices the extension does.** The extension writes its settings — the NEUTRINO, DiffSinger, vocoder, Sinsy and UTAU folders, the VOICEVOX address and the default voices — into `cantoria.json` (`%APPDATA%\Cantoria` on Windows — a `cantoria` folder made before is renamed so, only its case changing — and `~/.config/cantoria` elsewhere), where `cantoria voices`, `sing` and `plan` read them: each setting that is set, the file's other keys kept, a file that is not JSON left alone. Lily#'s tools for another AI app (`lysc mcp`) list the voices through `cantoria voices --json`. A VOICEVOX the extension started on a port of its own is not running for the program.
 - **Expressions, vibratos and bends on NEUTRINO, VOICEVOX and Sinsy too.** Their pitch is rewritten before it is sung (NEUTRINO's pitch file between its steps, VOICEVOX's query, Sinsy's generated pitch), so every engine now sings the written `@vibrato`, the scoops, falls and glides, and a `kobushi`. A `breathOut` fades out on all three, and on Sinsy turns to breath; a `whisper` is breath on Sinsy (NEUTRINO and VOICEVOX sing a frame with no pitch as a tone or a buzz, so they say they do not sing it); `crisp` lengthens the consonant on NEUTRINO and VOICEVOX. What each voice sings is in `serve`'s `parameters`, and what it does not is said at its syllables as before.

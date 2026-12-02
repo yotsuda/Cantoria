@@ -5,7 +5,13 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 リポジトリは `C:\MyProj\Cantoria` (GitHub: yotsuda/Cantoria)。下のパスはリポジトリの根から。
 2026-11-21 に作った (それまで引き継ぎのファイルはなかった)。
 
-## 現在地 (2026-12-02)
+## 現在地 (2026-12-03)
+
+- **0.7.0 を用意した** (2026-12-03、オーナーの指示)。版を上げ (package.json・package-lock.json 2 か所・Cli と Core の csproj)、CHANGELOG の
+  Unreleased を `## 0.7.0` に。試験 441 + 67 件が通り、win32-x64 の VSIX ができた。4 つの VSIX は直前の release.yml の空打ちで確かめた
+  (run 46987415329、下の「次の一手」)。`cantoria` → `Cantoria` の改名はオーナーが見て問題なし。**残り**: オーナーが push し、CI が緑に
+  なってからタグ `v0.7.0` を push する。その後 `gh run view <id> --log` の `is listed` 4 行と `gh release view v0.7.0` で出せたかを見る。
+  issue #2〜#6 を閉じ Discussion #1 に報告するのもオーナー。
 
 - **拡張は設定を `cantoria.json` にも書く** (2026-12-02、Lily# の求め。Unreleased、push 前)。コミットは `dd7e30b` `e038bf0`。
   - 理由: Lily# の AI の道具 (`lysc mcp` と Copilot の `listVoices`) が `cantoria voices --json` で声を聞くようになった。program は
