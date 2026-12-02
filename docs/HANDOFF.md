@@ -5,7 +5,19 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 リポジトリは `C:\MyProj\Cantoria` (GitHub: yotsuda/Cantoria)。下のパスはリポジトリの根から。
 2026-11-21 に作った (それまで引き継ぎのファイルはなかった)。
 
-## 現在地 (2026-12-01)
+## 現在地 (2026-12-02)
+
+- **拡張は設定を `cantoria.json` にも書く** (2026-12-02、Lily# の求め。Unreleased、push 前)。コミットは `dd7e30b` `e038bf0`。
+  - 理由: Lily# の AI の道具 (`lysc mcp` と Copilot の `listVoices`) が `cantoria voices --json` で声を聞くようになった。program は
+    フォルダを環境変数か `cantoria.json` からしか読まず、拡張の設定は VS Code の中だけだった (program だけでは Sinsy 1 声しか見えなかった)。
+  - 拡張 (`programSettingsText`・`writeProgramSettings`): 起動時と設定の変更時に、設定してある項目だけを書く。ファイルの他の項目は残し、
+    JSON でないファイルには書かない。
+  - 場所は **Windows で `%APPDATA%\Cantoria`** (オーナー決定: `%APPDATA%` はほとんどが製品名の大文字始まり)、他の OS は
+    `~/.config/cantoria` のまま。CLI は `Engines.SettingsFolder`。前の `cantoria` フォルダは拡張が大文字小文字だけ直す (`otherCaseOf`)。
+    Windows は大小を区別しないので外の呼び手 (Sonada) にも影響なし。
+  - 確かめた: program が 19 声を読む (オーナーの機械)。**残り**: 拡張を入れ直して `cantoria` → `Cantoria` の改名をオーナーが見る。
+  - 既知: 拡張が自分のポート (50121) で起こした VOICEVOX は program からは見えない。
+  - `npm test` は先に `tsc --noEmit` (`2bf5ee8`。テストのビルドは core しか型チェックしなかった)。
 
 - **表情・vibrato・bend を NEUTRINO・VOICEVOX・Sinsy にも広げた** (2026-12-01、オーナーの求め。Unreleased)。共通の部品は `PitchEdit.cs`
   (vibrato と bend と kobushi を f0 に、whisper と breathOut の尾を無声に、音量を下げる)。
