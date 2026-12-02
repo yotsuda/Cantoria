@@ -247,9 +247,11 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   消えうる)。
 
 **次の一手**:
-- CI は 4 OS とも緑 (2026-12-01)。release.yml を手で動かし (run 46547612168、緑)、4 つの VSIX の中を見た: win32-x64 は PE x64、
-  win32-arm64 は PE ARM64 (sinsy・world・onnxruntime・DirectML とも)、linux-x64 は ELF x86-64、darwin-arm64 は Mach-O ARM64、どれも sinsy-dic つき。
-  **次の版はこのまま出せる** (版を上げるのはオーナーの指示で)。
+- 12 コミットを push した後の CI は 4 OS と `macOS singing` とも緑 (2026-12-02、run 46833399901・46833399919)。release.yml を手で動かし
+  (run 46987415329、2026-12-03、緑)、4 つの VSIX の中を見た: win32-x64 は PE x64、win32-arm64 は PE ARM64 (cantoria・sinsy・world・
+  onnxruntime・DirectML とも)、linux-x64 は ELF x86-64、darwin-arm64 は Mach-O ARM64、どれも sinsy-dic つき (Microsoft.ML.OnnxRuntime.dll は
+  AnyCPU の managed で 0x14C)。**次の版はこのまま出せる** (版を上げるのはオーナーの指示で)。残りは拡張を入れ直して
+  `cantoria` → `Cantoria` の改名をオーナーが見ることだけ。
 - 筆音クミの韓国語・中国語の発音は、話せる人に聞いてもらうまで確かでない (オーナーの耳では歌えている、2026-12-01)。
 - issue #2〜#6 を閉じ、Discussion #1 に「入った」と書くのはオーナー (文案が要れば作る)。
 - **表情の依頼を出した** (2026-12-01、REQUESTS.md の 4、`docs/repro/lilysharp-requests-2026-12-01-expressions.md`)。Lily# が同じ日に入れた
@@ -324,8 +326,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 3. 試験 (下)。`tools/pack-extension.ps1 -Out <scratch>` で VSIX が作れることを見る。
    **sinsy 以後 (2026-11-28)**、手元では win-x64 しか作れない (Linux・macOS・Windows ARM64 の `cantoria_sinsy` はその機械でしか
    ビルドできず、pack-extension.ps1 はそれがない VSIX を断る)。4 つ (win32-x64・win32-arm64・linux-x64・darwin-arm64) は
-   `release.yml` を手で (workflow_dispatch) 動かして見る。**次の release の前に必ず一度**: クロス publish でネイティブが正しく入るのは
-   2026-12-01 の `CantoriaRid` からで、release.yml ではまだ一度も試していない。
+   `release.yml` を手で (workflow_dispatch) 動かして見る (入力なしなら試験と pack だけで、何も公開しない)。
 4. ユーザーが push する。**CI が 3 つの OS で緑になってから**ユーザーがタグを push する (`release.yml` が動く)。
 5. **Marketplace は同じ版を二度と受け付けない。** ジョブの途中で止まったら `release.yml` を手で
    `publish_targets` 付きで動かし、残りのターゲットだけを出す。VSCE_PAT は 2027-10-16 に切れる。
