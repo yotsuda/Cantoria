@@ -14,7 +14,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   `cantoria` → `Cantoria` の改名はオーナーが見て問題なし。
   - Lily# は Cantoria 0.7.0 の後に出す: v0.18.0 の後の Lily# は `said`・`problem`・`sing --json`・`expressions`・`voices --json` を使う。
     Cantoria 0.7.0 に Breaking はないので、Lily# 0.18.0 のままでも歌える。
-  - **残り**: issue #2〜#6 を閉じ Discussion #1 に報告するのはオーナー (文案が要れば作る)。
+  - issue #2〜#6 は 0.7.0 に入ったとコメントして閉じ、Discussion #1 に報告した (2026-12-03、オーナーが文案を承認)。開いた issue はない。
 
 - **拡張は設定を `cantoria.json` にも書く** (2026-12-02、Lily# の求め。Unreleased、push 前)。コミットは `dd7e30b` `e038bf0`。
   - 理由: Lily# の AI の道具 (`lysc mcp` と Copilot の `listVoices`) が `cantoria voices --json` で声を聞くようになった。program は
@@ -47,8 +47,7 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   - **NEUTRINO・VOICEVOX の音もオーナーの耳で良い** (2026-12-01)。聞き比べは `CANTORIA_KEEP_SUNG` に folder を渡して `TheExpressionsOfThePitch_AreHeard` を走らせると
     `expressions-{sinsy,neutrino,voicevox}.wav` ができる (今は scratchpad の `keep`、消えうる)。
 
-- **Sonada の issue #2〜#6 を全部入れた** (2026-12-01、オーナーの選択「勧めで」。Unreleased、push 前。issue はまだ開いたまま。
-  閉じるのと Discussion #1 への報告はオーナー)。コミットは `c7b381a` `ac523e6` `9cdd12f` `6229f86` `c92c893` `c3a589a` `badf734`。
+- **Sonada の issue #2〜#6 を全部入れた** (2026-12-01、オーナーの選択「勧めで」。0.7.0 で出し、2026-12-03 に閉じて Discussion #1 に報告した)。コミットは `c7b381a` `ac523e6` `9cdd12f` `6229f86` `c92c893` `c3a589a` `badf734`。
   - #2 `offers` / `fetch` の `--offers <file>` (README「Offers of your own」)。https と size・SHA-256 で固定、Cantoria 自身の id は断る、utau も (`fetch --utau-dir`)。
   - #3 声の folder の `cantoria.yaml` (`gender`、`languages`)。`VoiceFile.cs` と拡張の `voiceFileOf`。性別はファイル > 表、言語は「ファイルの並び ∩ 読める言語」。
   - #4 筆音クミ 3 言語を UTAU で: `UtauKoreanPhonemizer` (CVC KOR、Carry を使う)、`UtauVccvPhonemizer` (VCCV 英語、`UtauEnglishPhonemizer.Phrases` を共有)、
@@ -262,7 +261,6 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   AnyCPU の managed で 0x14C)。**次の版はこのまま出せる** (版を上げるのはオーナーの指示で)。残りは拡張を入れ直して
   `cantoria` → `Cantoria` の改名をオーナーが見ることだけ。
 - 筆音クミの韓国語・中国語の発音は、話せる人に聞いてもらうまで確かでない (オーナーの耳では歌えている、2026-12-01)。
-- issue #2〜#6 を閉じ、Discussion #1 に「入った」と書くのはオーナー (文案が要れば作る)。
 - **表情の依頼を出した** (2026-12-01、REQUESTS.md の 4、`docs/repro/lilysharp-requests-2026-12-01-expressions.md`)。Lily# が同じ日に入れた
   (`21891d7a2`)。確かめた (Lily# Core で楽譜を作り Nishiren・TIGER・重音テトで歌った、§10)。breathOut を息つぎの後の最後の歌い直しへ移すのも
   入り (`3c61ac177`)、確かめて **done** (2026-12-01、§12)。Lily# ではトラック全体の `lyrics@whisper words { }` も入り、歌詞トラックは名前が必須になった。
