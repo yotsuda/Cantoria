@@ -15,6 +15,8 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   - Lily# は Cantoria 0.7.0 の後に出す: v0.18.0 の後の Lily# は `said`・`problem`・`sing --json`・`expressions`・`voices --json` を使う。
     Cantoria 0.7.0 に Breaking はないので、Lily# 0.18.0 のままでも歌える。
   - issue #2〜#6 は 0.7.0 に入ったとコメントして閉じ、Discussion #1 に報告した (2026-12-03、オーナーが文案を承認)。開いた issue はない。
+  - Lily# へ依頼 5 を出した (2026-12-03、オーナーの指示): 声がないときの案内から `cantoria.downloadVoice` を `{ language }` つきで呼ぶ
+    (`docs/repro/lilysharp-requests-2026-12-03-download-a-voice.md`)。セッションの頭で REQUESTS.md の状態を見る。
 
 - **拡張は設定を `cantoria.json` にも書く** (2026-12-02、Lily# の求め。Unreleased、push 前)。コミットは `dd7e30b` `e038bf0`。
   - 理由: Lily# の AI の道具 (`lysc mcp` と Copilot の `listVoices`) が `cantoria voices --json` で声を聞くようになった。program は
