@@ -18,6 +18,10 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   - Lily# へ依頼 5 を出した (2026-12-03、オーナーの指示): 声がないときの案内から `cantoria.downloadVoice` を `{ language }` つきで呼ぶ
     (`docs/repro/lilysharp-requests-2026-12-03-download-a-voice.md`)。Lily# が同じ日に入れ (`42df4bda2`)、コードで見て **done**。
     案内の文に Sinsy・UTAU を足すことと walkthrough は Lily# が見送った。画面での確かめは Lily# の拡張の release 後。
+  - **Lily# から依頼 6** (2026-12-03、REQUESTS.md の 6): `cantoria.chooseUtauFolder` (Choose UTAU Voicebanks Folder…) を入れた (`9d85043`、Unreleased)。
+    判定は core.ts `utauFolderProblems` (音源そのものを選んだら親を名指しで断る)。この機械の `C:\Tools\utau` は通り、`C:\Tools\utau\重音テト` は断る。
+    `C:\Tools` も通る (`utau` の一つ下に oto.ini があるので program の規則では `utau` が一つの音源に見える。program と同じ規則なので直さない)。
+    **画面ではまだ見ていない** (F5 で)。Lily# は次の Cantoria の版が出るまでボタンを `getCommands` で外す必要がある。
 
 - **拡張は設定を `cantoria.json` にも書く** (2026-12-02、Lily# の求め。Unreleased、push 前)。コミットは `dd7e30b` `e038bf0`。
   - 理由: Lily# の AI の道具 (`lysc mcp` と Copilot の `listVoices`) が `cantoria voices --json` で声を聞くようになった。program は
