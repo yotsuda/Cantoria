@@ -7,11 +7,14 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 
 ## 現在地 (2026-12-03)
 
-- **0.7.0 を用意した** (2026-12-03、オーナーの指示)。版を上げ (package.json・package-lock.json 2 か所・Cli と Core の csproj)、CHANGELOG の
-  Unreleased を `## 0.7.0` に。試験 441 + 67 件が通り、win32-x64 の VSIX ができた。4 つの VSIX は直前の release.yml の空打ちで確かめた
-  (run 46987415329、下の「次の一手」)。`cantoria` → `Cantoria` の改名はオーナーが見て問題なし。**残り**: オーナーが push し、CI が緑に
-  なってからタグ `v0.7.0` を push する。その後 `gh run view <id> --log` の `is listed` 4 行と `gh release view v0.7.0` で出せたかを見る。
-  issue #2〜#6 を閉じ Discussion #1 に報告するのもオーナー。
+- **0.7.0 を出した** (2026-12-03、オーナーの指示)。版を上げ (package.json・package-lock.json 2 か所・Cli と Core の csproj)、CHANGELOG の
+  Unreleased を `## 0.7.0` に (`529fc6b`)。push 後の CI は緑 (run 47053150310)。タグの Release (run 47053666601) は**赤**: darwin-arm64 が
+  「accepted but is not listed after 30 minutes」。ところが後で Marketplace の API (`extensionquery`、`yotsuda.cantoria`) を引くと 0.7.0 は
+  4 ターゲットとも並んでいた。GitHub Release `v0.7.0` も VSIX 4 つつき。だから出し直しは要らない (同じ版は二度と受け付けられない)。
+  `cantoria` → `Cantoria` の改名はオーナーが見て問題なし。
+  - Lily# は Cantoria 0.7.0 の後に出す: v0.18.0 の後の Lily# は `said`・`problem`・`sing --json`・`expressions`・`voices --json` を使う。
+    Cantoria 0.7.0 に Breaking はないので、Lily# 0.18.0 のままでも歌える。
+  - **残り**: issue #2〜#6 を閉じ Discussion #1 に報告するのはオーナー (文案が要れば作る)。
 
 - **拡張は設定を `cantoria.json` にも書く** (2026-12-02、Lily# の求め。Unreleased、push 前)。コミットは `dd7e30b` `e038bf0`。
   - 理由: Lily# の AI の道具 (`lysc mcp` と Copilot の `listVoices`) が `cantoria voices --json` で声を聞くようになった。program は
@@ -335,7 +338,10 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
    `release.yml` を手で (workflow_dispatch) 動かして見る (入力なしなら試験と pack だけで、何も公開しない)。
 4. ユーザーが push する。**CI が 3 つの OS で緑になってから**ユーザーがタグを push する (`release.yml` が動く)。
 5. **Marketplace は同じ版を二度と受け付けない。** ジョブの途中で止まったら `release.yml` を手で
-   `publish_targets` 付きで動かし、残りのターゲットだけを出す。VSCE_PAT は 2027-10-16 に切れる。
+   `publish_targets` 付きで動かし、残りのターゲットだけを出す。ただし「accepted but is not listed after 30 minutes」で赤なら、
+   出し直す前に Marketplace の API で並んだかを見る (0.7.0 の darwin-arm64 は 30 分を過ぎてから並んだ):
+   `POST https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery`、body
+   `{"filters":[{"criteria":[{"filterType":7,"value":"yotsuda.cantoria"}]}],"flags":3}`、`versions` の `version` と `targetPlatform`。VSCE_PAT は 2027-10-16 に切れる。
 6. 出せたかは `gh run view <id> --log` の `0.X.Y <target> is listed` 3 行と `gh release view vX.Y.Z` で見る。
    各ターゲットが listed になるのを待つので、全体で 30 分ほどかかる。
 
