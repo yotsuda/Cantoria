@@ -164,7 +164,7 @@
               "type": "string",
               "default": "",
               "scope": "machine-overridable",
-              "markdownDescription": "The folder of UTAU voicebanks: each folder in it with an `oto.ini` (in it, or in its subfolders for a bank recorded at several pitches) is a voice, `utau/` and the folder's name. Cantoria sings them itself (over WORLD, inside this extension), Japanese kana on any computer with no GPU and no UTAU. Each voicebank is its author's, under its own terms. Empty: `~/Cantoria/UTAU`."
+              "markdownDescription": "The folder of UTAU voicebanks: each folder in it with an `oto.ini` (in it, or in its subfolders for a bank recorded at several pitches) is a voice, `utau/` and the folder's name. Cantoria sings them itself (over WORLD, inside this extension), Japanese kana on any computer with no GPU and no UTAU. Each voicebank is its author's, under its own terms. Empty: `~/Cantoria/UTAU`.\n\n**[Choose the folder…](command:cantoria.chooseUtauFolder)**"
             }
         }
       },
@@ -208,6 +208,11 @@
         "command": "cantoria.chooseMaleVoice",
         "category": "Cantoria",
         "title": "Choose Default Male Voice…"
+      },
+      {
+        "command": "cantoria.chooseUtauFolder",
+        "category": "Cantoria",
+        "title": "Choose UTAU Voicebanks Folder…"
       },
       {
         "command": "cantoria.chooseVoicevoxFolder",

@@ -17,7 +17,7 @@ import {
     PlanAsk, SingParameter, SingProgress, SingerPlan, planAsked, planOfNoOne,
     CantoriaScore, DefaultVoices, ENGINES, EngineName, VOICEVOX_URL, VoiceEntry, VoiceGender, defaultVoiceFor, diffSingerEntriesIn, diffSingerVoicesIn, findEngines, languageProblem, missingProgramNote, needsVoicevox, neutrinoFolderProblems, voicevoxRunIn, programCandidates,
     resolveSinger, SingError, scoreProblems, splitVoiceId, voiceEntriesIn, voiceId, voicesFolderProblems, voicesIn,
-    VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, programSettingsFolder, programSettingsText, otherCaseOf, defaultUtauFolder, utauEntriesIn, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
+    VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, programSettingsFolder, programSettingsText, otherCaseOf, defaultUtauFolder, utauEntriesIn, utauFolderProblems, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
 } from './core';
 import { Engine, EngineSetup, RenderedVoice } from './engine';
 import { VoicevoxServer } from './voicevox';
@@ -328,6 +328,12 @@ function chooseVoicesFolder(): Promise<void> {
         folder => `Cantoria: the DiffSinger voices are under ${folder}`);
 }
 
+function chooseUtauFolder(): Promise<void> {
+    return chooseFolder('Cantoria: the folder whose subfolders are UTAU voicebanks (each with an oto.ini)', 'utau.voicesFolder',
+        folder => utauFolderProblems(folder, listDirs, listFiles, fs.existsSync, path.join, path.dirname),
+        folder => `Cantoria: the UTAU voicebanks are in ${folder}`);
+}
+
 function chooseVoicevoxFolder(): Promise<void> {
     return chooseFolder('Cantoria: the VOICEVOX folder (holding vv-engine)', 'voicevox.installFolder',
         folder => voicevoxRunIn(folder, fs.existsSync, path.join) ? [] : [`no VOICEVOX engine under ${folder} (it holds vv-engine\\run.exe)`],
@@ -591,6 +597,7 @@ export function activate(context: vscode.ExtensionContext): CantoriaApi {
         vscode.commands.registerCommand('cantoria.chooseNeutrinoFolder', () => chooseNeutrinoFolder()),
         vscode.commands.registerCommand('cantoria.chooseVoicesFolder', () => chooseVoicesFolder()),
         vscode.commands.registerCommand('cantoria.chooseVocoderFolder', () => chooseVocoderFolder()),
+        vscode.commands.registerCommand('cantoria.chooseUtauFolder', () => chooseUtauFolder()),
         vscode.commands.registerCommand('cantoria.chooseVoicevoxFolder', () => chooseVoicevoxFolder()),
         vscode.commands.registerCommand('cantoria.chooseFemaleVoice', () => chooseDefaultVoice(context, 'female')),
         vscode.commands.registerCommand('cantoria.chooseMaleVoice', () => chooseDefaultVoice(context, 'male')),

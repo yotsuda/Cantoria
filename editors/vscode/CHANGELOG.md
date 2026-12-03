@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Choose UTAU Voicebanks Folder…** (`cantoria.chooseUtauFolder`), as the other engines have theirs: the folder chosen is set as `cantoria.utau.voicesFolder` when a voicebank is in it. A voicebank chosen itself (its `oto.ini`, `character.txt` or `prefix.map` in it) is refused with the folder that holds it named. Lily# offers it where no voice sings the words.
+
 ## 0.7.0
 
 - **The program run by itself finds the voices the extension does.** The extension writes its settings — the NEUTRINO, DiffSinger, vocoder, Sinsy and UTAU folders, the VOICEVOX address and the default voices — into `cantoria.json` (`%APPDATA%\Cantoria` on Windows — a `cantoria` folder made before is renamed so, only its case changing — and `~/.config/cantoria` elsewhere), where `cantoria voices`, `sing` and `plan` read them: each setting that is set, the file's other keys kept, a file that is not JSON left alone. Lily#'s tools for another AI app (`lysc mcp`) list the voices through `cantoria voices --json`. A VOICEVOX the extension started on a port of its own is not running for the program.

@@ -10,7 +10,7 @@ import {
     ENGINES, characterNameOf, diffSingerEntriesIn, diffSingerSpeakersOf, diffSingerVoicesIn, languageProblem, languageTag, missingProgramNote, neutrinoFolderProblems, parseLine, programCandidates,
     planAsked, planLine, planOfNoOne,
     cancelLine, defaultVoiceFor, firstOfGender, genderOfWord, requestLine, resolveSinger, rid, scoreProblems, serveArgs, speakerOf, splitVoiceId, voiceEntriesIn, voiceId, voiceKey, voicesFolderProblems, voicesIn, voicevoxEntriesFrom, vsixTarget,
-    findEngines, VoiceOffer, defaultVoicesFolder, fetchLine, offerDetail, offerRows, defaultSinsyFolder, sinsyEntriesIn, sinsyVoicesIn, defaultUtauFolder, utauAliasesIn, utauEntriesIn, utauLanguagesOf, utauVoicesIn, utauText,
+    findEngines, VoiceOffer, defaultVoicesFolder, fetchLine, offerDetail, offerRows, defaultSinsyFolder, sinsyEntriesIn, sinsyVoicesIn, defaultUtauFolder, utauAliasesIn, utauEntriesIn, utauFolderProblems, utauLanguagesOf, utauVoicesIn, utauText,
     voiceFileOf, voiceLanguagesOf, programSettingsFolder, programSettingsText, otherCaseOf, VOICEVOX_URL,
 } from '../src/core';
 import { DIFFSINGER_GENDERS, diffSingerGender } from '../src/diffSingerGenders';
@@ -261,6 +261,13 @@ describe('the engine\'s wire', () => {
         assert.deepEqual(utauLanguagesOf(['- zhi', 'a b']), ['zh']);    // JOAN & OSCAR Chinese (Hitsune Kumi Chinese)
         assert.equal(utauText(new Uint8Array([0xef, 0xbb, 0xbf, 0xe3, 0x81, 0x82])), 'あ');   // UTF-8, its BOM dropped
         assert.deepEqual(utauVoicesIn('nowhere', dirs, () => [], exists, join), []);
+        // Choose UTAU Voicebanks Folder… (Lily#'s request 6): the folder holding them passes; a voicebank itself
+        // (its character.txt here; its pitch folder cv/ would pass as a voicebank) names its parent; an empty one is said so.
+        const parent = (p: string) => p.slice(0, p.lastIndexOf('/')) || p;
+        assert.deepEqual(utauFolderProblems('U', dirs, d => files[d] ?? [], exists, join, parent), []);
+        assert.match(utauFolderProblems('U/teto', dirs, d => files[d] ?? [], exists, join, parent)[0], /^U\/teto is a voicebank itself: choose the folder that holds it \(U\)/);
+        assert.match(utauFolderProblems('U/ritsu', dirs, d => files[d] ?? [], exists, join, parent)[0], /is a voicebank itself/);
+        assert.match(utauFolderProblems('U/notes', dirs, d => files[d] ?? [], exists, join, parent)[0], /^no UTAU voicebank in U\/notes/);
         assert.equal(defaultUtauFolder('/home/u', join), '/home/u/Cantoria/UTAU');
     });
 
@@ -580,10 +587,11 @@ describe('the manifest', () => {
         assert.match(props['cantoria.general.defaultMaleVoice'].markdownDescription, /command:cantoria\.chooseMaleVoice/);
         assert.match(props['cantoria.diffsinger.voicesFolder'].markdownDescription, /command:cantoria\.chooseVoicesFolder/);
         assert.match(props['cantoria.diffsinger.vocoderFolder'].markdownDescription, /command:cantoria\.chooseVocoderFolder/);
+        assert.match(props['cantoria.utau.voicesFolder'].markdownDescription, /command:cantoria\.chooseUtauFolder/);
     });
 
-    it('contributes the eleven commands and starts on nothing but them and the API', () => {
-        assert.deepEqual(commands.sort(), ['cantoria.addOwnVoice', 'cantoria.checkSetup', 'cantoria.chooseFemaleVoice', 'cantoria.chooseMaleVoice', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseVocoderFolder', 'cantoria.chooseVoicesFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.forgetVoices']);
+    it('contributes the twelve commands and starts on nothing but them and the API', () => {
+        assert.deepEqual(commands.sort(), ['cantoria.addOwnVoice', 'cantoria.checkSetup', 'cantoria.chooseFemaleVoice', 'cantoria.chooseMaleVoice', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVocoderFolder', 'cantoria.chooseVoicesFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.forgetVoices']);
         assert.deepEqual(manifest.activationEvents, []);
         assert.equal(manifest.main, './out/extension.js');
         assert.equal(manifest.license, 'Apache-2.0');

@@ -445,6 +445,20 @@ export function utauVoicesIn(folder: string, listDirs: (dir: string) => string[]
     return listDirs(folder).filter(d => hasOto(join(folder, d)) || listDirs(join(folder, d)).some(s => hasOto(join(folder, d, s)))).sort();
 }
 
+/** Why a folder chosen as the UTAU voicebanks folder cannot be it (Lily#'s request 6, 2026-12-03); none when it
+ *  holds a voicebank. The likely slip is choosing a voicebank itself: one with its `oto.ini`, `character.txt` or
+ *  `prefix.map` in it (its pitch folders would otherwise pass as voicebanks of their own), and the folder that
+ *  holds it is named instead. */
+export function utauFolderProblems(folder: string, listDirs: (dir: string) => string[], listFiles: (dir: string) => string[],
+    exists: (p: string) => boolean, join: (...parts: string[]) => string, parent: (p: string) => string): string[] {
+    const own = listFiles(folder).map(f => f.toLowerCase());
+    if (['oto.ini', 'character.txt', 'prefix.map'].some(f => own.includes(f))) {
+        return [`${folder} is a voicebank itself: choose the folder that holds it (${parent(folder)}), where each voicebank is a folder of its own`];
+    }
+    return utauVoicesIn(folder, listDirs, listFiles, exists, join).length > 0 ? []
+        : [`no UTAU voicebank in ${folder} (a voicebank is a folder in it with an oto.ini, in that folder or one below it)`];
+}
+
 /** Bytes as text: UTF-8 where they decode as UTF-8 (a BOM dropped), else Shift_JIS, as UTAU writes. */
 export function utauText(bytes: Uint8Array): string {
     try {
