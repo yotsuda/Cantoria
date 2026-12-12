@@ -33,16 +33,16 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9   # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1   # v5
         with:
           dotnet-version: 10.0.x
       - name: Publish osx-arm64
         run: dotnet publish src/Cantoria.Cli -c Release -r osx-arm64 --self-contained -o out/osx-arm64
       - name: Keep Qixuan between runs
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25   # v5
         with:
           path: ~/ds-voices
           key: qixuan-2.7.0-pc_nsf_hifigan-2025.02
@@ -75,7 +75,7 @@ jobs:
           Get-ChildItem bench -Directory -Filter 'tmp-*' | Remove-Item -Recurse -Force
       - name: The WAVs and what each run said
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
         with:
           name: macos-singing
           path: bench/
