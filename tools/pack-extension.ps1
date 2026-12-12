@@ -97,7 +97,7 @@ try {
         }
         $size = (Get-ChildItem $bin -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
         "{0}: program {1}, bin {2:F1} MB" -f $rid, $programVersion, $size
-        cmd /d /s /c "npx --yes @vscode/vsce package --target $($vsceTarget[$rid]) --out `"$Out`" < NUL"
+        cmd /d /s /c "npx --yes @vscode/vsce@4.1.1 package --target $($vsceTarget[$rid]) --out `"$Out`" < NUL"
         if ($LASTEXITCODE -ne 0) { throw "vsce package $rid failed" }
     }
 } finally { Pop-Location }
