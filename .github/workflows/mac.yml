@@ -25,19 +25,24 @@ on:
       - tools/bench-providers.ps1
       - .github/workflows/mac.yml
 
+permissions:
+  contents: read
+
 jobs:
   sing:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9   # v4
         with:
           dotnet-version: 10.0.x
       - name: Publish osx-arm64
         run: dotnet publish src/Cantoria.Cli -c Release -r osx-arm64 --self-contained -o out/osx-arm64
       - name: Keep Qixuan between runs
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
         with:
           path: ~/ds-voices
           key: qixuan-2.7.0-pc_nsf_hifigan-2025.02
@@ -70,7 +75,7 @@ jobs:
           Get-ChildItem bench -Directory -Filter 'tmp-*' | Remove-Item -Recurse -Force
       - name: The WAVs and what each run said
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: macos-singing
           path: bench/
