@@ -5,7 +5,13 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 リポジトリは `C:\MyProj\Cantoria` (GitHub: yotsuda/Cantoria)。下のパスはリポジトリの根から。
 2026-11-21 に作った (それまで引き継ぎのファイルはなかった)。
 
-## 現在地 (2026-12-03)
+## 現在地 (2026-12-13)
+
+- **0.7.1 を用意した** (2026-12-13、オーナーの指示。Lily#・Shosa・Bamen・Suonatore とそろえて出す)。中身は Choose UTAU Voicebanks Folder… だけ (Breaking なし、patch)。
+  版を上げ CHANGELOG を `## 0.7.1` に。dotnet test 441 件・npm test 67 件が通り、手元で win-x64 の VSIX ができた。
+  - オーナーが 2026-12-12 にワークフローを強化した 3 コミット (`370ead2` vsce 4.1.1 固定、`19e0a89` 権限は読みだけ・アクションをコミットに固定、
+    `fda5d87` Node 24 のアクション) が push 前で、release.yml が変わった。**タグの前に**: push 後の CI (4 OS と macOS singing) が緑か、
+    release.yml を手で (入力なし = 試験と pack だけ) 動かして 4 つの VSIX ができるかを見る。
 
 - **0.7.0 を出した** (2026-12-03、オーナーの指示)。版を上げ (package.json・package-lock.json 2 か所・Cli と Core の csproj)、CHANGELOG の
   Unreleased を `## 0.7.0` に (`529fc6b`)。push 後の CI は緑 (run 47053150310)。タグの Release (run 47053666601) は**赤**: darwin-arm64 が
