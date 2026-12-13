@@ -5,8 +5,11 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
 リポジトリは `C:\MyProj\Cantoria` (GitHub: yotsuda/Cantoria)。下のパスはリポジトリの根から。
 2026-11-21 に作った (それまで引き継ぎのファイルはなかった)。
 
-## 現在地 (2026-12-13)
+## 現在地 (2026-12-14)
 
+- **0.7.1 を出した** (2026-12-14)。タグ `v0.7.1` = `7d160a7`、Release (run 49125563642) は緑で、4 ターゲットとも「is listed」。
+  GitHub Release に VSIX 4 つ。12-12 に強化したワークフローで初めての公開も通った。Lily# 0.20.0 より先に出した (Cantoria は Lily# の版に頼らない)。
+  Lily# は最低版を 0.7.1 に上げてから、UTAU のフォルダのボタン (依頼 6) を足す。
 - **0.7.1 を用意した** (2026-12-13、オーナーの指示。Lily#・Shosa・Bamen・Suonatore とそろえて出す)。中身は Choose UTAU Voicebanks Folder… だけ (Breaking なし、patch)。
   版を上げ CHANGELOG を `## 0.7.1` に。dotnet test 441 件・npm test 67 件が通り、手元で win-x64 の VSIX ができた。
   - オーナーが 2026-12-12 にワークフローを強化した 3 コミット (`370ead2` vsce 4.1.1 固定、`19e0a89` 権限は読みだけ・アクションをコミットに固定、
