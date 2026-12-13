@@ -15,7 +15,9 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   - **見た (2026-12-13)**: push 後の CI と macOS singing は `e62e4b1` で緑 (run 49122245213・49122245298)。release.yml の空打ち (run 49122641130) も緑で、
     新しい固定アクションで最後まで通った。4 つの VSIX は v0.7.1、win32-x64 は PE x64、win32-arm64 は PE ARM64、linux-x64 は ELF x86-64、
     darwin-arm64 は Mach-O ARM64 (cantoria・sinsy・world とも)、どれも sinsy-dic つき。固定アクションの SHA は 6 つがタグと一致。
-    action-gh-release は `v3.0.5` に固定 (`v3` は 2026-12-13 に v3.0.6 へ動いた。注の `# v3` は `# v3.0.5` が正確)。**残りはタグ `v0.7.1` の push (オーナー)**。
+    action-gh-release は `v3.0.5` に固定 (`v3` は 2026-12-13 に v3.0.6 へ動いた。注の `# v3` は `# v3.0.5` が正確)。
+  - 2026-12-14: Cantoria を Lily# 0.20.0 より先に出してよい (Cantoria は Lily# の版に頼らない)。CHANGELOG の「Lily# offers it…」は
+    Lily# がまだボタンを足していないので消した (Lily# は最低版を 0.7.1 に上げてから足す)。**タグはこの直しのコミットに打つ** (push 後の CI を見てから)。
 
 - **0.7.0 を出した** (2026-12-03、オーナーの指示)。版を上げ (package.json・package-lock.json 2 か所・Cli と Core の csproj)、CHANGELOG の
   Unreleased を `## 0.7.0` に (`529fc6b`)。push 後の CI は緑 (run 47053150310)。タグの Release (run 47053666601) は**赤**: darwin-arm64 が

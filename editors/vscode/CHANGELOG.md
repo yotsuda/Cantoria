@@ -2,7 +2,7 @@
 
 ## 0.7.1
 
-- **Choose UTAU Voicebanks Folder…** (`cantoria.chooseUtauFolder`), as the other engines have theirs: the folder chosen is set as `cantoria.utau.voicesFolder` when a voicebank is in it. A voicebank chosen itself (its `oto.ini`, `character.txt` or `prefix.map` in it) is refused with the folder that holds it named. Lily# offers it where no voice sings the words.
+- **Choose UTAU Voicebanks Folder…** (`cantoria.chooseUtauFolder`), as the other engines have theirs: the folder chosen is set as `cantoria.utau.voicesFolder` when a voicebank is in it. A voicebank chosen itself (its `oto.ini`, `character.txt` or `prefix.map` in it) is refused with the folder that holds it named.
 
 ## 0.7.0
 
