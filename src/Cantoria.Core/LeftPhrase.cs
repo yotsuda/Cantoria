@@ -8,8 +8,8 @@ namespace Cantoria;
 /// <summary>
 /// The phrase a score was let go of in the middle of (<see cref="PhrasedSinger"/>): still being
 /// sung, until the next score says whether it wants it. A score that sings it lets it finish and
-/// takes it; any other stops it there, so that an engine which takes minutes over a phrase (NEUTRINO
-/// on a CPU) is not kept on a text nobody asks for any more (owner's report 2026-11-18: the edits
+/// takes it; any other stops it there, so that an engine which takes minutes over a phrase (a
+/// voice on a slow CPU) is not kept on a text nobody asks for any more (owner's report 2026-11-18: the edits
 /// of one minute piled up behind a phrase being sung for five).
 /// </summary>
 /// <remarks>

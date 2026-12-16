@@ -33,18 +33,13 @@ public static class SingerResolver
         _ => null,
     };
 
-    /// <summary>A voice as written, as its <c>engine/name</c>: a bare name is NEUTRINO's, empty its MERROW (<c>splitVoiceId</c>).</summary>
+    /// <summary>A voice as written, as its <c>engine/name</c>, the engine in lower case; a bare name, which names
+    /// no voice, as it is written (<c>normalVoice</c>).</summary>
     public static string NormalVoice(string? text)
     {
         var t = (text ?? "").Trim();
         int slash = t.IndexOf('/');
-        if (slash < 0)
-        {
-            return "neutrino/" + (t.Length > 0 ? t : "MERROW");
-        }
-        var engine = t[..slash].Trim().ToLowerInvariant();
-        var name = t[(slash + 1)..].Trim();
-        return (engine.Length > 0 ? engine : "neutrino") + "/" + (name.Length > 0 ? name : "MERROW");
+        return slash < 0 ? t : t[..slash].Trim().ToLowerInvariant() + "/" + t[(slash + 1)..].Trim();
     }
 
     /// <summary>The first voice listed that says it is <paramref name="gender"/> and sings <paramref name="language"/>
@@ -144,7 +139,7 @@ public static class SingerResolver
     public static IReadOnlyList<string> SungBy(IReadOnlyList<VoiceEntry> voices) => voices.SelectMany(v => v.Sung).Distinct().ToList();
 }
 
-/// <summary>What a score asks a singer for: a voice by name (<c>neutrino/MERROW</c>;
+/// <summary>What a score asks a singer for: a voice by name (<c>diffsinger/Qixuan</c>;
 /// or as a <c>singer</c> line writes it, a gender word), a gender alone, the words' language —
 /// each optional — and the part and the key the caller knows the line by, given back as they came.</summary>
 public sealed record PlanAsk(string? Part = null, string? Key = null, string? Voice = null, string? Gender = null, string? Language = null);

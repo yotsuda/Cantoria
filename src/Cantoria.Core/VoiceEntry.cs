@@ -13,7 +13,7 @@ namespace Cantoria;
 /// <c>engine/name</c>, what it calls itself, and what it says of itself where it says.
 /// </summary>
 /// <param name="Id"><c>engine/name</c>.</param>
-/// <param name="Engine"><c>neutrino</c>, <c>diffsinger</c>, <c>voicevox</c>, <c>sinsy</c> or <c>utau</c>.</param>
+/// <param name="Engine"><c>diffsinger</c>, <c>voicevox</c>, <c>sinsy</c> or <c>utau</c>.</param>
 /// <param name="Name">The engine's own name for the voice: a folder, a singing style.</param>
 /// <param name="Label">What the voice calls itself, else <paramref name="Name"/>.</param>
 public sealed record VoiceEntry(string Id, string Engine, string Name, string Label)
@@ -46,25 +46,6 @@ public static partial class VoiceEntries
 {
     /// <summary>The languages the DiffSinger backend reads a voice's dictionary of.</summary>
     public static readonly string[] DiffSingerLanguages = ["ja", "en", "zh", "ko"];
-
-    /// <summary>NEUTRINO's voices: the folders of <c>model\</c> holding an <c>info.toml</c>, each read for its speaker.</summary>
-    public static IReadOnlyList<VoiceEntry> Neutrino(string folder)
-    {
-        var model = Path.Combine(folder, "model");
-        if (!Directory.Exists(model))
-        {
-            return [];
-        }
-        return Folders(model, "info.toml").Select(name =>
-        {
-            var (label, language, gender) = SpeakerOf(ReadOr(Path.Combine(model, name, "info.toml")) ?? "");
-            return new VoiceEntry("neutrino/" + name, "neutrino", name, label ?? name)
-            {
-                Language = LanguageTag(language),
-                Gender = gender?.ToLowerInvariant(),
-            };
-        }).ToList();
-    }
 
     /// <summary>The DiffSinger voices under a folder: its subfolders holding a <c>dsconfig.yaml</c>, and
     /// after each voice its other speakers (<c>TIGER/tiger_disco</c>), the plain name being the first.</summary>
@@ -156,32 +137,6 @@ public static partial class VoiceEntries
                 Gender = said.Gender,
             };
         }).ToList();
-
-    /// <summary>What a NEUTRINO voice's <c>info.toml</c> says of its speaker: <c>[speaker] name = "Merrow"</c>,
-    /// <c>language = "Japanese"</c>, <c>gender = "female"</c>; any null when the file does not say.</summary>
-    public static (string? Name, string? Language, string? Gender) SpeakerOf(string toml)
-    {
-        var section = new List<string>();
-        bool inside = false;
-        foreach (var line in toml.Split('\n'))
-        {
-            if (line.TrimStart().StartsWith('['))
-            {
-                if (inside)
-                {
-                    break;
-                }
-                inside = line.Trim() == "[speaker]";
-            }
-            else if (inside)
-            {
-                section.Add(line);
-            }
-        }
-        string? Value(string key) => section.Select(l => Regex.Match(l, $"^\\s*{key}\\s*=\\s*\"([^\"]*)\"")).Where(m => m.Success)
-            .Select(m => m.Groups[1].Value.Trim()).FirstOrDefault() is { Length: > 0 } v ? v : null;
-        return (Value("name"), Value("language"), Value("gender"));
-    }
 
     /// <summary>A language as a BCP-47 tag: a name the voices write (<c>Japanese</c>), or a tag already (<c>ja</c>, <c>en-US</c>); null otherwise.</summary>
     public static string? LanguageTag(string? name)

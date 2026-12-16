@@ -77,15 +77,13 @@ static int Help(int code)
           cantoria --version
 
         a voice is named engine/name:
-          neutrino/MERROW             a folder under NEUTRINO's model\ (a bare name means this)
-          diffsinger/TIGER            a folder under the DiffSinger voices folder, or a path holding dsconfig.yaml
+          diffsinger/TIGER           a folder under the DiffSinger voices folder, or a path holding dsconfig.yaml
           voicevox/ずんだもん-ノーマル  a singing style of the running VOICEVOX
           sinsy/nitech_jp_song070_f001  a .htsvoice in the Sinsy voices folder (or one folder down)
           utau/重音テト               an UTAU voicebank (a folder with oto.ini) in the UTAU voices folder
 
         sing options:
-          --voice <engine/name>       the voice (default neutrino/MERROW)
-          --neutrino-dir <folder>     NEUTRINO's folder (holds bin\, model\, settings\)
+          --voice <engine/name>       the voice (default: the default voice for the words, as plan answers)
           --voices-dir <folder>       the folder whose subfolders are DiffSinger voices
           --vocoder-dir <folder>      a vocoder folder for DiffSinger voices that bundle none
           --voicevox-url <url>        where the running VOICEVOX answers (default http://127.0.0.1:50021)
@@ -96,10 +94,7 @@ static int Help(int code)
                                       DirectX 12 device; CoreML for the vocoder on macOS; else the CPU),
                                       cpu, directml, coreml (CANTORIA_COREML: key=value;… over its options,
                                       Models=acoustic,vocoder,… the models it runs, the vocoder by default)
-          --cpu                       the CPU for every engine (NEUTRINO without its GPU; --provider cpu)
-          --threads <n>               NEUTRINO: CPU threads (default 4)
-          --keep                      NEUTRINO: leave the MusicXML, labels and WAV under output\cantoria\
-          --backend <name>            (older form) the engine of a bare --voice name
+          --cpu                       --provider cpu
 
         plan: for each voice asked for, the installed voice that would sing it, or why none can. The file
         is a score (it asks for one voice in its language) or {"asked":[{"part":…,"key":…,"voice":…,
@@ -107,7 +102,7 @@ static int Help(int code)
         A voice asked for by name sings when it is installed; else, and for a gender alone, that gender's
         default voice: the one set, else the first installed that says it is that gender and sings the
         language (else the other gender's, and the line says so). Hand `sing --voice` the voice it answers.
-          --voice <engine/name>       the voice asked for (or female, male, as a singer line writes it)
+          --voice <engine/name>       the voice (default: the default voice for the words, as plan answers) asked for (or female, male, as a singer line writes it)
           --gender <female|male>      the gender asked for when no voice is named (default female)
           --language <tag>            the words' language (ja, en, zh, ko, la, …) where the file says none
           --default-female-voice <engine/name>, --default-male-voice <engine/name>
@@ -118,13 +113,14 @@ static int Help(int code)
                                       or null,"note":…,"reason":… or null,"languages":[…]}]}
         Exit code 0 when everything asked for has a singer, 3 when something has none.
 
-        serve: the same options but -o and --keep, plus --out-dir <folder> for the WAVs (default
+        serve: the same options but -o, plus --out-dir <folder> for the WAVs (default
         %TEMP%\cantoria) and --cache-mb <n>, which also keeps sung phrases on disk under that folder
         and holds its .wav files and the phrases to n megabytes together, the longest unused going
         first. The engines stay warm between requests. One request per line on stdin:
-          {"id":"1","score":{…},"voice":"neutrino/MERROW","output":"C:\\x.wav"}   score, voice and output optional
+          {"id":"1","score":{…},"voice":"sinsy/nitech_jp_song070_f001","output":"C:\\x.wav"}
+                                            score, voice (default --voice, else as plan answers) and output optional
           {"id":"1","scoreFile":"C:\\score.json"}
-          {"command":"voices"}                                                    → {"voices":["neutrino/MERROW", …]}
+          {"command":"voices"}              → {"voices":["sinsy/nitech_jp_song070_f001", …]}
           {"command":"plan","asked":[{"gender":"female","language":"la"}],"defaults":{"female":"","male":""}}
                                             → {"id":"3","plan":{"ready":false,"singers":[…]}}   (as plan --json;
                                             or "score"/"scoreFile" with "voice", "gender"; "defaults" optional)
@@ -135,10 +131,10 @@ static int Help(int code)
         then {"id":"1","wav":"…","duration":8.0,"sampleRate":48000,"seconds":0.5} or {"id":"1","error":"…"}.
         End of stdin ends the process.
 
-        The folders are taken from the options, else the environment (CANTORIA_NEUTRINO_DIR,
-        CANTORIA_VOICES_DIR, CANTORIA_VOCODER_DIR, CANTORIA_SINSY_DIR, CANTORIA_UTAU_DIR), else cantoria.json in the user's
-        config folder (%APPDATA%\Cantoria on Windows, ~/.config/cantoria elsewhere: "neutrino": {"folder": …},
-        "diffsinger": {"voices": …, "vocoder": …}, "sinsy": {"voices": …}, "utau": {"voices": …}). NEUTRINO runs on Windows only. The score format
+        The folders are taken from the options, else the environment (CANTORIA_VOICES_DIR,
+        CANTORIA_VOCODER_DIR, CANTORIA_SINSY_DIR, CANTORIA_UTAU_DIR), else cantoria.json in the user's
+        config folder (%APPDATA%\Cantoria on Windows, ~/.config/cantoria elsewhere:
+        "diffsinger": {"voices": …, "vocoder": …}, "sinsy": {"voices": …}, "utau": {"voices": …}). The score format
         is documented in README.md.
 
         """);
@@ -344,7 +340,7 @@ static async Task<int> Fetch(string[] rest)
         return 2;
     }
     // Each engine's voices folder: a Sinsy voice's and an UTAU voicebank's always have one (~/Cantoria/… when nothing says).
-    var configured = Engines.Configure(null, null, null, OnnxProvider.Auto, 4, 20, false);
+    var configured = Engines.Configure(null, null, OnnxProvider.Auto, 20);
     string? folder = offer.Engine switch
     {
         "sinsy" => sinsyDir ?? configured.SinsyFolder,
@@ -496,8 +492,16 @@ static async Task<int> Sing(string[] rest)
         return Failed(unread!, code);
     }
     var engines = a.Engines();
-    var problems = engines.Problems(a.Voice);
-    if (engines.ProblemOf(a.Voice, problems) is { } wrong)
+    // No --voice: the default voice for the words, as plan would answer.
+    Said? none = null;
+    var voice = a.Voice ?? engines.DefaultVoice(score.Language, out none);
+    if (voice is null)
+    {
+        Console.Error.WriteLine($"cantoria: {none!.Message}");
+        return Failed(none, 2);
+    }
+    var problems = engines.Problems(voice);
+    if (engines.ProblemOf(voice, problems) is { } wrong)
     {
         foreach (var p in problems)
         {
@@ -506,12 +510,12 @@ static async Task<int> Sing(string[] rest)
         return Failed(wrong, 2);
     }
     // A voice that says what it sings is not asked for another language's words: the reason plan gives.
-    if (engines.LanguageProblem(a.Voice, score.Language) is { } cannot)
+    if (engines.LanguageProblem(voice, score.Language) is { } cannot)
     {
         Console.Error.WriteLine($"cantoria: {cannot.Message}");
         return Failed(cannot, 1);
     }
-    var singer = engines.Create(a.Voice);
+    var singer = engines.Create(voice);
     try
     {
         var watch = Stopwatch.StartNew();
@@ -567,8 +571,8 @@ static async Task<int> Sing(string[] rest)
 
 /// <summary>
 /// A resident singer for an editor: scores arrive on stdin as JSON lines and the WAVs' paths
-/// go back on stdout, so an engine's warm-up (NEUTRINO's server and its models, DiffSinger's
-/// ONNX sessions) is paid once per editor session and not once per Play. Requests are served in
+/// go back on stdout, so an engine's warm-up (DiffSinger's ONNX sessions, an UTAU voicebank's
+/// analysed recordings) is paid once per editor session and not once per Play. Requests are served in
 /// order, one at a time. One singer per voice asked for.
 /// </summary>
 static async Task<int> Serve(string[] rest)
@@ -580,7 +584,7 @@ static async Task<int> Serve(string[] rest)
         return Help(2);
     }
     var engines = a.Engines();
-    var defaultVoice = a.Voice ?? (engines.NeutrinoFolder is not null ? "neutrino/" + Engines.DefaultNeutrinoVoice : null);
+    var defaultVoice = a.Voice;
     if (defaultVoice is not null)
     {
         var problems = engines.Problems(defaultVoice);
@@ -593,10 +597,10 @@ static async Task<int> Serve(string[] rest)
             return 2;
         }
     }
-    else if (engines.NeutrinoFolder is null && engines.VoicesFolder is null && engines.List().Count == 0)
+    else if (engines.List().Count == 0)
     {
         // Not fatal: a request can say where a VOICEVOX started after this process answers.
-        Console.Error.WriteLine("cantoria: no engine configured yet: give --neutrino-dir or --voices-dir (or the environment, or cantoria.json), or start VOICEVOX");
+        Console.Error.WriteLine("cantoria: no voice installed yet: give --voices-dir, --sinsy-dir or --utau-dir (or the environment, or cantoria.json), cantoria fetch one, or start VOICEVOX");
     }
     var outDir = a.OutDir ?? Path.Combine(Path.GetTempPath(), "cantoria");
     Directory.CreateDirectory(outDir);
@@ -619,9 +623,12 @@ static async Task<int> Serve(string[] rest)
         AllowTrailingCommas = true,
     };
     var singers = new Dictionary<string, ISinger>(StringComparer.OrdinalIgnoreCase);
-    ISinger SingerOf(string? name)
+    // A request's voice, else --voice, else the default voice for the words, as plan would answer.
+    string VoiceFor(string? asked, string? language)
+        => asked ?? defaultVoice ?? engines.DefaultVoice(language, out var none) ?? throw new SingerException(none!);
+    ISinger SingerOf(string name)
     {
-        var (engine, voice) = Engines.Split(name ?? defaultVoice);
+        var (engine, voice) = Engines.Split(name);
         var id = engine + "/" + voice;
         var key = id.Contains("voicevox/", StringComparison.Ordinal) ? id + "@" + engines.VoicevoxUrl : id;
         lock (singers)
@@ -635,14 +642,13 @@ static async Task<int> Serve(string[] rest)
     }
 
     Console.Error.WriteLine($"cantoria: serving ({engines.Describe()}), WAVs under {outDir}");
-    var backend = defaultVoice is not null ? Engines.Split(defaultVoice).Engine : engines.NeutrinoFolder is not null ? "neutrino" : "diffsinger";
-    stdout.WriteLine(JsonSerializer.Serialize(new { ready = true, backend, voices = engines.List(), outDir }, json));
+    stdout.WriteLine(JsonSerializer.Serialize(new { ready = true, voices = engines.List(), outDir }, json));
     try
     {
         // Lines are read while a score is being sung, so that a cancel can reach it. A score is sung
         // in order, one at a time; a question that sings nothing (voices, plan, parameters) is
         // answered in a lane of its own, at once. In the one lane it was, an editor's question
-        // waited for minutes behind a score NEUTRINO sang on a CPU - and so did the editor's
+        // waited for minutes behind a score sung on a CPU - and so did the editor's
         // cancel of that score, which it sends only after the question (owner's report 2026-11-18).
         var work = System.Threading.Channels.Channel.CreateUnbounded<(string Line, CancellationTokenSource Cancel)>();
         var questions = System.Threading.Channels.Channel.CreateUnbounded<(string Line, CancellationTokenSource Cancel)>();
@@ -723,7 +729,7 @@ static async Task<int> Serve(string[] rest)
                         // with where it can change, what it does and its range.
                         // With them, the expressions written on lyrics it sings (Expressions.cs): an editor
                         // marks a syllable whose word this voice does not sing.
-                        var asking = SingerOf(request.Voice);
+                        var asking = SingerOf(VoiceFor(request.Voice, request.Language));
                         var taken = (asking as ISingParameters)?.Parameters ?? [];
                         stdout.WriteLine(JsonSerializer.Serialize(new
                         {
@@ -767,11 +773,12 @@ static async Task<int> Serve(string[] rest)
                         engines.VoicevoxUrl = voicevoxUrl;
                     }
                     ct.ThrowIfCancellationRequested();
-                    if (engines.LanguageProblem(request.Voice ?? defaultVoice, score.Language) is { } cannot)
+                    var voice = VoiceFor(request.Voice, score.Language);
+                    if (engines.LanguageProblem(voice, score.Language) is { } cannot)
                     {
                         throw new SingerException(cannot);
                     }
-                    var singer = SingerOf(request.Voice);
+                    var singer = SingerOf(voice);
                     // A voice not sung a phrase at a time (DiffSinger) does not settle a phrase let go
                     // of in another: it is stopped, not sung beside this score.
                     if (singer is not PhrasedSinger)
@@ -872,7 +879,7 @@ static async Task<int> Serve(string[] rest)
 static Cantoria.DiffSinger.DiffSingerSinger? DiffSingerOf(ISinger singer)
     => singer as Cantoria.DiffSinger.DiffSingerSinger ?? (singer as Cantoria.DiffSinger.DiffSingerSpeaker)?.Shared;
 
-/// <summary>" on DirectML" / " on the CPU" for a DiffSinger singer (and why, when the CPU stood in); nothing for NEUTRINO.</summary>
+/// <summary>" on DirectML" / " on the CPU" for a DiffSinger singer (and why, when the CPU stood in); nothing for another engine.</summary>
 static string ProviderOf(ISinger singer)
 {
     if (DiffSingerOf(singer) is not { } ds)
@@ -893,12 +900,12 @@ static string FileNameOf(string id)
 /// <summary>The options the engines share, read off the arguments; what is not one is kept for the command.</summary>
 sealed class EngineArgs
 {
-    public string? Voice, Backend, NeutrinoDir, VoicesDir, VocoderDir, SinsyDir, UtauDir, VoicevoxUrl, Output, OutDir, Path;
+    public string? Voice, VoicesDir, VocoderDir, SinsyDir, UtauDir, VoicevoxUrl, Output, OutDir, Path;
     /// <summary><c>plan</c>'s and <c>voices</c>' own: what is asked for, each gender's default voice, the answer as JSON.</summary>
     public string? Gender, Language, DefaultFemale, DefaultMale;
-    public bool Keep, Json;
+    public bool Json;
     public OnnxProvider Provider = OnnxProvider.Auto;
-    public int Threads = 4, Steps = 20, CacheMb;
+    public int Steps = 20, CacheMb;
     public List<string> Unknown = [];
 
     public static EngineArgs Parse(string[] rest)
@@ -910,15 +917,12 @@ sealed class EngineArgs
             {
                 case "-o" or "--output" when i + 1 < rest.Length: a.Output = rest[++i]; break;
                 case "--out-dir" when i + 1 < rest.Length: a.OutDir = rest[++i]; break;
-                case "--backend" when i + 1 < rest.Length: a.Backend = rest[++i]; break;
                 case "--voice" when i + 1 < rest.Length: a.Voice = rest[++i]; break;
-                case "--neutrino-dir" when i + 1 < rest.Length: a.NeutrinoDir = rest[++i]; break;
                 case "--voices-dir" when i + 1 < rest.Length: a.VoicesDir = rest[++i]; break;
                 case "--vocoder-dir" when i + 1 < rest.Length: a.VocoderDir = rest[++i]; break;
                 case "--sinsy-dir" when i + 1 < rest.Length: a.SinsyDir = rest[++i]; break;
                 case "--utau-dir" when i + 1 < rest.Length: a.UtauDir = rest[++i]; break;
                 case "--voicevox-url" when i + 1 < rest.Length: a.VoicevoxUrl = rest[++i]; break;
-                case "--threads" when i + 1 < rest.Length && int.TryParse(rest[i + 1], out a.Threads): i++; break;
                 case "--steps" when i + 1 < rest.Length && int.TryParse(rest[i + 1], out a.Steps): i++; break;
                 case "--cache-mb" when i + 1 < rest.Length && int.TryParse(rest[i + 1], out a.CacheMb): i++; break;
                 case "--cpu": a.Provider = OnnxProvider.Cpu; break;
@@ -933,7 +937,6 @@ sealed class EngineArgs
                         a.Unknown.Add($"--provider {rest[i]} (there is: auto, cpu, directml, coreml)");
                     }
                     break;
-                case "--keep": a.Keep = true; break;
                 case "--gender" when i + 1 < rest.Length: a.Gender = rest[++i]; break;
                 case "--language" when i + 1 < rest.Length: a.Language = rest[++i]; break;
                 case "--default-female-voice" when i + 1 < rest.Length: a.DefaultFemale = rest[++i]; break;
@@ -949,19 +952,10 @@ sealed class EngineArgs
                     break;
             }
         }
-        // --backend X with a bare --voice: the older spelling of X/voice.
-        if (a.Backend is not null && a.Voice is not null && !a.Voice.Contains('/'))
-        {
-            a.Voice = a.Backend + "/" + a.Voice;
-        }
-        else if (a.Backend is not null && a.Voice is null && a.Backend != "neutrino")
-        {
-            a.Unknown.Add($"--backend {a.Backend} needs --voice");
-        }
         return a;
     }
 
-    public Engines Engines() => Cantoria.Cli.Engines.Configure(NeutrinoDir, VoicesDir, VocoderDir, Provider, Threads, Steps, Keep, VoicevoxUrl, DefaultFemale, DefaultMale, SinsyDir, UtauDir);
+    public Engines Engines() => Cantoria.Cli.Engines.Configure(VoicesDir, VocoderDir, Provider, Steps, VoicevoxUrl, DefaultFemale, DefaultMale, SinsyDir, UtauDir);
 }
 
 /// <summary>One line of <c>cantoria serve</c>'s stdin.</summary>
@@ -974,7 +968,7 @@ sealed class ServeRequest
     public System.Text.Json.JsonElement? Score { get; set; }
     /// <summary>A file holding the score, instead of <see cref="Score"/>.</summary>
     public string? ScoreFile { get; set; }
-    /// <summary>The voice as <c>engine/name</c>; default the <c>--voice</c> option, else NEUTRINO's MERROW.</summary>
+    /// <summary>The voice as <c>engine/name</c>; default the <c>--voice</c> option.</summary>
     public string? Voice { get; set; }
     /// <summary>Where VOICEVOX answers now: the editor may have started it after this process began.</summary>
     public string? VoicevoxUrl { get; set; }
@@ -990,7 +984,7 @@ sealed class ServeRequest
     public ServeDefaults? Defaults { get; set; }
 }
 
-/// <summary>The default voices of a <c>plan</c> request: <c>{"female":"neutrino/MERROW","male":""}</c>.</summary>
+/// <summary>The default voices of a <c>plan</c> request: <c>{"female":"diffsinger/Qixuan","male":""}</c>.</summary>
 sealed class ServeDefaults
 {
     public string? Female { get; set; }

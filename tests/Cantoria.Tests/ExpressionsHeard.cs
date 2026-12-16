@@ -7,12 +7,12 @@ using Xunit.Abstractions;
 namespace Cantoria.Tests;
 
 /// <summary>
-/// What an engine that sings expressions through its pitch (VOICEVOX, NEUTRINO, Sinsy; <see cref="PitchEdit"/>) is
+/// What an engine that sings expressions through its pitch (VOICEVOX, Sinsy; <see cref="PitchEdit"/>) is
 /// heard to do, measured on its sound: a plain syllable, a whisper, a kobushi, and a vibrato that ends in breath.
 /// </summary>
 public static class ExpressionsHeard
 {
-    /// <summary>あ plain, か whispered, さ with a kobushi, な with a vibrato (100 cents: NEUTRINO's and VOICEVOX's
+    /// <summary>あ plain, か whispered, さ with a kobushi, な with a vibrato (100 cents: VOICEVOX's
     /// voices waver some 0.4 to 0.6 semitones of their own) that ends in breath; E4, from 0.5 s, a rest between each.</summary>
     public static SungScore Score() => new([
         new SungNote(0.5, 0.8, 64, "あ"),
@@ -64,7 +64,7 @@ public static class ExpressionsHeard
         }
         // (The kobushi's turn, +120 then −40 cents, is a fifth of the stretch measured.)
         Assert.True(kobushi.Spread >= plain.Spread + 0.35, $"the kobushi turns {kobushi.Spread:0.00} semitones, the plain syllable {plain.Spread:0.00}");
-        // (NEUTRINO's own wavering adds to the written swing or takes from it: 0.83 to 1.31 semitones were measured.)
+        // (A voice's own wavering adds to the written swing or takes from it: 0.83 to 1.31 semitones were measured.)
         Assert.True(vibrato.Spread >= Math.Max(0.8, plain.Spread + 0.3), $"the vibrato swings {vibrato.Spread:0.00} semitones, the plain syllable {plain.Spread:0.00}");
         if (sung.Contains(Expressions.Whisper))
         {

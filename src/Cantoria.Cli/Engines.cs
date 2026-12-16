@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Cantoria.DiffSinger;
-using Cantoria.Neutrino;
 using Cantoria.Sinsy;
 using Cantoria.Utau;
 using Cantoria.Voicevox;
@@ -12,17 +11,15 @@ namespace Cantoria.Cli;
 
 /// <summary>
 /// The engines the command line makes singers of, and where their voices are. A voice is named
-/// <c>engine/name</c>: <c>neutrino/MERROW</c> (a folder under NEUTRINO's <c>model\</c>),
-/// <c>diffsinger/TIGER</c> (a folder under the voices folder, or a path holding <c>dsconfig.yaml</c>; <c>diffsinger/TIGER/tiger_disco</c> one of its speakers),
+/// <c>engine/name</c>: <c>diffsinger/TIGER</c> (a folder under the voices folder, or a path holding <c>dsconfig.yaml</c>; <c>diffsinger/TIGER/tiger_disco</c> one of its speakers),
 /// <c>voicevox/ずんだもん-ノーマル</c> (a singing style of the running VOICEVOX),
 /// <c>sinsy/nitech_jp_song070_f001</c> (a <c>.htsvoice</c> in the Sinsy voices folder or one folder down),
 /// <c>utau/重音テト</c> (a voicebank folder in the UTAU voices folder).
-/// A bare name is NEUTRINO's, unless it is such a path.
+/// A bare name names no voice, unless it is the path of a DiffSinger voice.
 /// </summary>
 sealed class Engines
 {
-    public const string DefaultNeutrinoVoice = "MERROW";
-    public static readonly string[] Names = ["neutrino", "diffsinger", "voicevox", "sinsy", "utau"];
+    public static readonly string[] Names = ["diffsinger", "voicevox", "sinsy", "utau"];
 
     /// <summary>Where the Sinsy voices are when nothing says: <c>~/Cantoria/Sinsy</c>.</summary>
     public static string DefaultSinsyFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Cantoria", "Sinsy");
@@ -36,33 +33,25 @@ sealed class Engines
     /// <summary>The folder whose subfolders are UTAU voicebanks.</summary>
     public string UtauFolder { get; init; } = DefaultUtauFolder;
 
-    /// <summary>NEUTRINO's folder (<c>bin\</c>, <c>model\</c>, <c>settings\</c>).</summary>
-    public string? NeutrinoFolder { get; init; }
     /// <summary>The folder whose subfolders are DiffSinger voices.</summary>
     public string? VoicesFolder { get; init; }
     /// <summary>A vocoder folder for DiffSinger voices that bundle none.</summary>
     public string? VocoderFolder { get; init; }
     /// <summary>Where the running VOICEVOX answers.</summary>
     public string VoicevoxUrl { get; set; } = VoicevoxEngine.DefaultUrl;
-    /// <summary>NEUTRINO on its GPU (CUDA); false with <c>--cpu</c> / <c>--provider cpu</c>.</summary>
-    public bool UseGpu => Provider != OnnxProvider.Cpu;
     /// <summary>Where a DiffSinger voice's models run (<c>--provider</c>; <c>--cpu</c> is <c>cpu</c>).</summary>
     public OnnxProvider Provider { get; init; } = OnnxProvider.Auto;
-    public int Threads { get; init; } = 4;
     public int Steps { get; init; } = 20;
-    public bool KeepFiles { get; init; }
     /// <summary>Where sung phrases are kept on disk; null keeps them in memory only.</summary>
     public string? PhraseFolder { get; set; }
 
     /// <summary>
-    /// The folders from the options, else the environment (<c>CANTORIA_NEUTRINO_DIR</c>,
-    /// <c>CANTORIA_VOICES_DIR</c>, <c>CANTORIA_VOCODER_DIR</c>, <c>CANTORIA_SINSY_DIR</c>, <c>CANTORIA_UTAU_DIR</c>), else <c>cantoria.json</c> in the
-    /// user's config folder (<c>neutrino.folder</c>, <c>diffsinger.voices</c>, <c>diffsinger.vocoder</c>, <c>sinsy.voices</c>, <c>utau.voices</c>;
-    /// <see cref="SettingsFolder"/>). NEUTRINO runs on
-    /// Windows only: elsewhere its folder is read as not set, whatever says it. The Sinsy folder is
-    /// <see cref="DefaultSinsyFolder"/> when nothing says, the UTAU folder <see cref="DefaultUtauFolder"/>.
+    /// The folders from the options, else the environment (<c>CANTORIA_VOICES_DIR</c>, <c>CANTORIA_VOCODER_DIR</c>,
+    /// <c>CANTORIA_SINSY_DIR</c>, <c>CANTORIA_UTAU_DIR</c>), else <c>cantoria.json</c> in the user's config folder
+    /// (<c>diffsinger.voices</c>, <c>diffsinger.vocoder</c>, <c>sinsy.voices</c>, <c>utau.voices</c>; <see cref="SettingsFolder"/>).
+    /// The Sinsy folder is <see cref="DefaultSinsyFolder"/> when nothing says, the UTAU folder <see cref="DefaultUtauFolder"/>.
     /// </summary>
-    public static Engines Configure(string? neutrinoDir, string? voicesDir, string? vocoderDir, OnnxProvider provider, int threads, int steps, bool keep, string? voicevoxUrl = null,
+    public static Engines Configure(string? voicesDir, string? vocoderDir, OnnxProvider provider, int steps, string? voicevoxUrl = null,
         string? defaultFemale = null, string? defaultMale = null, string? sinsyDir = null, string? utauDir = null)
     {
         var settings = Settings();
@@ -70,16 +59,11 @@ sealed class Engines
         {
             SinsyFolder = First(sinsyDir, Environment.GetEnvironmentVariable("CANTORIA_SINSY_DIR"), settings("sinsy", "voices")) ?? DefaultSinsyFolder,
             UtauFolder = First(utauDir, Environment.GetEnvironmentVariable("CANTORIA_UTAU_DIR"), settings("utau", "voices")) ?? DefaultUtauFolder,
-            NeutrinoFolder = OperatingSystem.IsWindows()
-                ? First(neutrinoDir, Environment.GetEnvironmentVariable("CANTORIA_NEUTRINO_DIR"), settings("neutrino", "folder"))
-                : null,
             VoicesFolder = First(voicesDir, Environment.GetEnvironmentVariable("CANTORIA_VOICES_DIR"), settings("diffsinger", "voices")),
             VocoderFolder = First(vocoderDir, Environment.GetEnvironmentVariable("CANTORIA_VOCODER_DIR"), settings("diffsinger", "vocoder")),
             VoicevoxUrl = First(voicevoxUrl, Environment.GetEnvironmentVariable("CANTORIA_VOICEVOX_URL"), settings("voicevox", "url")) ?? VoicevoxEngine.DefaultUrl,
             Provider = provider,
-            Threads = threads,
             Steps = steps,
-            KeepFiles = keep,
             Defaults = new DefaultVoices(
                 First(defaultFemale, Environment.GetEnvironmentVariable("CANTORIA_DEFAULT_FEMALE_VOICE"), settings("default", "female")) ?? "",
                 First(defaultMale, Environment.GetEnvironmentVariable("CANTORIA_DEFAULT_MALE_VOICE"), settings("default", "male")) ?? ""),
@@ -118,43 +102,32 @@ sealed class Engines
             doc.RootElement.TryGetProperty(section, out var s) && s.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
     }
 
-    /// <summary>The engine and the name a voice means (see the class remarks); empty is NEUTRINO's default voice.</summary>
+    /// <summary>The engine and the name a voice means (see the class remarks); a voice that names no engine
+    /// (empty, a bare name) has the engine "".</summary>
     public static (string Engine, string Name) Split(string? voice)
     {
         var t = (voice ?? "").Trim();
-        if (t.Length == 0)
-        {
-            return ("neutrino", DefaultNeutrinoVoice);
-        }
-        if (File.Exists(Path.Combine(t, "dsconfig.yaml")))
+        if (t.Length > 0 && File.Exists(Path.Combine(t, "dsconfig.yaml")))
         {
             return ("diffsinger", t);
         }
         int slash = t.IndexOf('/');
         if (slash < 0 || t.Contains(':') || t.Contains('\\'))
         {
-            return ("neutrino", t);
+            return ("", t);
         }
-        var engine = t[..slash].ToLowerInvariant();
-        return Names.Contains(engine) ? (engine, t[(slash + 1)..]) : (engine, t[(slash + 1)..]);
+        return (t[..slash].ToLowerInvariant(), t[(slash + 1)..]);
     }
 
-    /// <summary>Why a voice cannot be sung with: an engine this build has not, a folder not set, a voice not installed.</summary>
+    /// <summary>Why a voice cannot be sung with: no voice named, an engine this build has not, a folder not set, a voice not installed.</summary>
     public IReadOnlyList<string> Problems(string? voice)
     {
         var (engine, name) = Split(voice);
         switch (engine)
         {
-            case "neutrino":
-                if (!OperatingSystem.IsWindows())
-                {
-                    return ["NEUTRINO runs on Windows only; on this system sing through a DiffSinger voice (--voices-dir)"];
-                }
-                if (NeutrinoFolder is null)
-                {
-                    return ["where is NEUTRINO? give --neutrino-dir, set CANTORIA_NEUTRINO_DIR, or write neutrino.folder in cantoria.json"];
-                }
-                return new NeutrinoOptions(NeutrinoFolder, name) { UseGpu = UseGpu, Threads = Threads, KeepFiles = KeepFiles }.Validate();
+            case "":
+                return [(name.Length == 0 ? "no voice is named" : $"{name} names no engine")
+                    + $": name a voice as engine/name ({string.Join(", ", Names)}; cantoria voices lists them)"];
             case "diffsinger":
                 var (voiceName, speaker) = SpeakerOf(name);
                 var folder = DiffSingerFolder(voiceName);
@@ -251,7 +224,6 @@ sealed class Engines
         var (engine, name) = Split(voice);
         return engine switch
         {
-            "neutrino" => Phrased(new NeutrinoSinger(new NeutrinoOptions(NeutrinoFolder!, name) { UseGpu = UseGpu, Threads = Threads, KeepFiles = KeepFiles }), RefuseWhatIsNotKana),
             "diffsinger" => DiffSingerOf(name),
             // The revision: phrases sung before low notes were brought down are not to be found again.
             "voicevox" => Phrased(Voicevox(name), score => VoicevoxScore.Notes(score.Notes), "@2"),
@@ -297,7 +269,7 @@ sealed class Engines
 
     private static void RefuseWhatSinsyCannotRead(SungScore score)
     {
-        if (NeutrinoMusicXml.NotKanaProblem(score, "Sinsy") is { } problem)
+        if (Kana.NotKanaProblem(score, "Sinsy") is { } problem)
         {
             throw new SingerException(problem);
         }
@@ -309,14 +281,6 @@ sealed class Engines
     /// <summary>The phrase let go of mid-song, one for all the voices these engines sing: the next
     /// score in any voice settles it (LeftPhrase).</summary>
     public LeftPhrase Left { get; } = new();
-
-    private static void RefuseWhatIsNotKana(SungScore score)
-    {
-        if (NeutrinoMusicXml.NotKanaProblem(score) is { } problem)
-        {
-            throw new SingerException(problem);
-        }
-    }
 
     /// <summary>A voice's speakers share its models, which are large: one singer a folder.</summary>
     private readonly Dictionary<string, DiffSingerSinger> _diffSingers = new(StringComparer.OrdinalIgnoreCase);
@@ -360,14 +324,10 @@ sealed class Engines
         PhraseFolder = PhraseFolder,
     };
 
-    /// <summary>Every voice installed, as <c>engine/name</c>: NEUTRINO's, then the DiffSinger voices folder's.</summary>
+    /// <summary>Every voice installed, as <c>engine/name</c>: the DiffSinger voices folder's, VOICEVOX's, Sinsy's, UTAU's.</summary>
     public IReadOnlyList<string> List()
     {
         var voices = new List<string>();
-        if (NeutrinoFolder is not null)
-        {
-            voices.AddRange(NeutrinoOptions.Voices(NeutrinoFolder).Select(v => "neutrino/" + v));
-        }
         if (VoicesFolder is not null)
         {
             foreach (var v in DiffSingerOptions.Voices(VoicesFolder))
@@ -394,10 +354,6 @@ sealed class Engines
     public IReadOnlyList<VoiceEntry> Entries(IReadOnlyCollection<string>? only = null)
     {
         var voices = new List<VoiceEntry>();
-        if (NeutrinoFolder is not null && only?.Contains("neutrino") != false)
-        {
-            voices.AddRange(VoiceEntries.Neutrino(NeutrinoFolder));
-        }
         if (VoicesFolder is not null && only?.Contains("diffsinger") != false)
         {
             voices.AddRange(VoiceEntries.DiffSinger(VoicesFolder));
@@ -421,12 +377,6 @@ sealed class Engines
     public IReadOnlyDictionary<string, string> Missing(IReadOnlyList<VoiceEntry> voices)
     {
         var why = new Dictionary<string, string>();
-        if (voices.All(v => v.Engine != "neutrino"))
-        {
-            why["neutrino"] = !OperatingSystem.IsWindows() ? "NEUTRINO runs on Windows only"
-                : NeutrinoFolder is null ? "NEUTRINO's folder is not set"
-                : $"NEUTRINO's folder holds no voice ({Path.Combine(NeutrinoFolder, "model")})";
-        }
         if (voices.All(v => v.Engine != "diffsinger"))
         {
             why["diffsinger"] = VoicesFolder is null ? "the DiffSinger voices folder is not set" : $"the DiffSinger voices folder holds no voice ({VoicesFolder})";
@@ -454,8 +404,18 @@ sealed class Engines
     /// not asked again (two seconds, when nothing is there).</param>
     public SingerPlan Plan(IEnumerable<PlanAsk> asked, DefaultVoices? defaults = null, bool voicevox = true)
     {
-        var voices = Entries(voicevox ? null : ["neutrino", "diffsinger", "sinsy", "utau"]);
+        var voices = Entries(voicevox ? null : ["diffsinger", "sinsy", "utau"]);
         return SingerPlan.For(asked, voices, defaults ?? Defaults, voice => ProblemOf(voice, Problems(voice)), Missing(voices));
+    }
+
+    /// <summary>The voice a score that names none is sung with: what <c>plan</c> answers for nothing asked but the
+    /// words' language (absent: <c>ja</c>) — the default female voice set, else the first installed voice that says
+    /// it is female and sings the language, else another; null, with the reason, when none can sing them.</summary>
+    public string? DefaultVoice(string? language, out Said? problem)
+    {
+        var planned = Plan([new PlanAsk(Language: string.IsNullOrWhiteSpace(language) ? "ja" : language)]).Singers[0];
+        problem = planned.Problem;
+        return planned.Voice;
     }
 
     /// <summary>Why the voice cannot sing words in <paramref name="language"/> — the reason <c>plan</c> gives —
@@ -482,7 +442,7 @@ sealed class Engines
 
     /// <summary>What is configured, for the <c>ready</c> line and messages.</summary>
     public string Describe() =>
-        $"neutrino {(OperatingSystem.IsWindows() ? NeutrinoFolder ?? "(not set)" : "(Windows only)")}; diffsinger voices {VoicesFolder ?? "(not set)"}"
+        $"diffsinger voices {VoicesFolder ?? "(not set)"}"
         + (VocoderFolder is null ? "" : $", vocoder {VocoderFolder}") + $", provider {Provider.ToString().ToLowerInvariant()}"
         + $"; sinsy voices {(SinsyOptions.Built ? SinsyFolder : "(not in this build)")}"
         + $"; utau voices {(UtauOptions.Built ? UtauFolder : "(not in this build)")}";

@@ -1,8 +1,6 @@
 // Copyright 2026 Yoshifumi Tsuda
 // Licensed under the Apache License, Version 2.0. See LICENSE in the repository root.
 
-using Cantoria.Neutrino;
-
 namespace Cantoria.Sinsy;
 
 /// <summary>
@@ -10,7 +8,7 @@ namespace Cantoria.Sinsy;
 /// small library and a voice of a few megabytes, so it sings on any machine. Japanese only, read
 /// from kana by Sinsy's own dictionary.
 /// <para>The score goes in note by note at a constant 60 to the quarter with Sinsy's 960 ticks a
-/// quarter: one tick is 1/960 s and nothing is lost, as with NEUTRINO's MusicXML. Each note starts
+/// quarter: one tick is 1/960 s and nothing is lost. Each note starts
 /// and ends on the tick nearest its time, so no rounding adds up. A second of rest leads in (Sinsy
 /// lets a first consonant start before its note) and is cut from what it sings. A melisma note gets
 /// <c>ー</c> (the dictionary's MACRON: the vowel goes on); a breath or an inhale is a breath mark.
@@ -53,7 +51,7 @@ public sealed class SinsySinger : ISinger, ISingExpressions, IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         score.ThrowIfNotSound();
-        if (NeutrinoMusicXml.NotKanaProblem(score, "Sinsy") is { } notKana)
+        if (Kana.NotKanaProblem(score, "Sinsy") is { } notKana)
         {
             throw new SingerException(notKana);
         }
@@ -120,7 +118,7 @@ public sealed class SinsySinger : ISinger, ISingExpressions, IDisposable
                 start = at;   // a note rounded onto the one before it starts where that one ends
                 end = Math.Max(end, start + 1);
             }
-            string lyric = n.Melisma ? NeutrinoMusicXml.MelismaLyric : n.Lyric ?? "";
+            string lyric = n.Melisma ? Kana.MelismaLyric : n.Lyric ?? "";
             int pitch = (int)Math.Round(n.Pitch) + shift - 12;   // Sinsy's C4 is 48
             Check(SinsyNative.Note(h, end - start, lyric, pitch, 0, 0, 0, n.Breath || n.Inhale ? 1 : 0), h, $"take note {i} at {n.Start:0.###} s");
             at = end;

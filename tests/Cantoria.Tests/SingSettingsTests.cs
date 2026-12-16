@@ -58,14 +58,14 @@ public class SingSettingsTests
         said.Clear();
         using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
-            Assert.Empty(SingSettings.Numbers(new Dictionary<string, SingValue> { ["breathiness"] = SingValue.Of(3) }, [], "neutrino/M"));
+            Assert.Empty(SingSettings.Numbers(new Dictionary<string, SingValue> { ["breathiness"] = SingValue.Of(3) }, [], "x/M"));
         }
         Assert.Contains("it takes none", Assert.Single(said));
         Assert.Empty(SingSettings.Numbers(null, Known, "x"));
         SingSettings.Numbers(new Dictionary<string, SingValue> { ["zzz"] = SingValue.Of(1) }, Known, "x");
     }
 
-    // A setting whose value is a NAME (NEUTRINO's support voice): one of the names it lists.
+    // A setting whose value is a NAME (a support voice): one of the names it lists.
     [Fact]
     public void ASettingThatTakesAName_TakesOneOfItsNames_WhateverTheCase()
     {
@@ -73,15 +73,15 @@ public class SingSettingsTests
         var said = new List<string>();
         using (SingReport.ListenNotes(s => said.Add(s.Message)))
         {
-            var taken = SingSettings.Taken(new Dictionary<string, SingValue> { ["support"] = SingValue.Of("kiritan"), ["transpose"] = SingValue.Of(3) }, takes, "neutrino/M");
+            var taken = SingSettings.Taken(new Dictionary<string, SingValue> { ["support"] = SingValue.Of("kiritan"), ["transpose"] = SingValue.Of(3) }, takes, "x/M");
             Assert.Equal(SingValue.Of("KIRITAN"), taken["support"]);
             Assert.Equal(SingValue.Of(3), taken["transpose"]);
             Assert.Equal("|sing support=KIRITAN transpose=3", SingSettings.KeyOf(taken));
             Assert.Empty(said);
             // Not one of its names, a number for a name: said, and left out. The numbers alone do not hold a name.
-            Assert.Empty(SingSettings.Taken(new Dictionary<string, SingValue> { ["support"] = SingValue.Of("NOBODY") }, takes, "neutrino/M"));
-            Assert.Empty(SingSettings.Taken(new Dictionary<string, SingValue> { ["support"] = SingValue.Of(2) }, takes, "neutrino/M"));
-            Assert.Equal(["transpose"], SingSettings.Numbers(new Dictionary<string, SingValue> { ["support"] = SingValue.Of("SOMA"), ["transpose"] = SingValue.Of(-2) }, takes, "neutrino/M").Keys);
+            Assert.Empty(SingSettings.Taken(new Dictionary<string, SingValue> { ["support"] = SingValue.Of("NOBODY") }, takes, "x/M"));
+            Assert.Empty(SingSettings.Taken(new Dictionary<string, SingValue> { ["support"] = SingValue.Of(2) }, takes, "x/M"));
+            Assert.Equal(["transpose"], SingSettings.Numbers(new Dictionary<string, SingValue> { ["support"] = SingValue.Of("SOMA"), ["transpose"] = SingValue.Of(-2) }, takes, "x/M").Keys);
         }
         Assert.Contains(said, s => s.Contains("\"support NOBODY\" is none of KIRITAN, SOMA"));
         Assert.Contains(said, s => s.Contains("\"support\" takes a name, not 2"));
@@ -151,7 +151,7 @@ public class SingSettingsTests
         Assert.Equal(3, first[1].Curve!["breathiness"].Start, 6);
     }
 
-    // A setting that is one value a phrase (NEUTRINO's transpose) steps where a phrase begins.
+    // A setting that is one value a phrase (a transpose) steps where a phrase begins.
     [Fact]
     public async Task ASettingOfOneValueAPhrase_WrittenOnANote_IsThatPhrasesAndTheOnesAfter()
     {

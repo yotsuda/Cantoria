@@ -11,13 +11,13 @@ public sealed record SungAudio(float[] Samples, int SampleRate)
 }
 
 /// <summary>
-/// A voice that sings a <see cref="SungScore"/>. Each backend (NEUTRINO as a process,
-/// DiffSinger in-process) is one implementation; the voice it sings with is chosen when
+/// A voice that sings a <see cref="SungScore"/>. Each backend (DiffSinger, Sinsy, UTAU
+/// in-process, VOICEVOX over its API) is one implementation; the voice it sings with is chosen when
 /// the singer is made.
 /// </summary>
 public interface ISinger
 {
-    /// <summary>The backend and voice, for messages: "neutrino/MERROW".</summary>
+    /// <summary>The backend and voice, for messages: "sinsy/nitech_jp_song070_f001".</summary>
     string Name { get; }
 
     /// <summary>

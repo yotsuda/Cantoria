@@ -7,14 +7,13 @@ namespace Cantoria;
 
 /// <summary>
 /// What an engine whose pitch curve Cantoria can rewrite before it is sung makes of a score's vibratos,
-/// bends and expressions (VOICEVOX's query, NEUTRINO's .f0 file, Sinsy's lf0; docs/expressions-2026-11-29.md
+/// bends and expressions (VOICEVOX's query, Sinsy's lf0; docs/expressions-2026-11-29.md
 /// §2): a frame's pitch moved by the vibrato and the bends (a kobushi among them, as
 /// <see cref="Expressions.Resolve"/> makes it), and its loudness fading out a <see cref="Expressions.BreathOut"/>.
 /// <para>Where the engine sings a frame with no pitch as breath (<c>unvoice</c>: Sinsy, whose hts_engine sings an
 /// unvoiced frame on noise), a <see cref="Expressions.Whisper"/> and a breathOut's end are made unvoiced, and a
 /// whisper quieter. Not the others (MEASURED 2026-12-01, a held か with its pitch 0): VOICEVOX sang a faint buzz
-/// at 1.5 kHz and its overtones, and NEUTRINO went on singing the note (its strongest band the note's own,
-/// 330 Hz). There a whisper is not sung, and a breathOut only fades.</para>
+/// at 1.5 kHz and its overtones. There a whisper is not sung, and a breathOut only fades.</para>
 /// </summary>
 public sealed class PitchEdit
 {

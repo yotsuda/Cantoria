@@ -174,7 +174,7 @@ public sealed class VoiceOffersTests : IDisposable
     [InlineData("""{"voices":[]}""", "not an offers file")]
     [InlineData("""{"offers":[{"id":"qixuan","voice":"diffsinger/Q","title":"Q","languages":["zh"],"terms":["t"],"termsUrl":"https://t","files":[{"url":"https://e/q.zip","size":1,"sha256":"fe8ee7c95883d327a2b7facbbe832a7a53e1344918dc791ca83fc23b08034110","folder":"Q"}]}]}""", "Cantoria offers itself")]
     [InlineData("""{"offers":[{"id":"a b"}]}""", "\"id\" is letters")]
-    [InlineData("""{"offers":[{"id":"a","voice":"neutrino/MERROW"}]}""", "\"voice\" is engine/name")]
+    [InlineData("""{"offers":[{"id":"a","voice":"espeak/en"}]}""", "\"voice\" is engine/name")]
     [InlineData("""{"offers":[{"id":"a","voice":"diffsinger/A","title":"A","languages":[],"terms":["t"],"termsUrl":"https://t","files":[]}]}""", "\"languages\" is a list")]
     [InlineData("""{"offers":[{"id":"a","voice":"diffsinger/A","title":"A","languages":["ja"],"terms":["t"],"termsUrl":"http://t","files":[]}]}""", "\"termsUrl\" is an https address")]
     [InlineData("""{"offers":[{"id":"a","voice":"diffsinger/A","title":"A","languages":["ja"],"terms":["t"],"termsUrl":"https://t","files":[]}]}""", "\"files\" is a list")]

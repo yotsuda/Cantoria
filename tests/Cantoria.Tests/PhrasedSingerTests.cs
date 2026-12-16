@@ -290,7 +290,7 @@ public class PhrasedSingerTests
         Assert.True(done());
     }
 
-    // Owner's report 2026-11-18: NEUTRINO on a CPU took minutes over a phrase, and every edit
+    // Owner's report 2026-11-18: an engine on a CPU took minutes over a phrase, and every edit
     // meanwhile waited for it. Let go of mid-phrase, the score ends at once; the phrase is the
     // next score's to take, if it sings it.
     [Fact]

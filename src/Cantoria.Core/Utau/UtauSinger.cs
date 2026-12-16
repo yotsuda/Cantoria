@@ -3,7 +3,6 @@
 
 using Cantoria.Audio;
 using Cantoria.DiffSinger;
-using Cantoria.Neutrino;
 
 namespace Cantoria.Utau;
 
@@ -186,7 +185,7 @@ public sealed class UtauSinger : ISinger, ISingExpressions, ISingDynamics, IDisp
     /// <summary>Why the score's words are not ones the engine reads (kana, English, or Hangul), or null.</summary>
     public static Said? LanguageProblem(SungScore score) => score.Language switch
     {
-        "ja" => NeutrinoMusicXml.NotKanaProblem(score, "UTAU"),
+        "ja" => Kana.NotKanaProblem(score, "UTAU"),
         "en" or "ko" or "zh" => null,
         _ => Said.Of(SaidKind.Language, $"UTAU sings Japanese (kana), English, Korean and Mandarin, and these words are {score.Language}",
             null, ("language", score.Language), ("sung", new[] { "ja", "en", "ko", "zh" })),

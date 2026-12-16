@@ -28,7 +28,7 @@ public class VoiceCreditsTests
     public void AVoiceNotWrittenDown_HasNone()
     {
         Assert.Null(VoiceCredits.Of("diffsinger/TIGER"));
-        Assert.Null(VoiceCredits.Of("neutrino/MERROW"));
+        Assert.Null(VoiceCredits.Of("sinsy/someone_else"));
         Assert.Null(VoiceCredits.Of("utau/重音テト"));
         Assert.Null(VoiceCredits.Of("voicevox/nostyle"));
         Assert.Null(VoiceCredits.Of("Chiaki"));

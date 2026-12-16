@@ -26,7 +26,7 @@ public class SingerPlanTests
     // says no gender, a male one of several.
     private static readonly VoiceEntry[] Installed =
     [
-        V("neutrino/CHANKO", "female"), V("neutrino/MERROW", "female"), V("neutrino/NAKUMO", "male"),
+        V("sinsy/CHANKO", "female"), V("sinsy/MERROW", "female"), V("sinsy/NAKUMO", "male"),
         V("diffsinger/Nishiren", null, "ja", "ja", "en", "zh", "ko"), V("diffsinger/Nishiren/Soft", null, "ja", "ja", "en", "zh", "ko"),
         V("diffsinger/TIGER", "male", "ja", "ja", "en", "zh"),
     ];
@@ -72,7 +72,7 @@ public class SingerPlanTests
         var silent = SingerResolver.DefaultVoiceFor([V("x/Y", null, null)], Unset, "male");
         Assert.Equal("x/Y", silent.Voice);
         Assert.NotNull(silent.Note);
-        Assert.Equal("neutrino/MERROW", SingerResolver.DefaultVoiceFor([], Unset, "female").Voice);
+        Assert.Equal("", SingerResolver.DefaultVoiceFor([], Unset, "female").Voice);
         Assert.Null(SingerResolver.FirstOfGender(List, "male", "ko"));
     }
 
@@ -101,30 +101,31 @@ public class SingerPlanTests
     [Fact]
     public void AVoice_IsWrittenAsEngineAndName()
     {
-        Assert.Equal("neutrino/MERROW", SingerResolver.NormalVoice(""));
-        Assert.Equal("neutrino/ZUNKO", SingerResolver.NormalVoice(" ZUNKO "));
-        Assert.Equal("diffsinger/TIGER/tiger_disco", SingerResolver.NormalVoice("DiffSinger/TIGER/tiger_disco"));
-        Assert.Equal("neutrino/MERROW", SingerResolver.NormalVoice("/"));
+        Assert.Equal("diffsinger/TIGER/tiger_disco", SingerResolver.NormalVoice(" DiffSinger / TIGER/tiger_disco "));
+        // A bare name names no engine, so no voice: it is kept as written, and is never installed.
+        Assert.Equal("ZUNKO", SingerResolver.NormalVoice(" ZUNKO "));
+        Assert.Equal("", SingerResolver.NormalVoice(""));
+        Assert.Equal(new ResolvedSinger("n/A", "the singer \"MERROW\" names no voice; singing with n/A"), SingerResolver.Resolve("MERROW", List, Unset, "ja"));
     }
 
     [Fact]
     public void WordsInALanguageTheVoiceDoesNotSing_AreRefused_AndASilentVoiceIsLetTry()
     {
-        Assert.Equal("neutrino/MERROW sings ja, and these words are en", SingerResolver.LanguageProblem(V("neutrino/MERROW"), "en"));
-        Assert.Null(SingerResolver.LanguageProblem(V("neutrino/MERROW"), "ja"));
+        Assert.Equal("sinsy/MERROW sings ja, and these words are en", SingerResolver.LanguageProblem(V("sinsy/MERROW"), "en"));
+        Assert.Null(SingerResolver.LanguageProblem(V("sinsy/MERROW"), "ja"));
         Assert.Null(SingerResolver.LanguageProblem(V("d/T", null, "ja", "ja", "en"), "en"));
         Assert.Equal("d/T sings ja, en, and these words are ko", SingerResolver.LanguageProblem(V("d/T", null, "ja", "ja", "en"), "ko"));
         Assert.Equal(new ResolvedSinger("d/M"), SingerResolver.Resolve("male", [V("d/M", "male", "ja", "ja", "en")], Unset, "en"));
         Assert.Null(SingerResolver.LanguageProblem(V("x/y", null, null), "en"));
         Assert.Null(SingerResolver.LanguageProblem(null, "en"));
-        Assert.Null(SingerResolver.LanguageProblem(V("neutrino/MERROW"), null));
+        Assert.Null(SingerResolver.LanguageProblem(V("sinsy/MERROW"), null));
     }
 
     [Fact]
     public void ThePlan_ByName_IsThatVoice_AndWhatItSings()
     {
-        var s = One(new PlanAsk("melody", Voice: "neutrino/MERROW", Language: "ja"));
-        Assert.Equal("neutrino/MERROW", s.Voice);
+        var s = One(new PlanAsk("melody", Voice: "sinsy/MERROW", Language: "ja"));
+        Assert.Equal("sinsy/MERROW", s.Voice);
         Assert.Null(s.Note);
         Assert.Null(s.Reason);
         Assert.Equal(["ja"], s.Languages);
@@ -133,11 +134,11 @@ public class SingerPlanTests
     [Fact]
     public void ThePlan_ByGender_IsTheFirstOfIt_ThatSingsTheLanguage_UnlessADefaultIsSet()
     {
-        Assert.Equal("neutrino/CHANKO", One(new PlanAsk(Gender: "female", Language: "ja")).Voice);
-        Assert.Equal("neutrino/NAKUMO", One(new PlanAsk(Gender: "male", Language: "ja")).Voice);
+        Assert.Equal("sinsy/CHANKO", One(new PlanAsk(Gender: "female", Language: "ja")).Voice);
+        Assert.Equal("sinsy/NAKUMO", One(new PlanAsk(Gender: "male", Language: "ja")).Voice);
         Assert.Equal("diffsinger/TIGER", One(new PlanAsk(Gender: "male", Language: "en")).Voice);
-        Assert.Equal("neutrino/CHANKO", One(new PlanAsk()).Voice);
-        Assert.Equal("neutrino/MERROW", One(new PlanAsk(Gender: "female", Language: "ja"), new DefaultVoices("neutrino/MERROW", "diffsinger/TIGER")).Voice);
+        Assert.Equal("sinsy/CHANKO", One(new PlanAsk()).Voice);
+        Assert.Equal("sinsy/MERROW", One(new PlanAsk(Gender: "female", Language: "ja"), new DefaultVoices("sinsy/MERROW", "diffsinger/TIGER")).Voice);
         Assert.Equal("diffsinger/TIGER", One(new PlanAsk(Voice: "male", Language: "ja"), new DefaultVoices("MERROW", "diffsinger/TIGER")).Voice);
     }
 
@@ -164,38 +165,38 @@ public class SingerPlanTests
     [Fact]
     public void ThePlan_ForADefaultVoiceThatDoesNotSingTheWords_HasNoVoice_AndNamesTheSetting()
     {
-        var s = One(new PlanAsk(Gender: "female", Language: "en"), new DefaultVoices(Female: "neutrino/MERROW"));
+        var s = One(new PlanAsk(Gender: "female", Language: "en"), new DefaultVoices(Female: "sinsy/MERROW"));
         Assert.Null(s.Voice);
-        Assert.Equal("the default female voice neutrino/MERROW sings ja, and these words are en (diffsinger/Nishiren, diffsinger/TIGER sing en)", s.Reason);
+        Assert.Equal("the default female voice sinsy/MERROW sings ja, and these words are en (diffsinger/Nishiren, diffsinger/TIGER sing en)", s.Reason);
         Assert.Equal(SaidKind.Language, s.Problem!.Kind);
         Assert.Equal("en", s.Problem.Fields.Single(f => f.Name == "language").Value);
         Assert.Equal(new[] { "ja" }, (string[])s.Problem.Fields.Single(f => f.Name == "sung").Value);
         // Named outright, it is the name that is wrong, not the setting.
-        Assert.Equal("neutrino/MERROW sings ja, and these words are ko (diffsinger/Nishiren sings ko)",
-            One(new PlanAsk(Voice: "neutrino/MERROW", Language: "ko"), new DefaultVoices(Female: "neutrino/MERROW")).Reason);
+        Assert.Equal("sinsy/MERROW sings ja, and these words are ko (diffsinger/Nishiren sings ko)",
+            One(new PlanAsk(Voice: "sinsy/MERROW", Language: "ko"), new DefaultVoices(Female: "sinsy/MERROW")).Reason);
     }
 
     [Fact]
     public void ThePlan_ForAVoiceNotInstalled_IsTheDefault_AndSaysSo_WithWhyItsEngineHasNone()
     {
         var missing = new Dictionary<string, string> { ["voicevox"] = "VOICEVOX is not running or not installed: nothing answers at http://x" };
-        var plan = SingerPlan.For([new PlanAsk(Voice: "neutrino/NOPE", Gender: "male", Language: "ja"), new PlanAsk(Voice: "voicevox/ずんだもん-ノーマル", Language: "ja")],
+        var plan = SingerPlan.For([new PlanAsk(Voice: "sinsy/NOPE", Gender: "male", Language: "ja"), new PlanAsk(Voice: "voicevox/ずんだもん-ノーマル", Language: "ja")],
             Installed, Unset, setup: missing);
         Assert.True(plan.Ready);
-        Assert.Equal("neutrino/NAKUMO", plan.Singers[0].Voice);
-        Assert.Equal("neutrino/NOPE is not installed; singing with neutrino/NAKUMO", plan.Singers[0].Note);
-        Assert.Equal("neutrino/CHANKO", plan.Singers[1].Voice);
-        Assert.Equal("voicevox/ずんだもん-ノーマル is not installed; singing with neutrino/CHANKO; VOICEVOX is not running or not installed: nothing answers at http://x", plan.Singers[1].Note);
+        Assert.Equal("sinsy/NAKUMO", plan.Singers[0].Voice);
+        Assert.Equal("sinsy/NOPE is not installed; singing with sinsy/NAKUMO", plan.Singers[0].Note);
+        Assert.Equal("sinsy/CHANKO", plan.Singers[1].Voice);
+        Assert.Equal("voicevox/ずんだもん-ノーマル is not installed; singing with sinsy/CHANKO; VOICEVOX is not running or not installed: nothing answers at http://x", plan.Singers[1].Note);
     }
 
     [Fact]
     public void ThePlan_WithNoVoiceInstalled_SaysWhyEachEngineHasNone()
     {
-        var setup = new Dictionary<string, string> { ["neutrino"] = "NEUTRINO's folder is not set", ["voicevox"] = "VOICEVOX is not running" };
+        var setup = new Dictionary<string, string> { ["sinsy"] = "the Sinsy voices folder holds no voice", ["voicevox"] = "VOICEVOX is not running" };
         var plan = SingerPlan.For([new PlanAsk(Gender: "female", Language: "ja")], [], Unset, setup: setup);
         Assert.False(plan.Ready);
         Assert.Null(plan.Singers[0].Voice);
-        Assert.Equal("no voice is installed: NEUTRINO's folder is not set; VOICEVOX is not running", plan.Singers[0].Reason);
+        Assert.Equal("no voice is installed: the Sinsy voices folder holds no voice; VOICEVOX is not running", plan.Singers[0].Reason);
         Assert.Equal(SaidKind.NoVoice, plan.Singers[0].Problem!.Kind);
         Assert.Null(plan.Singers[0].Languages);
     }
@@ -204,14 +205,14 @@ public class SingerPlanTests
     public void ThePlan_ForAVoiceItsEngineCannotSingWith_HasNoVoice_AndTheEnginesReason()
     {
         int asked = 0;
-        var plan = SingerPlan.For([new PlanAsk(Voice: "diffsinger/TIGER", Language: "en"), new PlanAsk(Voice: "diffsinger/TIGER", Language: "ja"), new PlanAsk(Voice: "neutrino/MERROW")],
+        var plan = SingerPlan.For([new PlanAsk(Voice: "diffsinger/TIGER", Language: "en"), new PlanAsk(Voice: "diffsinger/TIGER", Language: "ja"), new PlanAsk(Voice: "sinsy/MERROW")],
             Installed, Unset, voice => { asked++; return voice.StartsWith("diffsinger/") ? Said.Of(SaidKind.NoVocoder, "the voice bundles no vocoder") : null; });
         Assert.Equal("the voice bundles no vocoder", plan.Singers[0].Reason);
         // As data too, as sing gives it: the kind Lily# tells "install a vocoder" by.
         Assert.Equal(SaidKind.NoVocoder, plan.Singers[0].Problem!.Kind);
         Assert.Equal("no-vocoder", plan.ToJson()["singers"]![0]!["problem"]!["kind"]!.GetValue<string>());
         Assert.Null(plan.Singers[1].Voice);
-        Assert.Equal("neutrino/MERROW", plan.Singers[2].Voice);
+        Assert.Equal("sinsy/MERROW", plan.Singers[2].Voice);
         Assert.Equal(2, asked);     // a voice is looked at once a plan
     }
 
@@ -220,7 +221,7 @@ public class SingerPlanTests
     {
         var plan = SingerPlan.For(
         [
-            new PlanAsk("melody", Voice: "neutrino/MERROW", Language: "ja"),
+            new PlanAsk("melody", Voice: "sinsy/MERROW", Language: "ja"),
             new PlanAsk("alto", Gender: "female", Language: "la"),
             new PlanAsk(Key: "sop#2", Gender: "female", Language: "en"),
             new PlanAsk(),
@@ -228,19 +229,19 @@ public class SingerPlanTests
         Assert.False(plan.Ready);
         Assert.Equal(
         [
-            "melody: neutrino/MERROW, ja -> neutrino/MERROW",
+            "melody: sinsy/MERROW, ja -> sinsy/MERROW",
             "alto: female, la -> no installed voice sings Latin (la); installed voices sing ja, en, zh, ko",
             "sop#2: female, en -> diffsinger/TIGER (no installed voice for these words says it is female; singing with diffsinger/TIGER)",
-            "the default voice -> neutrino/CHANKO",
+            "the default voice -> sinsy/CHANKO",
         ], plan.Lines());
     }
 
     [Fact]
     public void ThePlan_AsJson_NamesWhatTheScoreAndVoicesDo_AndWritesNoVoiceAsNull()
     {
-        var plan = SingerPlan.For([new PlanAsk("melody", "m1", "neutrino/MERROW", null, "ja"), new PlanAsk("alto", Gender: "female", Language: "la"), new PlanAsk(Gender: "female", Language: "en")], Installed, Unset);
+        var plan = SingerPlan.For([new PlanAsk("melody", "m1", "sinsy/MERROW", null, "ja"), new PlanAsk("alto", Gender: "female", Language: "la"), new PlanAsk(Gender: "female", Language: "en")], Installed, Unset);
         Assert.Equal("""
-            {"ready":false,"singers":[{"part":"melody","key":"m1","asked":{"voice":"neutrino/MERROW","language":"ja"},"voice":"neutrino/MERROW","reason":null,"languages":["ja"]},{"part":"alto","asked":{"gender":"female","language":"la"},"voice":null,"reason":"no installed voice sings Latin (la); installed voices sing ja, en, zh, ko","languages":["ja","en","zh","ko"]},{"asked":{"gender":"female","language":"en"},"voice":"diffsinger/TIGER","note":"no installed voice for these words says it is female; singing with diffsinger/TIGER","reason":null,"languages":["ja","en","zh"]}]}
+            {"ready":false,"singers":[{"part":"melody","key":"m1","asked":{"voice":"sinsy/MERROW","language":"ja"},"voice":"sinsy/MERROW","reason":null,"languages":["ja"]},{"part":"alto","asked":{"gender":"female","language":"la"},"voice":null,"reason":"no installed voice sings Latin (la); installed voices sing ja, en, zh, ko","languages":["ja","en","zh","ko"]},{"asked":{"gender":"female","language":"en"},"voice":"diffsinger/TIGER","note":"no installed voice for these words says it is female; singing with diffsinger/TIGER","reason":null,"languages":["ja","en","zh"]}]}
             """, Without(plan.ToJson(), "problem").ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         // The reason as data beside it, as sing gives its problem; a voice that sings has none.
         var alto = plan.ToJson()["singers"]![1]!["problem"]!;
@@ -248,7 +249,7 @@ public class SingerPlanTests
         Assert.Equal("la", alto["language"]!.GetValue<string>());
         Assert.Equal(plan.Singers[1].Reason, alto["message"]!.GetValue<string>());
         Assert.Null(plan.ToJson()["singers"]![0]!["problem"]);
-        Assert.True(SingerPlan.For([new PlanAsk(Voice: "neutrino/MERROW")], Installed, Unset).ToJson()["ready"]!.GetValue<bool>());
+        Assert.True(SingerPlan.For([new PlanAsk(Voice: "sinsy/MERROW")], Installed, Unset).ToJson()["ready"]!.GetValue<bool>());
     }
 
     /// <summary>The JSON with every property named <paramref name="name"/> taken out, at any depth.</summary>
@@ -283,8 +284,8 @@ public class SingerPlanTests
     [Fact]
     public void WhatIsAsked_IsReadFromAList_OrFromAScore_OrFromTheOptions()
     {
-        var asked = SingerPlan.AskedOf(Json("""{"asked":[{"part":"alto","key":"a1","gender":"female","language":"la"},{"voice":"neutrino/MERROW"},{}]}"""), gender: "male", language: "ja");
-        Assert.Equal([new PlanAsk("alto", "a1", null, "female", "la"), new PlanAsk(Voice: "neutrino/MERROW", Gender: "male", Language: "ja"), new PlanAsk(Gender: "male", Language: "ja")], asked);
+        var asked = SingerPlan.AskedOf(Json("""{"asked":[{"part":"alto","key":"a1","gender":"female","language":"la"},{"voice":"sinsy/MERROW"},{}]}"""), gender: "male", language: "ja");
+        Assert.Equal([new PlanAsk("alto", "a1", null, "female", "la"), new PlanAsk(Voice: "sinsy/MERROW", Gender: "male", Language: "ja"), new PlanAsk(Gender: "male", Language: "ja")], asked);
         // A score asks for one voice, in its language — Japanese when it says none, as it is sung.
         Assert.Equal([new PlanAsk(Voice: "diffsinger/TIGER", Language: "en")], SingerPlan.AskedOf(Json("""{"language":"en","notes":[]}"""), "diffsinger/TIGER"));
         Assert.Equal([new PlanAsk(Gender: "male", Language: "ja")], SingerPlan.AskedOf(Json("""{"notes":[]}"""), gender: "male"));
@@ -313,31 +314,6 @@ public class SingerPlanTests
         var path = Path.Combine(root, relative);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text);
-    }
-
-    [Fact]
-    public void NeutrinosVoices_AreReadForTheirSpeaker_InTheExtensionsOrder()
-    {
-        var root = Temp();
-        try
-        {
-            Write(root, "model/b_lower/info.toml", "[model]\nname = \"x\"\n");
-            Write(root, "model/MERROW/info.toml", "[model]\nname = \"m\"\n\n[speaker]\nname = \"Merrow\"\r\nlanguage = \"Japanese\"\ngender = \"Female\"\n[other]\ngender = \"male\"\n");
-            Write(root, "model/NAKUMO/info.toml", "[speaker]\nlanguage = \"en-US\"\ngender = \"male\"\n");
-            Directory.CreateDirectory(Path.Combine(root, "model", "not-a-voice"));
-            var voices = VoiceEntries.Neutrino(root);
-            // By UTF-16 code unit, as a JavaScript sort has them: capitals before small letters.
-            Assert.Equal(["neutrino/MERROW", "neutrino/NAKUMO", "neutrino/b_lower"], voices.Select(v => v.Id));
-            Assert.Equal(("neutrino", "MERROW", "Merrow", "ja", "female"), (voices[0].Engine, voices[0].Name, voices[0].Label, voices[0].Language, voices[0].Gender));
-            Assert.Null(voices[0].Languages);
-            Assert.Equal(("NAKUMO", "en-US", "male"), (voices[1].Label, voices[1].Language, voices[1].Gender));
-            Assert.Equal(("b_lower", null, null), (voices[2].Label, voices[2].Language, voices[2].Gender));
-            Assert.Empty(VoiceEntries.Neutrino(Path.Combine(root, "nowhere")));
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
     }
 
     [Fact]

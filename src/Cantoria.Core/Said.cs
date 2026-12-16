@@ -72,14 +72,11 @@ public static class SaidKind
     /// (the phonemes as written on the note, where they were written), <c>aliases</c> (an UTAU voicebank's tried).</summary>
     public const string NoSound = "no-sound";
 
-    /// <summary>Lyrics the engine cannot read (NEUTRINO, Sinsy, VOICEVOX: kana only). Fields: none.</summary>
+    /// <summary>Lyrics the engine cannot read (Sinsy, VOICEVOX, a Japanese UTAU voicebank: kana only). Fields: none.</summary>
     public const string NotReadable = "not-readable";
 
     /// <summary>The voice does not sing the score's language. Fields: <c>language</c>, <c>sung</c> (the ones it sings).</summary>
     public const string Language = "language";
-
-    /// <summary>The engine could not make a phrase (NEUTRINO's "Failed to load phrase data"). Fields: <c>engine</c>.</summary>
-    public const string PhraseFailed = "phrase-failed";
 
     /// <summary>The engine's program did not start, or did not become ready. Fields: <c>engine</c>.</summary>
     public const string EngineNotStarted = "engine-not-started";
