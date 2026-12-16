@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **NEUTRINO's setup is for an installation you already have.** STUDIO NEUTRINO no longer distributes the Tau v3.2.x packages Cantoria sings through, and its Windows beta of 15 December 2026 (the tuning tool with the engine inside) has not been tried with Cantoria yet, so the setup no longer sends a newcomer to download NEUTRINO: it points to Sinsy's NIT SONG070 F001 in Download a Voice to start singing Japanese.
+
 ## 0.7.1
 
 - **Choose UTAU Voicebanks Folder…** (`cantoria.chooseUtauFolder`), as the other engines have theirs: the folder chosen is set as `cantoria.utau.voicesFolder` when a voicebank is in it. A voicebank chosen itself (its `oto.ini`, `character.txt` or `prefix.map` in it) is refused with the folder that holds it named.

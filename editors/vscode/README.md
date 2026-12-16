@@ -10,7 +10,7 @@ different engines can sing in one score, each asked for by itself. The extension
 editor of its own.
 
 Open source, Apache-2.0: [github.com/yotsuda/Cantoria](https://github.com/yotsuda/Cantoria).
-Published for Windows x64, Linux x64 and macOS arm64 with the program bundled. NEUTRINO runs on
+Published for Windows (x64 and ARM64), Linux x64 and macOS arm64 with the program bundled. NEUTRINO runs on
 Windows only. DiffSinger voices sing on all three: on a Mac with Apple's CoreML for the vocoder
 and the processor for the rest (sung on GitHub's macOS machines, not yet heard on a Mac at hand),
 on Linux on the processor. Other platforms can point `cantoria.developer.program` at a build of
@@ -113,12 +113,17 @@ English word the dictionary lacks is sung from its spelling; the guess can be wr
 Cantoria output channel names each word sung this way. A voice with several speakers offers each
 as a voice of its own, such as `diffsinger/TIGER/tiger_disco`.
 
-**NEUTRINO** (Japanese voices; Windows):
-1. Install **NEUTRINO** (Tau, v3.2 or later) from [studio-neutrino.com](https://studio-neutrino.com/).
-   It is free software of STUDIO NEUTRINO under its own terms, not part of this extension.
-   Either Windows package sings. The one with the tuning tool (調声支援ツール同梱版) is the faster: it
-   has a server that keeps the voice loaded, so a phrase changed is sung again in well under a
-   second, where the plain package loads the voice for every phrase (about 3.5 s each on a fast GPU).
+**NEUTRINO** (Japanese voices; Windows), for an installation you already have:
+1. Cantoria sings through **NEUTRINO** Tau v3.2.x, either Windows package of it. It is free
+   software of STUDIO NEUTRINO under [its own terms](https://studio-neutrino.com/terms/neutrino-eula/),
+   not part of this extension. Those packages are no longer distributed (since November 2026), and
+   the Windows beta STUDIO NEUTRINO published on 15 December 2026, its tuning tool with the engine
+   inside, has not been tried with Cantoria yet. **New to singing Japanese here?** Start with NIT
+   SONG070 F001 from Download a Voice (above): 5 MB, no GPU, nothing else to install.
+   Of the v3.2.x packages, either sings. The one with the tuning tool (調声支援ツール同梱版) is the
+   faster: it has a server that keeps the voice loaded, so a phrase changed is sung again in well
+   under a second, where the plain package loads the voice for every phrase (about 3.5 s each on a
+   fast GPU).
    The package with the tuning tool comes with the voice MERROW, the plain one with five; other
    voices are their authors' work, installed under its `model\` folder.
 2. **Cantoria: Choose NEUTRINO Folder…**: the folder holding `bin\`, `model\` and `settings\`
