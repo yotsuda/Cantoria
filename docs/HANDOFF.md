@@ -1,24 +1,29 @@
 # Cantoria 引き継ぎ (HANDOFF)
 
 楽譜 (音符と音節、秒で) を受け取り、歌声を返すライブラリ・CLI・VS Code 拡張。エンジンは
-DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は Lily#。
+DiffSinger (プロセス内の ONNX)、Sinsy・UTAU (プロセス内)、VOICEVOX。NEUTRINO は 2026-12-16 に外した。主な呼び手は Lily#。
 リポジトリは `C:\MyProj\Cantoria` (GitHub: yotsuda/Cantoria)。下のパスはリポジトリの根から。
 2026-11-21 に作った (それまで引き継ぎのファイルはなかった)。
 
 ## 現在地 (2026-12-16)
 
-- **NEUTRINO の配布が変わった** (2026-12-16 に知った。オーナーの調べ `Downloads\Cantoria-NEUTRINO-2026-12-16.md`)。Cantoria が呼ぶ Tau v3.2.x
-  (旧 CLI 版・旧仕様の同梱版) は 2026-11 で配布終了。2026-12-15 に新仕様の Windows β版 (v3 Tau v2026.12.14.1、エンジンは調声支援ツールの中) が出たが、
-  **Cantoria で動くかは未確認** (この機械には入っていない)。規約は 2026-12-11 に改定され、第4条(3)・第6条2項 (外部製品で歌声生成を提供するなら個別許諾) が
-  Cantoria に当てはまるかも未確認。**問い合わせはオーナーが送る** (公式の問い合わせ窓口。聞くこと: 同梱せず別プロセスで呼ぶ形に許諾が要るか、
-  合成途中の f0 の書き換えで変わるか、新β版に外部から呼べる CLI・API があるか)。
-  - 拡張の README と設定 `cantoria.neutrino.installFolder` の説明を「旧 Tau を入れてある人向け、β版は未確認、初めてなら NIT SONG070 F001」に直した
-    (`f5f4310`、Unreleased。README の対応先に Windows ARM64 も)。Marketplace の表示は次の版で変わる。
-  - Lily# の歌唱ガイドも同じ方針に直すよう、Lily# のセッションに直接頼んだ (2026-12-16、オーナーの指示)。
-    Lily# が同じ日に入れた (`0194326c7`、Unreleased): 声がないときの案内から NEUTRINO を「入れるエンジン」から外し「入っている旧 Tau も歌う」と一文、
-    日本語の曲では NIT SONG070 F001 を先に、walkthrough `engines.md`・site の歌の頁・README の NEUTRINO の手順は旧 Tau を入れてある人向けに。
-    コードで見て **done**。Choose NEUTRINO Folder のボタンは残す。
-  - 許諾と呼び出し口が分かったら、新β版でエンジンの検出・短い日本語の句・ピッチの書き換えあり／なしを確かめ、対応版と手順を書く。
+- **NEUTRINO をエンジンから外した** (2026-12-16、オーナーの決定)。経緯: Cantoria が呼ぶ Tau v3.2.x は 2026-11 で配布終了、規約は 2026-12-11 に改定
+  (第4条(3)・第6条2項: 外部製品で歌声生成を提供するなら事前の個別許諾)。Cantoria は許諾を持たないので外した。設計の記録は design.md §3.1。
+  - **オーナーの問い合わせとその答えはリポジトリの外** (`C:\Users\ytsud\Downloads\Cantoria-NEUTRINO-inquiry-2026-12-16.md`)。私信なので、
+    公開する文書・コミットには書かない (オーナーと決めた 2026-12-16)。外した理由は、公開されている規約の改定で書く。
+  - **実装は `v0.7.1` と、ローカルのタグ `neutrino-last`** (外す直前のコミット。push しない、オーナーと決めた)。戻すなら先方の許諾が先で、そのときは新しい版の
+    呼び口に合わせて作り直すことになるはず (オーナーと決めた: コメントアウトでもビルドから外したファイルでもなく、履歴とタグで残す)。
+  - dotnet test 404 件 (NEUTRINO の試験を消して 441 から)、npm test 65 件が通る。
+  - 契約の変わったところ (CHANGELOG の Unreleased に **Breaking** 2 つ): `neutrino/` の声、`--neutrino-dir`・`CANTORIA_NEUTRINO_DIR`・
+    cantoria.json の `neutrino.folder`・`--threads`・`--keep`・`--backend`、拡張の `cantoria.neutrino.*` と Choose NEUTRINO Folder、`status().neutrinoFolder`、
+    種類 `phrase-failed` がなくなった。素の名前 (`MERROW`) はどの声も指さない。**声を渡さない `sing`・`serve` は `plan` の既定の声で歌う**
+    (`Engines.DefaultVoice`: 設定の既定の女声、なければ言語を歌う最初の女声。前は MERROW)。Sinsy と UTAU が使うかなの確かめは `Kana.NotKanaProblem` に移した。
+  - 版を上げて出すのはオーナーの指示で (Breaking なので 0.8.0 が自然)。
+  - **Lily# に頼んだ** (2026-12-16、Lily# のセッションへ直接): NEUTRINO の案内・例 (`neutrino/MERROW`)・Choose NEUTRINO Folder のボタン・`phrase-failed` を外す。
+    site の歌 (`Zunda-to-Metan-no-Jikoshokai.lys` など) の NEUTRINO の声も。Lily# が同じ日に入れた (`3c74ba3a0`、未 push)。見て **done**。
+    例の声は diffsinger/Qixuan・diffsinger/TIGER・sinsy/nitech_jp_song070_f001 に、site の Zunda-to-Metan は voicevox/ずんだもん-ノーマル と
+    voicevox/四国めたん-ノーマル に (スタイル名は VOICEVOX を起こして確かめた)。songs-body.html の公開済み動画のクレジット (NEUTRINO) は残した。
+    **Cantoria 0.8.0 は Lily# のこの版と合わせて出す** (Lily# の古い版は、なくなった `cantoria.chooseNeutrinoFolder` を呼ぶボタンを出す)。
 
 - **0.7.1 を出した** (2026-12-14)。タグ `v0.7.1` = `7d160a7`、Release (run 49125563642) は緑で、4 ターゲットとも「is listed」。
   GitHub Release に VSIX 4 つ。12-12 に強化したワークフローで初めての公開も通った。Lily# 0.20.0 より先に出した (Cantoria は Lily# の版に頼らない)。

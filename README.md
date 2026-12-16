@@ -17,7 +17,7 @@ that is the one thing this library adds.
 - A **VS Code extension** (`yotsuda.cantoria`, in `editors/vscode`) that carries the
   CLI, holds the settings (where each engine is, which voices) and sings for other
   extensions through an API — how Lily# sings its lyrics. A voice is named
-  `engine/name` there (`neutrino/MERROW`), so a second engine's voice needs no new setting.
+  `engine/name` there (`diffsinger/Qixuan`), so a second engine's voice needs no new setting.
 - **Backends** behind the same contract:
   - `diffsinger` — in-process inference of
     [DiffSinger](https://github.com/openvpi/DiffSinger) voices in the OpenUtau
@@ -31,9 +31,6 @@ that is the one thing this library adds.
     on the GPU through DirectML (any DirectX 12 device; the CPU where there is
     none, or with `--cpu`); on Linux and macOS on the CPU (CoreML on request,
     `--provider coreml`, untested).
-  - `neutrino` — drives a user's own installation of
-    [NEUTRINO](https://studio-neutrino.com/) (closed-source freeware, Japanese
-    voices, Windows only) as a separate process.
   - `voicevox` — sings through a running
     [VOICEVOX](https://voicevox.hiroshiba.jp/) over its local API (Japanese
     voices); the user's own installation, never redistributed.
@@ -68,17 +65,16 @@ Cantoria at it, exactly as a score player is pointed at a sound font.
 
 ## Status
 
-Early. All five backends sing. A voice is named `engine/name`, one voice a sing: voices that
+Early. All four backends sing. A voice is named `engine/name`, one voice a sing: voices that
 sing together are each sung, and their sounds laid together by the caller.
 
 ```
-cantoria sing examples/yukiyakonko.json -o yuki.wav --voice neutrino/MERROW --neutrino-dir "C:\path\to\NEUTRINO"
 cantoria sing examples/yukiyakonko.json -o yuki.wav --voice diffsinger/TIGER --voices-dir "C:\path\to\voices"
 cantoria sing examples/yukiyakonko.json -o yuki.wav --voice voicevox/ずんだもん-ノーマル
 cantoria sing examples/yukiyakonko.json -o yuki.wav --voice sinsy/nitech_jp_song070_f001   # after `cantoria fetch nitech-song070`
 cantoria sing examples/yukiyakonko.json -o yuki.wav --voice utau/重音テト --utau-dir "C:\path\to\voicebanks"
-cantoria voices --neutrino-dir … --voices-dir …                    # each voice, its gender and languages; --language en for those that sing it
-cantoria plan score.json --gender female --neutrino-dir … --voices-dir …
+cantoria voices --voices-dir …                    # each voice, its gender and languages; --language en for those that sing it
+cantoria plan score.json --gender female --voices-dir …
 ```
 
 `cantoria plan` answers who would sing a score on this machine, **without singing it**: for each
@@ -87,10 +83,10 @@ would, or that none can and why. A line an asked voice, `--json` for a program; 
 each has a singer, 3 when one has none:
 
 ```
-> cantoria plan asked.json          # {"asked":[{"part":"melody","voice":"neutrino/MERROW","language":"ja"},
+> cantoria plan asked.json          # {"asked":[{"part":"melody","voice":"sinsy/nitech_jp_song070_f001","language":"ja"},
                                     #           {"part":"alto","gender":"female","language":"la"},
                                     #           {"part":"tenor","gender":"male","language":"en"}]}
-melody: neutrino/MERROW, ja -> neutrino/MERROW
+melody: sinsy/nitech_jp_song070_f001, ja -> sinsy/nitech_jp_song070_f001
 alto: female, la -> no installed voice sings Latin (la); installed voices sing ja, en, zh, ko
 tenor: male, en -> diffsinger/TIGER
 ```
@@ -104,7 +100,6 @@ How a voice says its gender, by engine (`cantoria voices` shows what each instal
 
 | Engine | Where its gender comes from |
 |---|---|
-| NEUTRINO | the voice's `info.toml` |
 | Sinsy | the voice's name, by the Nitech custom (`…_f001` female, `…_m001` male) |
 | DiffSinger | the voice folder's `cantoria.yaml` (below), else Cantoria's table, by the voice's folder name: **female** Qixuan, Chiaki; **male** TIGER |
 | VOICEVOX | Cantoria's table, by the character's name |
@@ -135,11 +130,10 @@ the voice and puts them in its order; a language it cannot read for the voice (o
 dictionary) is left out, since the voice would not sing it, and when none of those listed can be
 read the voice says what its dictionaries say.
 
-NEUTRINO writes the 8-second WAV in a few seconds (the first run loads its
-models); a DiffSinger voice takes a few seconds on the CPU, under a second on a
-GPU once its models are resident. `cantoria serve`
-keeps the engines warm for an editor (JSON lines on stdin and stdout; the next
-NEUTRINO render of a score takes under half a second). See
+A Sinsy voice writes the 8-second WAV in well under a second; a DiffSinger voice
+takes a few seconds on the CPU, under a second on a GPU once its models are
+resident. `cantoria serve` keeps the engines warm for an editor (JSON lines on
+stdin and stdout). See
 [docs/design.md](docs/design.md).
 
 ### Offers of your own
@@ -222,8 +216,8 @@ offers file to both commands with `--offers <file>`:
   `vibrato` (cents each way) and `vibratoRate` (swings a second) too.
 - `expressions` are words of singing on a syllable's note (a trial): `breathy`, `whisper`,
   `tense`, `relaxed`, `dark`, `bright` for the voice, and `breathOut`, `crisp`, `kobushi` once.
-  Each engine sings those it can (DiffSinger: what the voice's models take; UTAU: all; NEUTRINO
-  and VOICEVOX: `breathOut`, `crisp`, `kobushi`; Sinsy: `whisper`, `breathOut`, `kobushi`), says
+  Each engine sings those it can (DiffSinger: what the voice's models take; UTAU: all;
+  VOICEVOX: `breathOut`, `crisp`, `kobushi`; Sinsy: `whisper`, `breathOut`, `kobushi`), says
   which it does not at their syllables, and sings those without them. `serve`'s `parameters`
   lists a voice's.
 

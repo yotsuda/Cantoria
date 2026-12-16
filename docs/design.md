@@ -24,13 +24,13 @@ melisma flag, breath flag. Decisions:
 
 - **Seconds, not ticks.** Every caller already knows its tempo map; making
   Cantoria understand tempo, meter, repeats and fermatas would copy the
-  caller's hardest code. A backend that needs a tempo (NEUTRINO's MusicXML)
+  caller's hardest code. A backend that needs a tempo (Sinsy's notes)
   gets a constant one and absolute durations, which is lossless.
 - **Syllable, not phonemes.** Phonemization is language- and voice-specific
   (a Japanese CV voice, a DiffSinger voice with its own dictionary), so it
   belongs to the backend. The caller writes what the singer should sing.
 - **Melisma is a flag on the note, not a lyric.** Each backend spells it its
-  own way: `ー` for NEUTRINO, `+` for OpenUtau/DiffSinger, a vowel repeat for
+  own way: `ー` for Sinsy, `+` for OpenUtau/DiffSinger, a vowel repeat for
   a plain CV voice.
 - **Rests are gaps.** No rest objects. Breaths are flags, because a breath is
   a phrase boundary the singer acts on, not silence.
@@ -51,43 +51,19 @@ are the two ways of running them.
 3. **Acoustic model**: phonemes, times, f0 → mel-spectrogram. The voice.
 4. **Vocoder**: mel-spectrogram → waveform.
 
-### 3.1 `neutrino` backend (first)
+### 3.1 `neutrino` backend (first; withdrawn 2026-12-16)
 
-Runs the user's NEUTRINO Tau (v3.2.x) installation. What was learnt driving
-it by hand (Lily# session 1124, 2026-11-08):
-
-- Input is **uncompressed MusicXML**: one part, every note with a hiragana
-  lyric, melisma as `ー`, rests as rests, a constant tempo. NEUTRINO ignores
-  slurs, dynamics, articulations and key signatures, and warns if the score
-  does not start with a rest (it adds one).
-- `bin\musicXMLtoLabel.exe score.musicxml full.lab mono.lab -x settings\dic`
-  writes Sinsy-format labels.
-- The ".ex" package has no `Run.bat`: synthesis is a daemon,
-  `bin\neutrino_server.exe`, started by the caller and bound to the caller's
-  **process id** (the client finds it through its parent process, so the
-  client must be a direct child of the process that started the server), and
-  `bin\neutrino_client.exe full.lab out.lab out.f0 out.melspec out.wav
-  model\<VOICE>\ -n <threads> [-m] -t` for one render. Control commands:
-  `neutrino_client.exe --owner-pid <pid> status|help|shutdown`.
-- Cold start ~45 s (model load, GPU); then **~0.5 s for a 4.5 s phrase** on an
-  RTX 5070 Ti. Cantoria therefore keeps the server alive for the process's
-  lifetime and shuts it down on dispose.
-- The command lines are **configuration**, with these as defaults: NEUTRINO
-  has changed its layout between versions (`Run.bat` → server/client) and
-  will again.
-- The **plain package** (no tuning tool; `Run.bat`, five voices) has no server: its
-  `bin\neutrino.exe` takes the client's arguments and loads the models on every
-  run. Cantoria uses the server where the folder has it and `neutrino.exe`
-  otherwise (`NeutrinoOptions.HasServer`, 2026-11-18). Measured that day (RTX
-  5070 Ti, MERROW, 43.2 s of song): plain v3.2.2 6.8 s every time, one 4.8 s
-  phrase 3.6 s; the v3.2.6 server 6.6 s the first time, 2.2 s after. A plain
-  package's voices (v3.2.3 models) sing under the v3.2.6 server as well.
-  The package with the tuning tool has a `neutrino.exe` too, a 5 KB stand-in
-  that prints its version and refuses to sing: renaming its server away does
-  not make it the plain package (to try the plain one, unpack the plain one).
-  Not done: singing the phrases that are new in ONE run of `neutrino.exe`
-  (a score of 8 new phrases pays 8 loads).
-- Nothing of NEUTRINO is redistributed. Cantoria only needs the folder.
+Cantoria sang through the user's own NEUTRINO Tau v3.2.x from 2026-11-08 (0.1.0) to 0.7.1: the
+score written as MusicXML, labelled by `musicXMLtoLabel.exe`, sung by the package's resident
+`neutrino_server.exe` (or the plain package's `neutrino.exe`), and from 0.7.0 its `.timing.lab`
+and `.f0` rewritten between the steps for the expressions (expressions §2). STUDIO NEUTRINO
+revised its terms on 2026-12-11: Article 4(3) restricts providing NEUTRINO's singing as a function
+of an external product, and Article 6(2) asks prior permission for it. Cantoria has none, so the
+backend was taken out (the owner's decision, 2026-12-16). The implementation, its tests and what
+was measured are in the history: `v0.7.1`, and the local tag `neutrino-last`
+(`src/Cantoria.Core/Neutrino/`, this section as it stood). To bring it back needs STUDIO
+NEUTRINO's permission first, and then most likely a new backend for whatever its newer versions
+offer, not this one.
 
 ### 3.2 `diffsinger` backend (second; sings since 2026-11-08)
 
@@ -162,7 +138,7 @@ Spike done 2026-11-08 (`roadmap.md` B1): the whole pipeline ran in C# on a real 
 the README's score in tune (mean 0.19 semitones off the written notes, every note voiced). On the
 CPU a 7 s phrase took 5–18 s; on DirectML, with the models resident, 3 s for the process and
 0.3 s for the acoustic model — so this backend wants `serve`'s resident engine as much as
-NEUTRINO does, and the GPU provider is worth its separate package.
+NEUTRINO did (§3.1), and the GPU provider is worth its separate package.
 
 The models run a phrase at a time (2026-11-10). On DirectML one run sang 90 s and failed at 140 s:
 a stack overflow in the pitch model, and with a larger stack `80070057` from the acoustic model's
@@ -176,7 +152,7 @@ against 48 s).
 
 `PhrasedSinger` does the same around a singer of whole scores, each phrase given 0.5 s of rest before
 it for its first consonant; a melisma, a word that goes on, or a breath into the next note is never
-cut. VOICEVOX and NEUTRINO sing through it. Harukaze: VOICEVOX 29.4 s whole, 18.0 s in phrases, 1.8 s
+cut. VOICEVOX and Sinsy sing through it (NEUTRINO did, §3.1). Harukaze: VOICEVOX 29.4 s whole, 18.0 s in phrases, 1.8 s
 after changing one syllable; NEUTRINO 29.6 s whole, 24.0 s in phrases, 1.5 s after one syllable. The
 owner compared the renders by ear and heard no problem.
 
@@ -202,8 +178,8 @@ a voice of a few MB (`VoiceOffers`: NIT SONG070 F001, CC BY 3.0).
   nearest its time, so rounding does not add up. A second's rest leads in (a first consonant may
   start before its note) and is cut, as is the rest Sinsy fills the last 4/4 bar with (0.5 s of
   release kept). Melisma is `ー` (the dictionary's MACRON), a breath or an inhale a breath mark,
-  the pitch the nearest semitone (Sinsy's pitch is MIDI − 12). Kana only (`NotKanaProblem`, shared
-  with NEUTRINO). Level and voice settings are not Sinsy's.
+  the pitch the nearest semitone (Sinsy's pitch is MIDI − 12). Kana only (`Kana.NotKanaProblem`, shared
+  with UTAU). Level and voice settings are not Sinsy's.
 - **The pitch is edited before it is sung** (2026-12-01, `PitchEdit`): the shim generates the parameters
   (`HTS_Engine_generate_state_sequence_from_strings`, `…_parameter_sequence`), edits the LF0 stream, then sings
   (`…_sample_sequence`). Each frame's log F0 is moved by the written vibrato and bends (a kobushi among them), and a
@@ -404,10 +380,9 @@ none is offered yet (the owner's choice: a voicebank the user installs needs no 
 ## 4. CLI
 
 ```
-cantoria sing score.json -o out.wav --voice neutrino/MERROW --neutrino-dir C:\NEUTRINO
 cantoria sing score.json -o out.wav --voice diffsinger/TIGER --voices-dir C:\voices
 cantoria sing score.json -o out.wav --voice C:\voices\TIGER        # a path holding dsconfig.yaml
-cantoria voices [--neutrino-dir …] [--voices-dir …]                 # what is installed, as engine/name, with each voice's gender and languages
+cantoria voices [--voices-dir …] [--sinsy-dir …] [--utau-dir …]     # what is installed, as engine/name, with each voice's gender and languages
 cantoria voices --language en [--json]                              # those that sing it; as the API's entries
 cantoria plan score.json [--voice …] [--gender …] [--json]          # who would sing it here, without singing (§4.3)
 cantoria providers [--json]                                         # where DiffSinger models can run here (CPU, DirectML, CoreML; what auto picks), the hardware GPUs; --json: {gpus, auto, note}
@@ -415,37 +390,35 @@ cantoria serve [the same]                                           # a resident
 cantoria --version
 ```
 
-A voice is `engine/name`; a bare name is NEUTRINO's. The folders come from the
-options, else the environment (`CANTORIA_NEUTRINO_DIR`, `CANTORIA_VOICES_DIR`,
-`CANTORIA_VOCODER_DIR`), else `cantoria.json` in the user's config folder
-(`%APPDATA%\Cantoria` on Windows, named as the product as most folders there are, `~/.config/cantoria` elsewhere: `neutrino.folder`,
+A voice is `engine/name`; a bare name names none. The folders come from the
+options, else the environment (`CANTORIA_VOICES_DIR`, `CANTORIA_VOCODER_DIR`,
+`CANTORIA_SINSY_DIR`, `CANTORIA_UTAU_DIR`), else `cantoria.json` in the user's config folder
+(`%APPDATA%\Cantoria` on Windows, named as the product as most folders there are, `~/.config/cantoria` elsewhere:
 `diffsinger.voices`, `diffsinger.vocoder`, `sinsy.voices`, `utau.voices`, `voicevox.url`,
 `default.female`, `default.male`). The VS Code extension writes its settings there too, each one
 that is set, so the program run by itself finds the voices the extension does (Lily#'s tools for
 another AI app ask `cantoria voices --json`). `--provider auto|cpu|directml|coreml` picks where
-a DiffSinger voice's models run (§3.2; `--cpu` is `cpu` for every engine). NEUTRINO runs on
-Windows only. Exit codes: 0 sung, 1 the backend failed (its message on stderr), 2 bad
+a DiffSinger voice's models run (§3.2; `--cpu` is `cpu`). Exit codes: 0 sung, 1 the backend failed (its message on stderr), 2 bad
 arguments, score or settings, 3 (`plan` only) something asked for has no singer. `sing`
 refuses words in a language the voice says it does not sing (exit 1) with the reason `plan` gives.
 
 ### 4.1 `serve` — the resident singer
 
 An editor that renders a voice on every Play cannot pay the engine's warm-up
-each time (NEUTRINO's server binds to the process that started it, and a cold
-start is seconds to a minute), so `cantoria serve` keeps the engine for the
+each time (a DiffSinger voice's models load for seconds, an UTAU voicebank's recordings are
+analysed), so `cantoria serve` keeps the engine for the
 life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
 
 ```
-→ {"id":"1","score":{ …the README's score… },"voice":"MERROW","output":"C:\\x.wav"}
+→ {"id":"1","score":{ …the README's score… },"voice":"sinsy/nitech_jp_song070_f001","output":"C:\\x.wav"}
 → {"id":"2","scoreFile":"C:\\score.json"}
 → {"command":"shutdown"}
-← {"ready":true,"backend":"neutrino","voices":["MERROW"],"outDir":"…"}        (first, once)
+← {"ready":true,"voices":["sinsy/nitech_jp_song070_f001", …],"outDir":"…"}        (first, once)
 ← {"id":"1","wav":"C:\\x.wav","duration":8.0,"sampleRate":48000,"seconds":0.42}
 ← {"id":"2","error":"note 0 at 0 s: no lyric (write one, or mark the note melisma)"}
 ```
 
-- `score`, `voice` (an `engine/name`; default the `--voice` option, else
-  `neutrino/MERROW`) and `output` (default `<out-dir>\<id>.wav`, `--out-dir`
+- `score`, `voice` (an `engine/name`; default the `--voice` option, else the default voice for the words as `plan` answers) and `output` (default `<out-dir>\<id>.wav`, `--out-dir`
   default `%TEMP%\cantoria`) are optional; `score` or `scoreFile` is required.
   An `id` is echoed; a request without one gets its ordinal. The answer names
   the `voice` that sang, and its `credit`: what a published work made with it is to say of the
@@ -480,9 +453,8 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
   | `no-lyric` | a note with neither a lyric nor a melisma (not sung) | |
   | `not-sound` | the score is otherwise not one that can be sung: order, overlap, a duration, a pitch, a bend point, a melisma first (not sung) | |
   | `no-sound` | the voice has no sound for a syllable: its reading's phonemes, its written `[/…/]` phonemes, an UTAU voicebank's aliases (not sung) | `phoneme`, `written` (only where written), `aliases` |
-  | `not-readable` | lyrics the engine cannot read: NEUTRINO, Sinsy, UTAU (Japanese), VOICEVOX read kana (not sung) | |
+  | `not-readable` | lyrics the engine cannot read: Sinsy, UTAU (Japanese), VOICEVOX read kana (not sung) | |
   | `language` | the voice does not sing the score's language (not sung) | `language`, `sung` |
-  | `phrase-failed` | the engine could not make a phrase (NEUTRINO's "Failed to load phrase data"; not sung) | `engine` |
   | `engine-not-started` | the engine's program did not start or become ready, or VOICEVOX does not answer (not sung) | `engine` |
   | `engine-timeout` | the engine did not finish in time and was stopped (not sung) | `engine`, `seconds` |
   | `no-vocoder` | a DiffSinger voice bundles no vocoder, and the one it names (or the vocoder folder set) is not found (not sung) | `named` (the vocoder the voice names, where it names one) |
@@ -508,9 +480,8 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
 - Requests are answered **in order, one at a time**; the caller may pipeline
   them. A bad request is an `error` line, never a dead process. End of stdin,
   or `shutdown`, ends the process and the engines' servers and sessions with it.
-- One singer per voice named, created on first use (NEUTRINO: one server
-  each — the voice is an argument of the render, so this could be one server;
-  not yet. DiffSinger: one set of sessions per voice).
+- One singer per voice named, created on first use (DiffSinger: one set of sessions per voice,
+  its speakers sharing it).
 - Measured 2026-11-08 (RTX 5070 Ti, the 8 s example): first request 3.8 s,
   the next 0.4 s.
 
@@ -518,15 +489,15 @@ life of one process and talks **JSON lines** on stdin/stdout, UTF-8 both ways:
 
 The engine's home for editors (the owner's decision 2026-11-08, the shape the Lily#
 OMR reader took): it carries the `cantoria` program (under `bin/<rid>/`: one VSIX per
-platform target — win-x64, linux-x64, osx-arm64 — since 0.4.0, roadmap B5), holds the settings an engine needs — `cantoria.neutrino.installFolder`,
-`cantoria.general.defaultFemaleVoice`, `cantoria.general.defaultMaleVoice`, `cantoria.general.useGPU`, `cantoria.neutrino.threads`, and `cantoria.developer.program` for a
-developer's build — with pickers (**Choose NEUTRINO Folder…**, **Choose Default Female Voice…**, **Choose Default Male Voice…**) and a
+platform target — win-x64, linux-x64, osx-arm64 — since 0.4.0, roadmap B5), holds the settings an engine needs — each engine's folders,
+`cantoria.general.defaultFemaleVoice`, `cantoria.general.defaultMaleVoice`, `cantoria.general.useGPU`, and `cantoria.developer.program` for a
+developer's build — with pickers (**Choose Voices Folder…**, **Choose Default Female Voice…**, **Choose Default Male Voice…**) and a
 **Check Setup**, and sings for other extensions through the API its `activate` returns:
 
 ```ts
 {
   version: string, apiVersion: 1,
-  status(): Promise<{ ready, program, backend: 'neutrino', neutrinoFolder, voice, voices, problems }>,
+  status(): Promise<{ ready, program, backend, voicesFolder, voice, voices, problems }>,
   voices(): Promise<{ id, engine, name, label, language?, licence? }[]>,    // id = 'engine/name' (0.2.0)
   sing(score, { voice?, signal? }): Promise<{ wav, duration, sampleRate, cached, notes?, said?, credit? }>,   // the README's score; voice an id; signal lets go at the next phrase; fails with a SingError (its problem: §4.1)
   release(): void,                                                          // let the engine go
@@ -538,23 +509,22 @@ developer's build — with pickers (**Choose NEUTRINO Folder…**, **Choose Defa
 `apiVersion` is raised only when a call changes incompatibly; a method added beside the others
 (`parameters`, `resolveSinger`, `plan`) leaves it at 1, and a caller looks for the method.
 
-A voice is named **`engine/name`** everywhere — `neutrino/MERROW` — in the setting, the picker,
-`status().voice` and `sing`'s `voice` (a bare name is NEUTRINO's, the first engine's), so a
+A voice is named **`engine/name`** everywhere — `diffsinger/Qixuan` — in the setting, the picker,
+`status().voice` and `sing`'s `voice` (a bare name names none), so a
 second engine's voice needs no new setting and the rendered WAVs are keyed by it.
 
 Inside, one resident `serve` (§4.1) per extension host (`src/engine.ts`), started on the first
 `sing`, its WAVs named by the key of the score and the voice under the extension's storage, so
 a phrase is sung once per machine (**Forget Rendered Voices** clears them); a changed engine
-setting lets the engine go. `sing` throws one sentence when it cannot (no program, no NEUTRINO
-folder, a score the engine refused). Lily# calls it from its preview (its
+setting lets the engine go. `sing` throws one sentence when it cannot (no program, no voice,
+a score the engine refused). Lily# calls it from its preview (its
 `docs/singing-design.md` §5); any other notation extension can. `tools/pack-extension.ps1`
 publishes the program self-contained into `editors/vscode/bin/<rid>` and packs one VSIX per
 target (`vsce package --target win32-x64 | linux-x64 | darwin-arm64`, each with its own program
 only; win-x64 on the DirectML package, the others on the CPU package); publishing to the
 Marketplace is the owner's. A VSIX packed on Windows carries no file modes, so the extension
-gives the program its execute bit before the first start on Linux and macOS. NEUTRINO is
-Windows-only: off Windows the program reads its folder as not set and the extension's Check
-Setup says so; `.github/workflows/ci.yml` builds and tests on the three platforms and runs the
+gives the program its execute bit before the first start on Linux and macOS.
+`.github/workflows/ci.yml` builds and tests on the three platforms and runs the
 published program (`--version`, `check`, `providers`) on each — no voice is installed there, so
 nothing is sung in CI.
 
@@ -567,7 +537,7 @@ stays ignorant of what is installed — its output is the same on every machine 
 which knows, answers **who would sing this** without singing:
 
 ```
-cantoria plan score.json [--voice neutrino/MERROW | --gender female] [--language la] [--json]
+cantoria plan score.json [--voice diffsinger/Qixuan | --gender female] [--language la] [--json]
 cantoria plan asked.json        # {"asked":[{ "part"?, "key"?, "voice"?, "gender"?, "language"? }, …]}
 alto: female, la -> no installed voice sings Latin (la); installed voices sing ja, en, zh, ko
 
@@ -582,7 +552,7 @@ alto: female, la -> no installed voice sings Latin (la); installed voices sing j
   a `singer` line writes: an `engine/name` or a gender's word. One voice an ask: a `+` joined
   several until 2026-11-18 (each sung in turn and mixed), which gave nothing two asks do not.
 - `voice` is the `engine/name` that would sing — what to hand `sing` — with a `note` when it is
-  not the one asked for (`neutrino/NOPE is not installed; singing with neutrino/MERROW`); or
+  not the one asked for (`diffsinger/NOPE is not installed; singing with diffsinger/Qixuan`); or
   `null`, and `reason` says why in a score writer's words: no installed voice sings the language
   and what they do sing, a default voice that does not sing the words, no voice installed and why
   each engine has none (its folder is not set, VOICEVOX is not running), what the engine's own
@@ -599,17 +569,17 @@ alto: female, la -> no installed voice sings Latin (la); installed voices sing j
   default that is set sings whatever the language, so it can be the `reason`. Then what `sing`
   refuses: a voice that says what it sings and does not sing these words (one that does not say
   is let try). The order of the list is part of the answer, so `VoiceEntries` reads the voices
-  as the extension lists them: NEUTRINO's (`info.toml`'s speaker), the DiffSinger folder's (the
+  as the extension lists them: the DiffSinger folder's (the
   languages of its `dsdict-*.yaml`, its speakers after it), the running VOICEVOX's; a DiffSinger
   voice's and a VOICEVOX character's gender from `VoiceGenders`.
 - Nothing is loaded and nothing started: folders and small files are read, and VOICEVOX is asked
   for its singers (two seconds when nothing answers).
 - The extension's `resolveSinger` (`editors/vscode/src/core.ts`: `resolveSinger`,
-  `defaultVoiceFor`, `firstOfGender`, `languageProblem`, and the readers `voiceEntriesIn`,
+  `defaultVoiceFor`, `firstOfGender`, `languageProblem`, and the readers
   `diffSingerEntriesIn`, `voicevoxEntriesFrom` with `diffSingerGenders.ts` and
   `voicevoxGenders.ts`) is the same rule in TypeScript, kept while its callers move to `plan`;
   the tests hold the two gender tables to each other and run the same cases through both rules.
-- `sing` itself resolves nothing: it takes a voice (`--voice`, default `neutrino/MERROW`) and
+- `sing` itself resolves nothing: it takes a voice (`--voice`; without it the default voice for the words, as `plan` answers one asked for nothing) and
   fails when it is not there. A plan's `voice` is what to give it.
 
 ## 5. How a caller uses it (Lily#'s plan)
@@ -628,7 +598,7 @@ alto: female, la -> no installed voice sings Latin (la); installed voices sing j
 
 ## 6. What comes next
 
-The order of work after the `neutrino` backend — the `diffsinger` backend, languages,
+The order of work after the first backend (`neutrino`, withdrawn, §3.1) — the `diffsinger` backend, languages,
 expression hints, more engines, platform builds, a downloadable first voice — is
 [roadmap.md](roadmap.md).
 
@@ -637,8 +607,6 @@ expression hints, more engines, platform builds, a downloadable first voice — 
 - Cantoria: Apache-2.0. May include MIT code (OpenUtau) with notices; may
   reference Apache/MIT packages.
 - Must **not** depend on Lily# (GPL-3.0): the dependency runs one way.
-- Must **not** include any voice, model, NEUTRINO file or dataset. Public
+- Must **not** include any voice, model, engine file or dataset. Public
   singing datasets are mostly research-only; training a voice for
   distribution needs recordings made for it with the singer's consent.
-- NEUTRINO's agreement forbids its use in ML voice conversion; Cantoria
-  synthesizes from scores only.

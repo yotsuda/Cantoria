@@ -7,8 +7,8 @@ param(
 # Deploys Cantoria to THIS PC's VS Code, Windows x64, without closing VS Code: packs the win-x64
 # target (pack-extension.ps1 -Targets win-x64 — the program published self-contained on the
 # DirectML package, the extension compiled, `vsce package --target win32-x64`), stops the engine a
-# running VS Code may have started from the installed extension (cantoria.exe and the NEUTRINO
-# server bound to it — the extension starts a new one on the next sing; VS Code itself stays up),
+# running VS Code may have started from the installed extension (cantoria.exe — the extension
+# starts a new one on the next sing; VS Code itself stays up),
 # uninstalls the earlier Cantoria and installs the new .vsix. Then one "Developer: Reload Window"
 # loads the new extension code. Never publishes (that is the owner's `vsce publish`).
 #
@@ -33,18 +33,13 @@ if (-not $Code) {
 if (-not (Test-Path $Code)) { throw "no VS Code CLI at ${Code}: pass -Code <path to code.cmd>" }
 
 # The engine a running VS Code started from the installed extension holds its folder
-# (cantoria.exe; the ONNX Runtime and DirectML libraries it loaded; NEUTRINO's server, bound to
-# its process id, holds nothing of ours but would be orphaned). Stopping them is enough: the
+# (cantoria.exe; the ONNX Runtime and DirectML libraries it loaded). Stopping it is enough: the
 # extension's Engine starts a fresh one on the next render, and VS Code is not touched.
 $extensions = "$env:USERPROFILE\.vscode\extensions"
 function Stop-InstalledEngine {
     $stopped = @()
     $engines = @(Get-Process cantoria -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$extensions\yotsuda.cantoria", [StringComparison]::OrdinalIgnoreCase) })
     foreach ($engine in $engines) {
-        foreach ($child in Get-CimInstance Win32_Process -Filter "Name = 'neutrino_server.exe' OR Name = 'neutrino_client.exe' OR Name = 'musicXMLtoLabel.exe'" | Where-Object { $_.ParentProcessId -eq $engine.Id }) {
-            Stop-Process -Id $child.ProcessId -Force -ErrorAction SilentlyContinue
-            $stopped += "$($child.Name)($($child.ProcessId))"
-        }
         Stop-Process -Id $engine.Id -Force -ErrorAction SilentlyContinue
         $stopped += "cantoria.exe($($engine.Id))"
     }
@@ -89,10 +84,6 @@ cmd /d /s /c "`"$Code`" --list-extensions --show-versions < NUL 2>&1" | Select-S
 $settings = "$env:APPDATA\Code\User\settings.json"
 if (Test-Path $settings) {
     $text = Get-Content $settings -Raw
-    if ($text -notmatch '"cantoria\.(neutrino\.installFolder|diffsinger\.voicesFolder)"\s*:\s*"[^"]+"') { "next: Cantoria: Choose NEUTRINO Folder… or Choose Voices Folder… (neither is set yet), then Cantoria: Check Setup" }
-}
-foreach ($scope in 'Process', 'User', 'Machine') {
-    $v = [Environment]::GetEnvironmentVariable('CANTORIA_NEUTRINO_DIR', $scope)
-    if ($v) { "note: CANTORIA_NEUTRINO_DIR ($scope) = ${v} — the extension passes its own cantoria.neutrino.installFolder to the engine, which wins over this" }
+    if ($text -notmatch '"cantoria\.(diffsinger\.voicesFolder|sinsy\.voicesFolder|utau\.voicesFolder)"\s*:\s*"[^"]+"') { "next: Cantoria: Download a Voice… (or Choose Voices Folder…), then Cantoria: Check Setup" }
 }
 "done: in each VS Code window, Developer: Reload Window loads the new extension (VS Code itself need not be closed)"

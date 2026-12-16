@@ -1,7 +1,8 @@
 # Cantoria — roadmap
 
-What comes after the `neutrino` backend, in order, and why. `design.md` says what Cantoria is;
-this page says where it goes. Dates are not promised; each step has a *done when*.
+What comes after the first backend (`neutrino`, withdrawn 2026-12-16: `design.md` §3.1), in order,
+and why. `design.md` says what Cantoria is; this page says where it goes. Dates are not promised;
+each step has a *done when*. What is written below of NEUTRINO is the history of what was done.
 
 ## Aim
 
@@ -16,8 +17,7 @@ Cantoria is a library, a CLI and an editor extension — never an editor.
   the CLI printed them so already; the extension's setting, picker, `status().voice` and
   `sing` take the prefixed form, and the API gained `voices()` → `[{ id, engine, name, label,
   language?, licence? }]`. Additive, so `apiVersion` stays 1.
-- **One NEUTRINO server for all its voices** (the voice is an argument of the render; today it
-  is one server per voice, `design.md` §4.1).
+- ~~One NEUTRINO server for all its voices~~ — the `neutrino` backend was withdrawn (2026-12-16, `design.md` §3.1).
 - **`serve` protocol notes**: a `{"command":"voices"}` request; a `{"command":"status"}` that
   answers the engine's state, so an editor need not restart the process to ask.
 

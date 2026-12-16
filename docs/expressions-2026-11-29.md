@@ -5,6 +5,8 @@
 書きやすさの判断はオーナーから任された (2026-11-29、§5 の頭)。文法は Lily# のもので、Lily# への依頼
 (`docs/repro/REQUESTS.md`) にする。
 
+**NEUTRINO は 2026-12-16 にエンジンから外した** (design.md §3.1)。下の NEUTRINO の記述は、そのときまでの記録。
+
 ## 1. いまあるもの
 
 Lily# の三層 (`LilySharp/docs/lyrics-singer-design.md` §11):

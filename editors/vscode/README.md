@@ -2,7 +2,7 @@
 
 Sings the lyrics of a score for notation extensions such as
 [Lily#](https://marketplace.visualstudio.com/items?itemName=yotsuda.lilysharp), through the singing
-engines you have installed: **DiffSinger** voices, **NEUTRINO** and **VOICEVOX**, and **Sinsy**
+engines you have installed: **DiffSinger** voices and **VOICEVOX**, and **Sinsy**
 and **UTAU** voicebanks, which are sung inside the extension on any computer (Japanese, and English
 with an English UTAU voicebank). Voices from
 different engines can sing in one score, each asked for by itself. The extension carries the
@@ -10,20 +10,18 @@ different engines can sing in one score, each asked for by itself. The extension
 editor of its own.
 
 Open source, Apache-2.0: [github.com/yotsuda/Cantoria](https://github.com/yotsuda/Cantoria).
-Published for Windows (x64 and ARM64), Linux x64 and macOS arm64 with the program bundled. NEUTRINO runs on
-Windows only. DiffSinger voices sing on all three: on a Mac with Apple's CoreML for the vocoder
+Published for Windows (x64 and ARM64), Linux x64 and macOS arm64 with the program bundled.
+DiffSinger voices sing on all three: on a Mac with Apple's CoreML for the vocoder
 and the processor for the rest (sung on GitHub's macOS machines, not yet heard on a Mac at hand),
 on Linux on the processor. Other platforms can point `cantoria.developer.program` at a build of
 their own.
 
 ## Setup
 
-**A GPU makes the difference.** NEUTRINO sings on an NVIDIA GPU (CUDA), and a DiffSinger voice on
-any DirectX 12 GPU on Windows: there 43 s of song are sung in about 7 (an RTX 5070 Ti). With no
-such GPU a voice sings on the processor, and NEUTRINO then takes several times as long as the song
-itself: on a laptop with Intel graphics, a 36-second part in about 2¼ minutes with the package
-that has the tuning tool, and 4 with the plain one. What was sung is kept, so after the first
-time only a phrase you change is sung again.
+**A GPU makes the difference for DiffSinger.** A DiffSinger voice sings on any DirectX 12 GPU on
+Windows: there 43 s of song are sung in about 7 (an RTX 5070 Ti). With no such GPU it sings on the
+processor, about twice as long as the song itself. Sinsy and UTAU voicebanks need no GPU. What was
+sung is kept, so after the first time only a phrase you change is sung again.
 
 **The quickest way: Cantoria: Download a Voice…** (also a button where Cantoria says it cannot
 sing yet). It offers Qixuan 绮萱, a free DiffSinger voice by the DiffSinger community that sings
@@ -44,7 +42,7 @@ its licence asks.
 recordings with `oto.ini`, unpacked as its author ships it) in the UTAU voices folder and it is listed
 as `utau/` and the folder's name. Japanese kana, from 連続音 (VCV), CVVC and 単独音 (CV) banks, and English
 from an English CVVC bank such as Kasane Teto English. No GPU is needed, and it sounds plainer than
-DiffSinger or NEUTRINO. Each voicebank
+a DiffSinger voice. Each voicebank
 is its author's: download it from the author and use it under the author's terms.
 
 **Any other voice you like sings too.** Qixuan is only the voice Cantoria may fetch for you. Any
@@ -55,27 +53,26 @@ For Korean, which Qixuan does not sing, there is Chiaki (https://chiaki.ch, by C
 songs made with it may be sold, and it sings Japanese, English, Chinese and Korean in Cantoria.
 Download `Chiaki.zip` from its official page, read its terms, and unpack it there.
 
-Five engines; set up any of them. **Each engine keeps its voices in its own place**; there is no
+Four engines; set up any of them. **Each engine keeps its voices in its own place**; there is no
 one folder for all:
 
 | Engine | Where its voices are | The setting |
 |---|---|---|
 | DiffSinger | the DiffSinger voices folder, one folder a voice | `cantoria.diffsinger.voicesFolder` |
-| NEUTRINO | NEUTRINO's own `model\` folder, as NEUTRINO installs them | `cantoria.neutrino.installFolder` (NEUTRINO itself) |
 | VOICEVOX | inside VOICEVOX, which lists them | `cantoria.voicevox.installFolder` (VOICEVOX itself) |
 | Sinsy | the Sinsy voices folder, a `.htsvoice` in it or one folder down | `cantoria.sinsy.voicesFolder` (empty: `~/Cantoria/Sinsy`) |
 | UTAU | the UTAU voices folder, one voicebank folder (with `oto.ini`) a voice | `cantoria.utau.voicesFolder` (empty: `~/Cantoria/UTAU`) |
 
 A score names a voice `engine/name` — a name, not a path: `diffsinger/Qixuan`,
-`neutrino/MERROW`, `voicevox/ずんだもん-ノーマル`. A third part picks one of a voice's speakers
+`sinsy/nitech_jp_song070_f001`, `voicevox/ずんだもん-ノーマル`. A third part picks one of a voice's speakers
 (`diffsinger/TIGER/tiger_disco`). The button **How to Install a Voice**, where Cantoria says it has
 no voice, opens this page inside VS Code.
 
 **Cantoria: Find Engines on This Computer** looks where the engines' own programs put them and
 offers what it finds, so that no folder has to be looked for: VOICEVOX as its installer leaves it
 (the engine in its folder, or the one it downloads into its user data), and OpenUtau's `Singers`
-folder with a vocoder among its dependencies. NEUTRINO, and anything you unpacked somewhere of your
-own, is chosen by its folder as below.
+folder with a vocoder among its dependencies. Anything you unpacked somewhere of your own is chosen
+by its folder as below.
 
 **DiffSinger** (voices in the OpenUtau format, each a folder with a `dsconfig.yaml`):
 1. Download a voice from its author, under the author's terms, and unpack it into the DiffSinger
@@ -113,22 +110,6 @@ English word the dictionary lacks is sung from its spelling; the guess can be wr
 Cantoria output channel names each word sung this way. A voice with several speakers offers each
 as a voice of its own, such as `diffsinger/TIGER/tiger_disco`.
 
-**NEUTRINO** (Japanese voices; Windows), for an installation you already have:
-1. Cantoria sings through **NEUTRINO** Tau v3.2.x, either Windows package of it. It is free
-   software of STUDIO NEUTRINO under [its own terms](https://studio-neutrino.com/terms/neutrino-eula/),
-   not part of this extension. Those packages are no longer distributed (since November 2026), and
-   the Windows beta STUDIO NEUTRINO published on 15 December 2026, its tuning tool with the engine
-   inside, has not been tried with Cantoria yet. **New to singing Japanese here?** Start with NIT
-   SONG070 F001 from Download a Voice (above): 5 MB, no GPU, nothing else to install.
-   Of the v3.2.x packages, either sings. The one with the tuning tool (調声支援ツール同梱版) is the
-   faster: it has a server that keeps the voice loaded, so a phrase changed is sung again in well
-   under a second, where the plain package loads the voice for every phrase (about 3.5 s each on a
-   fast GPU).
-   The package with the tuning tool comes with the voice MERROW, the plain one with five; other
-   voices are their authors' work, installed under its `model\` folder.
-2. **Cantoria: Choose NEUTRINO Folder…**: the folder holding `bin\`, `model\` and `settings\`
-   (in the package with the tuning tool, the inner folder `NEUTRINO 調声支援ツール`).
-
 **VOICEVOX** (Japanese voices, named `voicevox/name-style`):
 1. Install **VOICEVOX** from [voicevox.hiroshiba.jp](https://voicevox.hiroshiba.jp/). It is not part
    of this extension. You use it under [its terms](https://voicevox.hiroshiba.jp/term/), each
@@ -152,7 +133,7 @@ a Japanese voice and syllables of English words for an English one. A top-level 
 ([the page on singing](https://yotsuda.github.io/LilySharp/sing.html) has the rest):
 
 ```
-singer "neutrino/MERROW" sings verse on melody
+singer "sinsy/nitech_jp_song070_f001" sings verse on melody
 singer "diffsinger/TIGER" sings verse on melody
 singer female sings verse on melody
 ```
@@ -160,8 +141,7 @@ singer female sings verse on melody
 Several lines with the same words on one part sing it together, and they may come from different engines.
 `male` or `female` takes the default voice of that gender.
 
-The first phrase takes a while: NEUTRINO loads its models for up to a minute, and a DiffSinger voice
-takes a couple of seconds on a DirectX 12 GPU through DirectML, or ten or more on the CPU where
+The first phrase takes a while: a DiffSinger voice takes a couple of seconds on a DirectX 12 GPU through DirectML, or ten or more on the CPU where
 there is none. The same phrase is sung once and kept, even after VS Code closes, up to the disk
 `cantoria.general.cacheSizeMB` allows (**Cantoria: Forget Rendered Voices** clears them).
 
@@ -170,9 +150,9 @@ there is none. The same phrase is sung once and kept, even after VS Code closes,
 ```ts
 const ext = vscode.extensions.getExtension('yotsuda.cantoria');
 const api = ext && (ext.isActive ? ext.exports : await ext.activate());
-const { ready, problems, voice } = await api.status();     // voice: 'neutrino/MERROW'
+const { ready, problems, voice } = await api.status();     // voice: 'sinsy/nitech_jp_song070_f001'
 const installed = await api.voices();
-// [{ id: 'neutrino/MERROW', engine: 'neutrino', name: 'MERROW', label: 'Merrow', language: 'ja', gender: 'female' },
+// [{ id: 'sinsy/nitech_jp_song070_f001', engine: 'sinsy', name: 'nitech_jp_song070_f001', label: 'nitech_jp_song070_f001', language: 'ja', gender: 'female' },
 //  { id: 'diffsinger/TIGER', engine: 'diffsinger', name: 'TIGER', label: 'TIGER DS v106', language: 'ja', languages: ['ja', 'en'] }]
 const { wav, duration } = await api.sing({
     sampleRate: 48000, language: 'ja',
@@ -181,7 +161,7 @@ const { wav, duration } = await api.sing({
         { start: 0.5, duration: 0.25, pitch: 62, melisma: true },
         { start: 0.75, duration: 0.5, pitch: 60, lyric: 'き', breath: true },
     ],
-}, { voice: 'neutrino/MERROW' });
+}, { voice: 'sinsy/nitech_jp_song070_f001' });
 ```
 
 - Times are **seconds**, resolved by the caller (tempo, repeats, a practice speed); gaps are
@@ -192,9 +172,9 @@ const { wav, duration } = await api.sing({
 - A `melisma` note carries the previous vowel on and has no lyric. `breath` marks a phrase end after
   the note, and `inhale` an audible breath before the next one. `level` and `levelEnd` scale the
   sung audio across the note (absent: 1).
-- `sing` answers the WAV's path (mono; 48 kHz from NEUTRINO, the vocoder's rate, 44.1 kHz as a
-  rule, from a DiffSinger voice) and its duration; the file stays until the voices are forgotten.
-  Its `options.voice` is an `id` from `voices()` (a bare name is a NEUTRINO voice), or several joined
+- `sing` answers the WAV's path (mono; the vocoder's rate, 44.1 kHz as a rule, from a DiffSinger voice,
+  48 kHz from Sinsy) and its duration; the file stays until the voices are forgotten.
+  Its `options.voice` is an `id` from `voices()`, or several joined
   by `+`, each singing the score and their sounds laid together. Without it, the default voice
   sings. It throws with one sentence when it cannot sing: no program, no engine set up, an engine or
   a voice that is not there, words in a language the voice does not sing, a score the engine refused.
@@ -204,8 +184,7 @@ const { wav, duration } = await api.sing({
   phrase ends, `voice` once a score). They are the engine's own inputs and nothing is made up for a
   voice that has none: a DiffSinger voice takes what its model was trained with (breathiness,
   tension, energy, voicing — each an offset on what the voice does by itself — gender, velocity),
-  a NEUTRINO voice one (`support`, another of its
-  voices by name — `word: true`, with the names in `values`), a VOICEVOX voice none. A name the voice does not take is not sung and is said in
+  a VOICEVOX voice none. A name the voice does not take is not sung and is said in
   the answer's `notes`, sentences for whoever wrote the score. A NOTE's `sing` changes a setting
   from that note on, until the next one written for the same name (`"default"` gives it back to
   the score's value), and its `singTo` arrives at a value with the note, gliding from where the
@@ -233,7 +212,6 @@ const { wav, duration } = await api.sing({
 
 ## Notices
 
-NEUTRINO and VOICEVOX are invoked as installed by the user and are not redistributed. NEUTRINO's
-agreement forbids use for voice conversion; Cantoria synthesizes from scores only. No voice is
+VOICEVOX is invoked as installed by the user and is not redistributed. No voice is
 bundled. The bundled program is Cantoria's own code (Apache-2.0) with Sinsy and hts_engine API (Modified BSD; their licenses are in its `sinsy-dic` folder) and WORLD (Modified BSD; `COPYING.world`), published with the .NET runtime
 (MIT), ONNX Runtime and YamlDotNet (MIT) and, on Windows, DirectML; see THIRD-PARTY-NOTICES.md.
