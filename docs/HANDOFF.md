@@ -14,7 +14,10 @@ DiffSinger (プロセス内の ONNX)、NEUTRINO、VOICEVOX。主な呼び手は 
   合成途中の f0 の書き換えで変わるか、新β版に外部から呼べる CLI・API があるか)。
   - 拡張の README と設定 `cantoria.neutrino.installFolder` の説明を「旧 Tau を入れてある人向け、β版は未確認、初めてなら NIT SONG070 F001」に直した
     (`f5f4310`、Unreleased。README の対応先に Windows ARM64 も)。Marketplace の表示は次の版で変わる。
-  - Lily# の歌唱ガイドも同じ方針に直すよう、Lily# のセッションに直接頼んだ (2026-12-16、オーナーの指示)。返事待ち。
+  - Lily# の歌唱ガイドも同じ方針に直すよう、Lily# のセッションに直接頼んだ (2026-12-16、オーナーの指示)。
+    Lily# が同じ日に入れた (`0194326c7`、Unreleased): 声がないときの案内から NEUTRINO を「入れるエンジン」から外し「入っている旧 Tau も歌う」と一文、
+    日本語の曲では NIT SONG070 F001 を先に、walkthrough `engines.md`・site の歌の頁・README の NEUTRINO の手順は旧 Tau を入れてある人向けに。
+    コードで見て **done**。Choose NEUTRINO Folder のボタンは残す。
   - 許諾と呼び出し口が分かったら、新β版でエンジンの検出・短い日本語の句・ピッチの書き換えあり／なしを確かめ、対応版と手順を書く。
 
 - **0.7.1 を出した** (2026-12-14)。タグ `v0.7.1` = `7d160a7`、Release (run 49125563642) は緑で、4 ターゲットとも「is listed」。
