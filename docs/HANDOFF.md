@@ -20,7 +20,7 @@ DiffSinger (プロセス内の ONNX)、Sinsy・UTAU (プロセス内)、VOICEVOX
     (`Engines.DefaultVoice`: 設定の既定の女声、なければ言語を歌う最初の女声。前は MERROW)。Sinsy と UTAU が使うかなの確かめは `Kana.NotKanaProblem` に移した。
   - 版を上げて出すのはオーナーの指示で (Breaking なので 0.8.0 が自然)。
   - **Lily# に頼んだ** (2026-12-16、Lily# のセッションへ直接): NEUTRINO の案内・例 (`neutrino/MERROW`)・Choose NEUTRINO Folder のボタン・`phrase-failed` を外す。
-    site の歌 (`Zunda-to-Metan-no-Jikoshokai.lys` など) の NEUTRINO の声も。Lily# が同じ日に入れた (`3c74ba3a0`、未 push)。見て **done**。
+    site の歌 (`Zunda-to-Metan-no-Jikoshokai.lys` など) の NEUTRINO の声も。Lily# が同じ日に入れた (`c5312cbc2`、未 push)。見て **done**。
     例の声は diffsinger/Qixuan・diffsinger/TIGER・sinsy/nitech_jp_song070_f001 に、site の Zunda-to-Metan は voicevox/ずんだもん-ノーマル と
     voicevox/四国めたん-ノーマル に (スタイル名は VOICEVOX を起こして確かめた)。songs-body.html の公開済み動画のクレジット (NEUTRINO) は残した。
     **Cantoria 0.8.0 は Lily# のこの版と合わせて出す** (Lily# の古い版は、なくなった `cantoria.chooseNeutrinoFolder` を呼ぶボタンを出す)。
