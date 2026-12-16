@@ -1,7 +1,7 @@
 {
   "name": "cantoria",
   "displayName": "Cantoria Singing Voice",
-  "description": "Sings the lyrics of a score for notation extensions such as Lily#: notes with syllables in, a voice out, through DiffSinger voices in the OpenUtau format, or your own NEUTRINO or VOICEVOX. Voices from different engines can sing together. Open source (Apache-2.0); runs locally.",
+  "description": "Sings the lyrics of a score for notation extensions such as Lily#: notes with syllables in, a voice out, through DiffSinger voices in the OpenUtau format, Sinsy, UTAU voicebanks, or your own VOICEVOX. Voices from different engines can sing together. Open source (Apache-2.0); runs locally.",
   "version": "0.7.1",
   "publisher": "yotsuda",
   "icon": "icon.png",
@@ -31,7 +31,6 @@
     "lyrics",
     "sheet music",
     "lilysharp",
-    "neutrino",
     "diffsinger",
     "voicevox"
   ],
@@ -49,7 +48,7 @@
               "type": "string",
               "default": "",
               "scope": "machine-overridable",
-              "markdownDescription": "The voice that sings a female part when the score names no voice, as `engine/name` (`neutrino/MERROW`, `diffsinger/TIGER`). Empty: the first installed voice that says it is female and sings the words' language.\n\n**[Choose a voice…](command:cantoria.chooseFemaleVoice)**"
+              "markdownDescription": "The voice that sings a female part when the score names no voice, as `engine/name` (`diffsinger/Qixuan`, `sinsy/nitech_jp_song070_f001`). Empty: the first installed voice that says it is female and sings the words' language.\n\n**[Choose a voice…](command:cantoria.chooseFemaleVoice)**"
             },
             "cantoria.general.defaultMaleVoice": {
               "order": 2,
@@ -63,7 +62,7 @@
               "type": "boolean",
               "default": true,
               "scope": "machine-overridable",
-              "markdownDescription": "On (the default), every engine sings on the GPU where this computer has one it can use: NEUTRINO through CUDA, a DiffSinger voice through DirectML on Windows (any DirectX 12 GPU) and through Apple's CoreML on a Mac (its vocoder), VOICEVOX with its GPU option. Where there is none, the CPU sings without being asked. Nothing needs setting.\n\nTurn it off only to keep the GPU free for something else (a game, a video being rendered), or to see whether a GPU driver is what makes a voice sound wrong. Off, the CPU sings, several times slower."
+              "markdownDescription": "On (the default), every engine sings on the GPU where this computer has one it can use: a DiffSinger voice through DirectML on Windows (any DirectX 12 GPU) and through Apple's CoreML on a Mac (its vocoder), VOICEVOX with its GPU option. Where there is none, the CPU sings without being asked. Nothing needs setting.\n\nTurn it off only to keep the GPU free for something else (a game, a video being rendered), or to see whether a GPU driver is what makes a voice sound wrong. Off, the CPU sings, several times slower."
             },
             "cantoria.general.cacheSizeMB": {
               "order": 4,
@@ -93,29 +92,6 @@
               "default": "",
               "scope": "machine-overridable",
               "markdownDescription": "**Optional.** A vocoder folder (holding `vocoder.yaml` and its model) for DiffSinger voices that bundle none. Most voices bundle their own; leave this empty then.\n\n**[Choose the folder…](command:cantoria.chooseVocoderFolder)**"
-            }
-        }
-      },
-      {
-        "id": "cantoria.neutrino",
-        "title": "NEUTRINO",
-        "order": 3,
-        "properties": {
-            "cantoria.neutrino.installFolder": {
-              "order": 1,
-              "type": "string",
-              "default": "",
-              "scope": "machine-overridable",
-              "markdownDescription": "The folder of your NEUTRINO installation (Tau v3.2.x): the one holding `bin\\`, `model\\` and `settings\\`. Either package sings; the one with the tuning tool (調声支援ツール同梱版) has a server and is the faster. They are no longer distributed, and the Windows beta of 15 December 2026 has not been tried with Cantoria yet. NEUTRINO is not bundled — it is free software of STUDIO NEUTRINO under its own terms, from [studio-neutrino.com](https://studio-neutrino.com/). Empty: no NEUTRINO voice can be sung (a DiffSinger voices folder is the other engine).\n\n**[Choose the folder…](command:cantoria.chooseNeutrinoFolder)**"
-            },
-            "cantoria.neutrino.threads": {
-              "order": 2,
-              "type": "number",
-              "default": 4,
-              "minimum": 1,
-              "maximum": 64,
-              "scope": "machine-overridable",
-              "markdownDescription": "CPU threads NEUTRINO renders with."
             }
         }
       },
@@ -184,11 +160,6 @@
       }
     ],
     "commands": [
-      {
-        "command": "cantoria.chooseNeutrinoFolder",
-        "category": "Cantoria",
-        "title": "Choose NEUTRINO Folder…"
-      },
       {
         "command": "cantoria.chooseVoicesFolder",
         "category": "Cantoria",

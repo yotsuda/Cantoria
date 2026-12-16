@@ -2,11 +2,11 @@
 // Licensed under the Apache License, Version 2.0. See LICENSE in the repository root.
 
 // Cantoria as a VS Code extension: carries the `cantoria` program, holds the settings (where
-// NEUTRINO is, where the DiffSinger voices are, which voice), and sings for other extensions
+// the voices are, which voice), and sings for other extensions
 // through the API `activate` returns (docs/design.md §4.2 in the repository). Lily# is the first
 // caller: its preview's Play hands the sung part's notes here and plays the WAV beside its synth.
-// Nothing of NEUTRINO or of a voice is bundled — the user installs them and points this
-// extension at the folders.
+// No voice is bundled — Download a Voice fetches one from its authors, or the user installs
+// one and points this extension at its folder.
 
 import * as cp from 'child_process';
 import * as fs from 'fs';
@@ -15,8 +15,8 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import {
     PlanAsk, SingParameter, SingProgress, SingerPlan, planAsked, planOfNoOne,
-    CantoriaScore, DefaultVoices, ENGINES, EngineName, VOICEVOX_URL, VoiceEntry, VoiceGender, defaultVoiceFor, diffSingerEntriesIn, diffSingerVoicesIn, findEngines, languageProblem, missingProgramNote, needsVoicevox, neutrinoFolderProblems, voicevoxRunIn, programCandidates,
-    resolveSinger, SingError, scoreProblems, splitVoiceId, voiceEntriesIn, voiceId, voicesFolderProblems, voicesIn,
+    CantoriaScore, DefaultVoices, ENGINES, EngineName, VOICEVOX_URL, VoiceEntry, VoiceGender, defaultVoiceFor, diffSingerEntriesIn, diffSingerVoicesIn, findEngines, languageProblem, missingProgramNote, needsVoicevox, voicevoxRunIn, programCandidates,
+    resolveSinger, SingError, scoreProblems, splitVoiceId, voiceId, voicesFolderProblems,
     VoiceOffer, ProvidersHere, offerRows, defaultSinsyFolder, programSettingsFolder, programSettingsText, otherCaseOf, defaultUtauFolder, utauEntriesIn, utauFolderProblems, utauVoicesIn, defaultVoicesFolder, fetchLine, sinsyEntriesIn, sinsyVoicesIn, offerDetail, moveVoiceUp, voicesFolderPicture, voicesTooDeep,
 } from './core';
 import { Engine, EngineSetup, RenderedVoice } from './engine';
@@ -26,12 +26,11 @@ import { VoicevoxServer } from './voicevox';
 export interface CantoriaStatus {
     ready: boolean;
     program: string | undefined;
-    /** The engine of the voice the setting names. */
-    backend: EngineName;
-    neutrinoFolder: string;
+    /** The engine of the voice the setting names; '' when there is no voice. */
+    backend: EngineName | '';
     /** The DiffSinger voices folder. */
     voicesFolder: string;
-    /** The voice the setting names, as `engine/name`: `neutrino/MERROW`, `diffsinger/TIGER`. */
+    /** The voice the setting names, as `engine/name`: `diffsinger/Qixuan`, `sinsy/nitech_jp_song070_f001`. */
     voice: string;
     /** Every voice installed, as `engine/name`; `voices()` has each as an entry. */
     voices: string[];
@@ -45,10 +44,10 @@ export interface CantoriaApi {
     /** The API's shape; raised when a call changes incompatibly. */
     readonly apiVersion: 1;
     status(): Promise<CantoriaStatus>;
-    /** The voices installed, each as `{ id: 'neutrino/MERROW', engine, name, label, language? }`. */
+    /** The voices installed, each as `{ id: 'diffsinger/Qixuan', engine, name, label, language? }`. */
     voices(): Promise<VoiceEntry[]>;
     /** Sings `score` (the README's JSON: notes in seconds with syllables) in `options.voice` — an
-     *  `engine/name` from `voices()`, or a bare NEUTRINO voice name — else the setting's voice. The
+     *  `engine/name` from `voices()` — else the setting's voice. The
      *  WAV is kept under the extension's storage until "Forget Rendered Voices"; the same score in
      *  the same voice is sung once. Throws with a sentence when it cannot: no program, no engine set
      *  up, a voice or an engine that is not there, a score the engine refused. `options.signal`
@@ -65,7 +64,7 @@ export interface CantoriaApi {
      *  can change, what it does and its range. `voice` as for `sing`. None for a voice whose engine has no such setting. What a score
      *  sets and the voice does not take is not sung, and said in `sing`'s `notes`. */
     parameters(voice?: string): Promise<SingParameter[]>;
-    /** Lets the engine go (NEUTRINO's server and the DiffSinger sessions with it); the next `sing` starts it again. */
+    /** Lets the engine go (the DiffSinger sessions with it); the next `sing` starts it again. */
     release(): void;
     /** The voice a score's `singer` string comes to here: the voice it names when installed, else the
      *  default voice of the gender it says or of `options.gender`; and a sentence when it is not the one asked for. */
@@ -85,7 +84,6 @@ let engine: Engine | undefined;
 let storage: string;
 
 function settings(): vscode.WorkspaceConfiguration { return vscode.workspace.getConfiguration('cantoria'); }
-function neutrinoFolder(): string { return settings().get<string>('neutrino.installFolder', '').trim(); }
 function voicesFolder(): string { return settings().get<string>('diffsinger.voicesFolder', '').trim(); }
 function vocoderFolder(): string { return settings().get<string>('diffsinger.vocoderFolder', '').trim(); }
 function voicevoxUrl(): string { return settings().get<string>('voicevox.address', VOICEVOX_URL).trim(); }
@@ -117,7 +115,7 @@ const voicevox = new VoicevoxServer(() => ({ url: voicevoxUrl(), folder: voicevo
 interface Voice { engine: string; name: string; id: string }
 function voiceOf(text: string | undefined): Voice {
     const v = splitVoiceId(text);
-    return { ...v, id: voiceId(v.engine, v.name) };
+    return { ...v, id: v.engine ? voiceId(v.engine, v.name) : v.name };
 }
 /** The two default-voice settings; '' is not set. */
 function defaultVoices(): DefaultVoices {
@@ -129,11 +127,10 @@ function voiceSetting(): Voice { return voiceOf(defaultVoiceFor(voices(), defaul
 function readTextOr(p: string): string | undefined { try { return fs.readFileSync(p, 'utf8'); } catch { return undefined; } }
 function listDirs(dir: string): string[] { try { return fs.readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch { return []; } }
 function listFiles(dir: string): string[] { try { return fs.readdirSync(dir, { withFileTypes: true }).filter(d => d.isFile()).map(d => d.name); } catch { return []; } }
-/** Every voice installed: NEUTRINO's, the DiffSinger folder's, the running VOICEVOX's, the Sinsy folder's, the UTAU folder's. */
+/** Every voice installed: the DiffSinger folder's, the running VOICEVOX's, the Sinsy folder's, the UTAU folder's. */
 function voices(): VoiceEntry[] {
-    const n = neutrinoFolder(), d = voicesFolder();
+    const d = voicesFolder();
     return [
-        ...(n ? voiceEntriesIn(n, listDirs, fs.existsSync, readTextOr, path.join) : []),
         ...(d ? diffSingerEntriesIn(d, listDirs, fs.existsSync, readTextOr, path.join) : []),
         ...voicevox.voices,
         ...sinsyEntriesIn(sinsyFolder(), listDirs, listFiles, fs.existsSync, path.join),
@@ -147,7 +144,7 @@ function writeProgramSettings(): void {
     const folder = programSettingsFolder(process.platform, process.env, os.homedir(), path.join);
     const file = path.join(folder, 'cantoria.json');
     const text = programSettingsText(readTextOr(file), {
-        neutrinoFolder: neutrinoFolder(), voicesFolder: voicesFolder(), vocoderFolder: vocoderFolder(),
+        voicesFolder: voicesFolder(), vocoderFolder: vocoderFolder(),
         sinsyFolder: settings().get<string>('sinsy.voicesFolder', '').trim(), utauFolder: settings().get<string>('utau.voicesFolder', '').trim(),
         voicevoxUrl: voicevoxUrl(), defaultFemale: defaultVoices().female.trim(), defaultMale: defaultVoices().male.trim(),
     });
@@ -190,18 +187,17 @@ function commandExists(cmd: string): boolean {
 /** The engine's setup as the settings stand, or the problems that stop it: no program, no engine folder at all, a folder that is not one. */
 function setupNow(context: vscode.ExtensionContext): { setup?: EngineSetup; problems: string[]; program?: string } {
     const prog = program(context);
-    const n = neutrinoFolder(), d = voicesFolder();
+    const d = voicesFolder();
     const problems: string[] = [];
     if (!prog) { problems.push(missingProgramNote(process.platform, process.arch, bundledBuilds(context))); }
-    if (!n && !d && voicevox.voices.length === 0 && !voicevoxFolder() && sinsyVoicesIn(sinsyFolder(), listDirs, listFiles, fs.existsSync, path.join).length === 0
+    if (!d && voicevox.voices.length === 0 && !voicevoxFolder() && sinsyVoicesIn(sinsyFolder(), listDirs, listFiles, fs.existsSync, path.join).length === 0
         && utauVoicesIn(utauFolder(), listDirs, listFiles, fs.existsSync, path.join).length === 0) {
-        problems.push('no engine is set up: download a voice (Cantoria: Download a Voice…), choose a DiffSinger voices folder (Cantoria: Choose Voices Folder…) or a NEUTRINO folder (Cantoria: Choose NEUTRINO Folder…), or start VOICEVOX');
+        problems.push('no engine is set up: download a voice (Cantoria: Download a Voice…), choose a DiffSinger voices folder (Cantoria: Choose Voices Folder…) or an UTAU voicebanks folder (Cantoria: Choose UTAU Voicebanks Folder…), or start VOICEVOX');
     }
-    problems.push(...neutrinoFolderProblems(n, fs.existsSync, path.join, process.platform));
     problems.push(...voicesFolderProblems(d, fs.existsSync));
     if (problems.length > 0) { return { problems, program: prog }; }
     return {
-        setup: { program: prog!, neutrinoFolder: n, voicesFolder: d, vocoderFolder: vocoderFolder(), sinsyFolder: sinsyFolder(), utauFolder: utauFolder(), gpu: settings().get<boolean>('general.useGPU', true), threads: settings().get<number>('neutrino.threads', 4), cacheSizeMB: settings().get<number>('general.cacheSizeMB', 1000) },
+        setup: { program: prog!, voicesFolder: d, vocoderFolder: vocoderFolder(), sinsyFolder: sinsyFolder(), utauFolder: utauFolder(), gpu: settings().get<boolean>('general.useGPU', true), cacheSizeMB: settings().get<number>('general.cacheSizeMB', 1000) },
         problems, program: prog,
     };
 }
@@ -210,9 +206,9 @@ function setupNow(context: vscode.ExtensionContext): { setup?: EngineSetup; prob
 function engineFor(context: vscode.ExtensionContext): Engine {
     const { setup, problems } = setupNow(context);
     if (!setup) { throw new Error(problems.join('; ')); }
-    if (engine && (engine.setup.program !== setup.program || engine.setup.neutrinoFolder !== setup.neutrinoFolder
+    if (engine && (engine.setup.program !== setup.program
         || engine.setup.voicesFolder !== setup.voicesFolder || engine.setup.vocoderFolder !== setup.vocoderFolder || engine.setup.sinsyFolder !== setup.sinsyFolder || engine.setup.utauFolder !== setup.utauFolder
-        || engine.setup.gpu !== setup.gpu || engine.setup.threads !== setup.threads || engine.setup.cacheSizeMB !== setup.cacheSizeMB)) {
+        || engine.setup.gpu !== setup.gpu || engine.setup.cacheSizeMB !== setup.cacheSizeMB)) {
         engine.dispose();
         engine = undefined;
     }
@@ -226,13 +222,8 @@ function release(): void {
 
 /** Why `voice` cannot be sung with: an engine this extension has not, an engine not set up, a voice not installed. */
 function voiceProblems(voice: Voice): string[] {
+    if (!voice.engine) { return [`${voice.name ? `${voice.name} names no engine` : 'no voice is named'}: name a voice as engine/name (${ENGINES.join(', ')})`]; }
     if (!(ENGINES as readonly string[]).includes(voice.engine)) { return [`no engine named ${voice.engine} in ${voice.id} (there is: ${ENGINES.join(', ')})`]; }
-    if (voice.engine === 'neutrino') {
-        const n = neutrinoFolder();
-        if (!n) { return [`${voice.id} needs a NEUTRINO folder (Cantoria: Choose NEUTRINO Folder…)`]; }
-        const names = voicesIn(n, listDirs, fs.existsSync, path.join);
-        return names.includes(voice.name) ? [] : [`the voice ${voice.name} is not under ${path.join(n, 'model')} (installed: ${names.join(', ') || 'none'})`];
-    }
     if (voice.engine === 'voicevox') {
         if (voicevox.voices.some(v => v.id === voice.id)) { return []; }
         return [voicevox.voices.length === 0 ? `VOICEVOX is not answering at ${voicevoxUrl() || VOICEVOX_URL}: start VOICEVOX, or set its folder so that Cantoria can (Cantoria: Choose VOICEVOX Folder…), to sing with ${voice.id}` : `VOICEVOX has no voice ${voice.name} (there is: ${voicevox.voices.map(v => v.name).join(', ')})`];
@@ -257,8 +248,8 @@ async function status(context: vscode.ExtensionContext): Promise<CantoriaStatus>
     const { setup, problems, program: prog } = setupNow(context);
     const voice = voiceSetting();
     if (setup) { problems.push(...voiceProblems(voice)); }
-    const backend = voice.engine as EngineName;
-    return { ready: problems.length === 0, program: prog, backend, neutrinoFolder: neutrinoFolder(), voicesFolder: voicesFolder(), voice: voice.id, voices: voices().map(v => v.id), problems };
+    const backend = voice.engine as EngineName | '';
+    return { ready: problems.length === 0, program: prog, backend, voicesFolder: voicesFolder(), voice: voice.id, voices: voices().map(v => v.id), problems };
 }
 
 async function sing(context: vscode.ExtensionContext, score: CantoriaScore, options?: { voice?: string; signal?: AbortSignal; onProgress?: (progress: SingProgress) => void }): Promise<RenderedVoice & { cached: boolean }> {
@@ -317,11 +308,6 @@ async function chooseFolder(title: string, setting: string, check: (folder: stri
     vscode.window.setStatusBarMessage(said(folder), 5000);
 }
 
-function chooseNeutrinoFolder(): Promise<void> {
-    return chooseFolder('Cantoria: the NEUTRINO folder (holding bin, model and settings)', 'neutrino.installFolder',
-        folder => neutrinoFolderProblems(folder, fs.existsSync, path.join), folder => `Cantoria: NEUTRINO is ${folder}`);
-}
-
 function chooseVoicesFolder(): Promise<void> {
     return chooseFolder('Cantoria: the folder whose subfolders are DiffSinger voices (each with a dsconfig.yaml)', 'diffsinger.voicesFolder',
         folder => diffSingerVoicesIn(folder, listDirs, fs.existsSync, path.join).length > 0 ? [] : [`no DiffSinger voice under ${folder} (a voice is a subfolder with dsconfig.yaml)`],
@@ -347,7 +333,7 @@ function chooseVocoderFolder(): Promise<void> {
 }
 
 /** The steps to install each engine (the owner asked for a way to be led to them, 2026-11-12):
- *  this extension's README, its Setup section. It took the place of "Get NEUTRINO", one engine's site. */
+ *  this extension's README, its Setup section. */
 let readme: vscode.Uri | undefined;
 const HOW_TO_INSTALL = 'How to Install a Voice';
 /** …shown inside VS Code since 2026-11-18, from the copy this extension carries: the steps do not
@@ -361,11 +347,10 @@ async function chooseDefaultVoice(context: vscode.ExtensionContext, gender: Voic
     const s = await status(context);
     const all = voices();
     if (all.length === 0) {
-        const neutrino = 'Choose NEUTRINO Folder…', ds = 'Choose Voices Folder…';
-        const choice = await vscode.window.showWarningMessage(`Cantoria: no voice to list — ${s.problems[0] ?? 'the folders hold no voice'}`, DOWNLOAD_VOICE, HOW_TO_INSTALL, neutrino, ds);
+        const ds = 'Choose Voices Folder…';
+        const choice = await vscode.window.showWarningMessage(`Cantoria: no voice to list — ${s.problems[0] ?? 'the folders hold no voice'}`, DOWNLOAD_VOICE, HOW_TO_INSTALL, ds);
         if (choice === DOWNLOAD_VOICE) { await downloadVoice(context); }
         else if (choice === HOW_TO_INSTALL) { openInstallGuide(); }
-        else if (choice === neutrino) { await chooseNeutrinoFolder(); }
         else if (choice === ds) { await chooseVoicesFolder(); }
         return;
     }
@@ -493,7 +478,7 @@ async function addOwnVoice(): Promise<void> {
         + `${voicesFolderPicture(folder)}\n\n`
         + 'The voice is listed at once, with nothing to set, and a score names it by that folder\'s name (diffsinger/MyVoice): a name, not a path. '
         + 'A voice with no vocoder of its own sings with the one it names, unpacked beside it (How to Install a Voice says where to get one). '
-        + 'NEUTRINO voices go in NEUTRINO\'s own model folder, VOICEVOX voices come with VOICEVOX: Cantoria finds them there, not here.';
+        + 'Sinsy voices and UTAU voicebanks have folders of their own, VOICEVOX voices come with VOICEVOX: Cantoria finds them there, not here.';
     const choice = await vscode.window.showInformationMessage('Add a DiffSinger voice of your own', { modal: true, detail }, open, HOW_TO_INSTALL);
     if (choice === open) {
         try { fs.mkdirSync(folder, { recursive: true }); }
@@ -554,7 +539,7 @@ async function findEnginesHere(): Promise<void> {
         const all = Object.keys(found).length;
         const choice = await vscode.window.showInformationMessage(all > 0
             ? 'Cantoria: the engines found on this computer are the ones already set.'
-            : 'Cantoria: no engine stands where its own program puts it. VOICEVOX is looked for as its installer leaves it, DiffSinger voices and UTAU voicebanks in OpenUtau\'s Singers folder; NEUTRINO, and anything unpacked elsewhere, is chosen by its folder.', HOW_TO_INSTALL);
+            : 'Cantoria: no engine stands where its own program puts it. VOICEVOX is looked for as its installer leaves it, DiffSinger voices and UTAU voicebanks in OpenUtau\'s Singers folder; anything unpacked elsewhere is chosen by its folder.', HOW_TO_INSTALL);
         if (choice === HOW_TO_INSTALL) { openInstallGuide(); }
         return;
     }
@@ -572,17 +557,16 @@ async function findEnginesHere(): Promise<void> {
 async function checkSetup(context: vscode.ExtensionContext): Promise<void> {
     if (await offerToMoveUp()) { return; }
     const s = await status(context);
-    output.appendLine(`setup: program ${s.program ?? 'none'}; NEUTRINO ${s.neutrinoFolder || 'not set'}; DiffSinger voices ${s.voicesFolder || 'not set'}; voice ${s.voice}; installed ${s.voices.join(', ') || 'none'}; ${s.ready ? 'ready' : s.problems.join('; ')}`);
+    output.appendLine(`setup: program ${s.program ?? 'none'}; DiffSinger voices ${s.voicesFolder || 'not set'}; voice ${s.voice}; installed ${s.voices.join(', ') || 'none'}; ${s.ready ? 'ready' : s.problems.join('; ')}`);
     if (s.ready) {
-        const where = s.backend === 'neutrino' ? `through NEUTRINO at ${s.neutrinoFolder}` : s.backend === 'voicevox' ? 'through the running VOICEVOX' : s.backend === 'sinsy' ? `through Sinsy, inside Cantoria, from ${sinsyFolder()}` : s.backend === 'utau' ? `an UTAU voicebank, sung inside Cantoria, from ${utauFolder()}` : `a DiffSinger voice under ${s.voicesFolder}`;
+        const where = s.backend === 'voicevox' ? 'through the running VOICEVOX' : s.backend === 'sinsy' ? `through Sinsy, inside Cantoria, from ${sinsyFolder()}` : s.backend === 'utau' ? `an UTAU voicebank, sung inside Cantoria, from ${utauFolder()}` : `a DiffSinger voice under ${s.voicesFolder}`;
         vscode.window.showInformationMessage(`Cantoria is ready: ${s.voice}, ${where}.`);
         return;
     }
-    const neutrino = 'Choose NEUTRINO Folder…', ds = 'Choose Voices Folder…', log = 'Show Output';
-    const choice = await vscode.window.showWarningMessage(`Cantoria cannot sing yet: ${s.problems[0]}`, DOWNLOAD_VOICE, HOW_TO_INSTALL, FIND_ENGINES, neutrino, ds, log);
+    const ds = 'Choose Voices Folder…', log = 'Show Output';
+    const choice = await vscode.window.showWarningMessage(`Cantoria cannot sing yet: ${s.problems[0]}`, DOWNLOAD_VOICE, HOW_TO_INSTALL, FIND_ENGINES, ds, log);
     if (choice === DOWNLOAD_VOICE) { await downloadVoice(context); }
     else if (choice === FIND_ENGINES) { await findEnginesHere(); }
-    else if (choice === neutrino) { await chooseNeutrinoFolder(); }
     else if (choice === ds) { await chooseVoicesFolder(); }
     else if (choice === HOW_TO_INSTALL) { openInstallGuide(); }
     else if (choice === log) { output.show(); }
@@ -594,7 +578,6 @@ export function activate(context: vscode.ExtensionContext): CantoriaApi {
     readme = vscode.Uri.joinPath(context.extensionUri, 'README.md');
     context.subscriptions.push(
         output,
-        vscode.commands.registerCommand('cantoria.chooseNeutrinoFolder', () => chooseNeutrinoFolder()),
         vscode.commands.registerCommand('cantoria.chooseVoicesFolder', () => chooseVoicesFolder()),
         vscode.commands.registerCommand('cantoria.chooseVocoderFolder', () => chooseVocoderFolder()),
         vscode.commands.registerCommand('cantoria.chooseUtauFolder', () => chooseUtauFolder()),
@@ -608,16 +591,16 @@ export function activate(context: vscode.ExtensionContext): CantoriaApi {
         vscode.commands.registerCommand('cantoria.addOwnVoice', () => addOwnVoice()),
         vscode.commands.registerCommand('cantoria.forgetVoices', () => {
             release();      // the engine holds phrases in memory too
-            const n = new Engine({ program: '', neutrinoFolder: '', voicesFolder: '', vocoderFolder: '', sinsyFolder: '', utauFolder: '', gpu: true, threads: 1, cacheSizeMB: 0 }, path.join(storage, 'voices'), () => undefined).forget();
+            const n = new Engine({ program: '', voicesFolder: '', vocoderFolder: '', sinsyFolder: '', utauFolder: '', gpu: true, cacheSizeMB: 0 }, path.join(storage, 'voices'), () => undefined).forget();
             vscode.window.setStatusBarMessage(`Cantoria: ${n} rendered voice${n === 1 ? '' : 's'} forgotten`, 4000);
         }),
         // A changed engine setting lets the engine go; the next sing starts one for the new settings.
         vscode.workspace.onDidChangeConfiguration(e => {
-            if (['neutrino.installFolder', 'diffsinger.voicesFolder', 'diffsinger.vocoderFolder', 'developer.program', 'general.useGPU', 'neutrino.threads', 'general.cacheSizeMB'].some(s => e.affectsConfiguration('cantoria.' + s))) {
+            if (['diffsinger.voicesFolder', 'diffsinger.vocoderFolder', 'developer.program', 'general.useGPU', 'general.cacheSizeMB'].some(s => e.affectsConfiguration('cantoria.' + s))) {
                 release();
             }
             if (['voicevox.address', 'voicevox.installFolder', 'general.useGPU'].some(s => e.affectsConfiguration('cantoria.' + s))) { voicevox.changed(); }
-            if (['neutrino.installFolder', 'diffsinger.voicesFolder', 'diffsinger.vocoderFolder', 'sinsy.voicesFolder', 'utau.voicesFolder', 'voicevox.address',
+            if (['diffsinger.voicesFolder', 'diffsinger.vocoderFolder', 'sinsy.voicesFolder', 'utau.voicesFolder', 'voicevox.address',
                 'general.defaultFemaleVoice', 'general.defaultMaleVoice'].some(s => e.affectsConfiguration('cantoria.' + s))) { writeProgramSettings(); }
         }),
         { dispose: release },

@@ -7,9 +7,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
     MoveOps, moveVoiceUp, voicesTooDeep, voicesFolderPicture,
-    ENGINES, characterNameOf, diffSingerEntriesIn, diffSingerSpeakersOf, diffSingerVoicesIn, languageProblem, languageTag, missingProgramNote, neutrinoFolderProblems, parseLine, programCandidates,
+    ENGINES, characterNameOf, diffSingerEntriesIn, diffSingerSpeakersOf, diffSingerVoicesIn, languageProblem, languageTag, missingProgramNote, parseLine, programCandidates,
     planAsked, planLine, planOfNoOne,
-    cancelLine, defaultVoiceFor, firstOfGender, genderOfWord, requestLine, resolveSinger, rid, scoreProblems, serveArgs, speakerOf, splitVoiceId, voiceEntriesIn, voiceId, voiceKey, voicesFolderProblems, voicesIn, voicevoxEntriesFrom, vsixTarget,
+    cancelLine, defaultVoiceFor, firstOfGender, genderOfWord, requestLine, resolveSinger, rid, scoreProblems, serveArgs, splitVoiceId, voiceId, voiceKey, voicesFolderProblems, voicevoxEntriesFrom, vsixTarget,
     findEngines, VoiceOffer, defaultVoicesFolder, fetchLine, offerDetail, offerRows, defaultSinsyFolder, sinsyEntriesIn, sinsyVoicesIn, defaultUtauFolder, utauAliasesIn, utauEntriesIn, utauFolderProblems, utauLanguagesOf, utauVoicesIn, utauText,
     voiceFileOf, voiceLanguagesOf, programSettingsFolder, programSettingsText, otherCaseOf, VOICEVOX_URL,
 } from '../src/core';
@@ -18,19 +18,19 @@ import { DIFFSINGER_GENDERS, diffSingerGender } from '../src/diffSingerGenders';
 // Lily#'s request 2026-12-02: its voice list asks the program, which read only the environment and cantoria.json —
 // the folders were the extension's settings alone.
 describe('the settings the program reads too', () => {
-    const none = { neutrinoFolder: '', voicesFolder: '', vocoderFolder: '', sinsyFolder: '', utauFolder: '', voicevoxUrl: VOICEVOX_URL, defaultFemale: '', defaultMale: '' };
+    const none = { voicesFolder: '', vocoderFolder: '', sinsyFolder: '', utauFolder: '', voicevoxUrl: VOICEVOX_URL, defaultFemale: '', defaultMale: '' };
     it('are written into cantoria.json, a setting that is set winning and the file\'s other keys kept', () => {
-        const text = programSettingsText(undefined, { ...none, neutrinoFolder: 'C:\\NEUTRINO', voicesFolder: 'C:\\voices', defaultFemale: 'neutrino/MERROW' });
-        assert.deepEqual(JSON.parse(text!), { neutrino: { folder: 'C:\\NEUTRINO' }, diffsinger: { voices: 'C:\\voices' }, default: { female: 'neutrino/MERROW' } });
+        const text = programSettingsText(undefined, { ...none, sinsyFolder: 'C:\\sinsy', voicesFolder: 'C:\\voices', defaultFemale: 'sinsy/nitech_jp_song070_f001' });
+        assert.deepEqual(JSON.parse(text!), { diffsinger: { voices: 'C:\\voices' }, sinsy: { voices: 'C:\\sinsy' }, default: { female: 'sinsy/nitech_jp_song070_f001' } });
         const mine = '{ "diffsinger": { "voices": "D:\\\\old", "vocoder": "D:\\\\vocoder" }, "mine": 1 }';
         assert.deepEqual(JSON.parse(programSettingsText(mine, { ...none, voicesFolder: 'C:\\voices', voicevoxUrl: 'http://127.0.0.1:50121' })!),
             { diffsinger: { voices: 'C:\\voices', vocoder: 'D:\\vocoder' }, mine: 1, voicevox: { url: 'http://127.0.0.1:50121' } });
     });
     it('leave the file alone when nothing changes, or when it is not JSON the extension can read', () => {
         assert.equal(programSettingsText(undefined, none), undefined);
-        assert.equal(programSettingsText('{ "neutrino": { "folder": "C:\\\\N" } }', { ...none, neutrinoFolder: 'C:\\N' }), undefined);
-        assert.equal(programSettingsText('{ broken', { ...none, neutrinoFolder: 'C:\\N' }), undefined);
-        assert.equal(programSettingsText('[1]', { ...none, neutrinoFolder: 'C:\\N' }), undefined);
+        assert.equal(programSettingsText('{ "sinsy": { "voices": "C:\\\\S" } }', { ...none, sinsyFolder: 'C:\\S' }), undefined);
+        assert.equal(programSettingsText('{ broken', { ...none, sinsyFolder: 'C:\\S' }), undefined);
+        assert.equal(programSettingsText('[1]', { ...none, sinsyFolder: 'C:\\S' }), undefined);
     });
     it('are where the program reads them', () => {
         const join = (...p: string[]) => p.join('/');
@@ -108,10 +108,10 @@ describe('a score\'s singer on this machine', () => {
     });
 
     it('refuses words in a language the voice says it does not sing, and lets a silent voice try', () => {
-        assert.match(languageProblem({ id: 'neutrino/MERROW', language: 'ja' }, 'en')!, /sings ja, and these words are en/);
+        assert.match(languageProblem({ id: 'sinsy/nitech_jp_song070_f001', language: 'ja' }, 'en')!, /sings ja, and these words are en/);
         // One voice a singer: a + joins nothing (it did until 2026-11-18), so the whole is a voice's name, which is not installed.
         assert.match(resolveSinger('n/A+d/B', [{ id: 'n/A' }, { id: 'd/B' }], { female: '', male: '' }).note!, /n\/A\+d\/B is not installed/);
-        assert.equal(languageProblem({ id: 'neutrino/MERROW', language: 'ja' }, 'ja'), undefined);
+        assert.equal(languageProblem({ id: 'sinsy/nitech_jp_song070_f001', language: 'ja' }, 'ja'), undefined);
         assert.equal(languageProblem({ id: 'd/T', language: 'ja', languages: ['ja', 'en'] }, 'en'), undefined, 'a voice of several languages');
         assert.match(languageProblem({ id: 'd/T', language: 'ja', languages: ['ja', 'en'] }, 'ko')!, /sings ja, en, and these words are ko/);
         assert.deepEqual(resolveSinger('male', [{ id: 'd/M', gender: 'male', language: 'ja', languages: ['ja', 'en'] }], { female: '', male: '' }, { language: 'en' }), { voice: 'd/M' });
@@ -135,17 +135,17 @@ describe('the score a caller hands sing', () => {
     });
 
     it('is keyed by the voice and its bytes', () => {
-        const a = voiceKey(score, 'MERROW');
+        const a = voiceKey(score, 'diffsinger/Qixuan');
         assert.match(a, /^[0-9a-f]{40}$/);
-        assert.equal(voiceKey(score, 'MERROW'), a);
+        assert.equal(voiceKey(score, 'diffsinger/Qixuan'), a);
         assert.notEqual(voiceKey(score, 'OTHER'), a);
-        assert.notEqual(voiceKey({ ...score, notes: score.notes.slice(0, 1) }, 'MERROW'), a);
+        assert.notEqual(voiceKey({ ...score, notes: score.notes.slice(0, 1) }, 'diffsinger/Qixuan'), a);
     });
 });
 
 describe('the engine\'s wire', () => {
     it('reads the answers and leaves the chatter alone', () => {
-        assert.deepEqual(parseLine('{"ready":true,"backend":"neutrino","voices":["MERROW"],"outDir":"x"}'), { ready: true, backend: 'neutrino', voices: ['MERROW'], outDir: 'x' });
+        assert.deepEqual(parseLine('{"ready":true,"voices":["diffsinger/Qixuan"],"outDir":"x"}'), { ready: true, voices: ['diffsinger/Qixuan'], outDir: 'x' });
         assert.deepEqual(parseLine('{"id":"k","wav":"C:\\\\v\\\\k.wav","duration":8,"sampleRate":48000,"seconds":0.4}'), { id: 'k', wav: 'C:\\v\\k.wav', duration: 8, sampleRate: 48000, seconds: 0.4 });
         assert.deepEqual(parseLine('{"id":"k","error":"no lyric"}'), { id: 'k', error: 'no lyric' });
         // How far a request is: not an answer - no id of its own, the request's inside it - so a
@@ -181,25 +181,25 @@ describe('the engine\'s wire', () => {
         assert.match(program, /Answer\(new \{ error = problem\.Message, problem = problem\.ToJson\(\) \}\);/);
         assert.match(program, /said = said\.Count > 0 \? said\.Select\(s => s\.ToJson\(\)\)\.ToList\(\) : null,\s*\}\);\s*\}\s*return 0;/);
         assert.match(program, /new \{ progress = new \{ id = asked, toSing = Math\.Round\(p\.ToSing, 3\), sung = Math\.Round\(p\.Sung, 3\) \} \}/);
-        assert.equal(parseLine('cantoria: serving neutrino from …'), null);
+        assert.equal(parseLine('cantoria: serving (diffsinger voices …)'), null);
         assert.equal(parseLine('{broken'), null);
     });
 
     it('writes one request a line and names the WAV by the key', () => {
-        const line = requestLine('k1', { notes: [] }, 'MERROW', 'C:\\v\\k1.wav');
+        const line = requestLine('k1', { notes: [] }, 'diffsinger/Qixuan', 'C:\\v\\k1.wav');
         assert.ok(line.endsWith('\n'));
-        assert.deepEqual(JSON.parse(line), { id: 'k1', score: { notes: [] }, voice: 'MERROW', output: 'C:\\v\\k1.wav' });
+        assert.deepEqual(JSON.parse(line), { id: 'k1', score: { notes: [] }, voice: 'diffsinger/Qixuan', output: 'C:\\v\\k1.wav' });
     });
 
     it('starts the engine resident, with the GPU unless told not to, and the DiffSinger folders when set', () => {
-        assert.deepEqual(serveArgs('C:\\v', true, 4), ['serve', '--out-dir', 'C:\\v', '--threads', '4']);
-        assert.deepEqual(serveArgs('C:\\v', false, 0), ['serve', '--out-dir', 'C:\\v', '--threads', '1', '--cpu']);
-        assert.deepEqual(serveArgs('C:\\v', true, 4, 'C:\\voices', ' '), ['serve', '--out-dir', 'C:\\v', '--threads', '4', '--voices-dir', 'C:\\voices']);
-        assert.deepEqual(serveArgs('C:\\v', true, 4, '', 'C:\\voc'), ['serve', '--out-dir', 'C:\\v', '--threads', '4', '--vocoder-dir', 'C:\\voc']);
+        assert.deepEqual(serveArgs('C:\\v', true), ['serve', '--out-dir', 'C:\\v']);
+        assert.deepEqual(serveArgs('C:\\v', false), ['serve', '--out-dir', 'C:\\v', '--cpu']);
+        assert.deepEqual(serveArgs('C:\\v', true, 'C:\\voices', ' '), ['serve', '--out-dir', 'C:\\v', '--voices-dir', 'C:\\voices']);
+        assert.deepEqual(serveArgs('C:\\v', true, '', 'C:\\voc'), ['serve', '--out-dir', 'C:\\v', '--vocoder-dir', 'C:\\voc']);
         assert.deepEqual(JSON.parse(cancelLine('k.1')), { command: 'cancel', id: 'k.1' });
-        assert.deepEqual(serveArgs('C:\\v', true, 4, '', '', 500), ['serve', '--out-dir', 'C:\\v', '--threads', '4', '--cache-mb', '500']);
-        assert.deepEqual(serveArgs('C:\\v', true, 4, '', '', 0, 'C:\\sinsy'), ['serve', '--out-dir', 'C:\\v', '--threads', '4', '--sinsy-dir', 'C:\\sinsy']);
-        assert.deepEqual(serveArgs('C:\\v', true, 4, '', '', 0, '', 'C:\\utau'), ['serve', '--out-dir', 'C:\\v', '--threads', '4', '--utau-dir', 'C:\\utau']);
+        assert.deepEqual(serveArgs('C:\\v', true, '', '', 500), ['serve', '--out-dir', 'C:\\v', '--cache-mb', '500']);
+        assert.deepEqual(serveArgs('C:\\v', true, '', '', 0, 'C:\\sinsy'), ['serve', '--out-dir', 'C:\\v', '--sinsy-dir', 'C:\\sinsy']);
+        assert.deepEqual(serveArgs('C:\\v', true, '', '', 0, '', 'C:\\utau'), ['serve', '--out-dir', 'C:\\v', '--utau-dir', 'C:\\utau']);
         assert.equal(JSON.parse(requestLine('k', { notes: [] }, 'voicevox/x', 'o', 'http://x:1')).voicevoxUrl, 'http://x:1');
         assert.deepEqual(voicevoxEntriesFrom({ detail: 'no' }), [], 'not a list of singers');
         assert.deepEqual(voicevoxEntriesFrom([{ name: 'ず', styles: [{ name: 'ふつう', type: 'talk' }, { name: 'ノーマル', type: 'frame_decode' }] }]),
@@ -281,9 +281,9 @@ describe('the engine\'s wire', () => {
     });
 
     it('asks the program who would sing, and reads its plan', () => {
-        const line = planLine('plan.1', [{ part: 'alto', gender: 'female', language: 'la' }], { female: ' neutrino/MERROW ', male: '' }, 'http://x:1');
+        const line = planLine('plan.1', [{ part: 'alto', gender: 'female', language: 'la' }], { female: ' sinsy/nitech_jp_song070_f001 ', male: '' }, 'http://x:1');
         assert.ok(line.endsWith('\n'));
-        assert.deepEqual(JSON.parse(line), { id: 'plan.1', command: 'plan', asked: [{ part: 'alto', gender: 'female', language: 'la' }], defaults: { female: 'neutrino/MERROW', male: '' }, voicevoxUrl: 'http://x:1' });
+        assert.deepEqual(JSON.parse(line), { id: 'plan.1', command: 'plan', asked: [{ part: 'alto', gender: 'female', language: 'la' }], defaults: { female: 'sinsy/nitech_jp_song070_f001', male: '' }, voicevoxUrl: 'http://x:1' });
         assert.ok(!('voicevoxUrl' in JSON.parse(planLine('p', [], { female: '', male: '' }))));
         assert.equal(JSON.parse(planLine('p', [], { female: '', male: '' }, '')).voicevoxUrl, '', 'VOICEVOX was asked and does not answer');
         assert.match(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'extension.ts'), 'utf8'), /\.plan\(asked, defaults, voicevox\.answering \?\? ''\)/);
@@ -304,7 +304,7 @@ describe('the engine\'s wire', () => {
     });
 
     it('takes what a plan is asked from a list, or from a score and its voice or gender', () => {
-        const asked = [{ part: 'alto', key: 'a1', gender: 'female', language: 'la' }, { voice: 'neutrino/MERROW' }];
+        const asked = [{ part: 'alto', key: 'a1', gender: 'female', language: 'la' }, { voice: 'sinsy/nitech_jp_song070_f001' }];
         assert.deepEqual(planAsked({ asked }), asked);
         assert.deepEqual(planAsked({ language: 'en', notes: [] }, { voice: 'diffsinger/TIGER' }), [{ voice: 'diffsinger/TIGER', language: 'en' }]);
         assert.deepEqual(planAsked({ notes: [] }, { gender: 'male' }), [{ gender: 'male', language: 'ja' }], 'a score that says no language is sung as Japanese');
@@ -363,43 +363,25 @@ describe('where the program and the voices are', () => {
             ['/ext/bin/osx-arm64/cantoria', 'cantoria']);
     });
 
-    it('lists the voices as the engine does: the model folders holding an info.toml', () => {
-        const tree = new Set(['N\\model', 'N\\model\\MERROW\\info.toml', 'N\\model\\KIRITAN\\info.toml', 'N\\model\\_broken']);
-        const dirs = (d: string) => d === 'N\\model' ? ['_broken', 'MERROW', 'KIRITAN'] : [];
-        assert.deepEqual(voicesIn('N', dirs, p => tree.has(p), join), ['KIRITAN', 'MERROW']);
-        assert.deepEqual(voicesIn('X', dirs, p => tree.has(p), join), []);
-    });
-
     // A voice is named engine/name everywhere (docs/roadmap.md A), so a second engine's voice
-    // needs no new setting; a bare name is the first engine's.
-    it('names a voice engine/name, and reads either form', () => {
-        assert.deepEqual(ENGINES, ['neutrino', 'diffsinger', 'voicevox', 'sinsy', 'utau']);
-        assert.equal(voiceId('neutrino', 'MERROW'), 'neutrino/MERROW');
-        assert.deepEqual(splitVoiceId('neutrino/MERROW'), { engine: 'neutrino', name: 'MERROW' });
-        assert.deepEqual(splitVoiceId(' Neutrino/KIRITAN '), { engine: 'neutrino', name: 'KIRITAN' });
-        assert.deepEqual(splitVoiceId('MERROW'), { engine: 'neutrino', name: 'MERROW' });
-        assert.deepEqual(splitVoiceId(''), { engine: 'neutrino', name: 'MERROW' });
-        assert.deepEqual(splitVoiceId(undefined), { engine: 'neutrino', name: 'MERROW' });
+    // needs no new setting; a bare name names no engine, and no voice.
+    it('names a voice engine/name, and a bare name no engine', () => {
+        assert.deepEqual(ENGINES, ['diffsinger', 'voicevox', 'sinsy', 'utau']);
+        assert.equal(voiceId('sinsy', 'nitech_jp_song070_f001'), 'sinsy/nitech_jp_song070_f001');
+        assert.deepEqual(splitVoiceId('diffsinger/Qixuan'), { engine: 'diffsinger', name: 'Qixuan' });
+        assert.deepEqual(splitVoiceId(' DiffSinger / TIGER/tiger_disco '), { engine: 'diffsinger', name: 'TIGER/tiger_disco' });
+        assert.deepEqual(splitVoiceId('MERROW'), { engine: '', name: 'MERROW' });
+        assert.deepEqual(splitVoiceId(''), { engine: '', name: '' });
+        assert.deepEqual(splitVoiceId(undefined), { engine: '', name: '' });
         assert.deepEqual(splitVoiceId('diffsinger/C:/voices/x'), { engine: 'diffsinger', name: 'C:/voices/x' });
     });
 
-    it('reads a NEUTRINO voice\'s speaker from its info.toml, and lists the voices as entries', () => {
-        const merrow = 'version = "v3.2.2"\ntype = "stable"\n\n[speaker]\nname = "Merrow"\ntype = "standard"\ngender = "female"\nlanguage = "Japanese"\n\n[timing]\nname = "not the speaker"\n';
-        assert.deepEqual(speakerOf(merrow), { name: 'Merrow', language: 'Japanese', gender: 'female' });
-        assert.deepEqual(speakerOf('[timing]\nname = "x"\n'), { name: undefined, language: undefined, gender: undefined });
-        assert.deepEqual(speakerOf(''), { name: undefined, language: undefined, gender: undefined });
+    it('reads a language a voice writes as its tag', () => {
         assert.equal(languageTag('Japanese'), 'ja');
         assert.equal(languageTag('english'), 'en');
         assert.equal(languageTag('en-US'), 'en-US');
         assert.equal(languageTag('Klingon'), undefined);
         assert.equal(languageTag(undefined), undefined);
-        const tree = new Set(['N\\model', 'N\\model\\MERROW\\info.toml', 'N\\model\\KIRITAN\\info.toml']);
-        const dirs = (d: string) => d === 'N\\model' ? ['MERROW', 'KIRITAN'] : [];
-        const text = (p: string) => p === 'N\\model\\MERROW\\info.toml' ? merrow : undefined;
-        assert.deepEqual(voiceEntriesIn('N', dirs, p => tree.has(p), text, join), [
-            { id: 'neutrino/KIRITAN', engine: 'neutrino', name: 'KIRITAN', label: 'KIRITAN' },
-            { id: 'neutrino/MERROW', engine: 'neutrino', name: 'MERROW', label: 'Merrow', language: 'ja', gender: 'female' },
-        ]);
     });
 
     it("lists the other speakers of a voice after it, named as its character.yaml names them", () => {
@@ -506,26 +488,6 @@ describe('where the program and the voices are', () => {
         assert.deepEqual(voicesFolderProblems('V', () => false), ['the DiffSinger voices folder does not exist: V']);
     });
 
-    it('says what a NEUTRINO folder lacks (an empty setting is no problem of its own)', () => {
-        assert.deepEqual(neutrinoFolderProblems('', () => true, join), []);
-        assert.deepEqual(neutrinoFolderProblems('N', () => false, join), ['the NEUTRINO folder does not exist: N']);
-        const neither = 'not a NEUTRINO (Tau v3.2+) folder: neither bin\\neutrino_server.exe with bin\\neutrino_client.exe nor bin\\neutrino.exe is under N';
-        // Half a server is none.
-        const has = new Set(['N', 'N\\bin\\neutrino_server.exe', 'N\\bin\\musicXMLtoLabel.exe', 'N\\settings\\dic']);
-        assert.deepEqual(neutrinoFolderProblems('N', p => has.has(p), join), [neither]);
-        assert.deepEqual(neutrinoFolderProblems('N', p => p === 'N', join), [neither]);
-        const all = new Set(['N', 'N\\bin\\neutrino_server.exe', 'N\\bin\\neutrino_client.exe', 'N\\bin\\musicXMLtoLabel.exe', 'N\\settings\\dic']);
-        assert.deepEqual(neutrinoFolderProblems('N', p => all.has(p), join), []);
-        // The plain package: neutrino.exe alone, no server.
-        const plain = new Set(['N', 'N\\bin\\neutrino.exe', 'N\\bin\\musicXMLtoLabel.exe', 'N\\settings\\dic']);
-        assert.deepEqual(neutrinoFolderProblems('N', p => plain.has(p), join), []);
-        plain.delete('N\\bin\\musicXMLtoLabel.exe');
-        assert.deepEqual(neutrinoFolderProblems('N', p => plain.has(p), join), ['not a NEUTRINO (Tau v3.2+) folder: bin\\musicXMLtoLabel.exe is missing under N']);
-        // Off Windows a NEUTRINO folder is not searched: it cannot run there.
-        assert.deepEqual(neutrinoFolderProblems('N', p => all.has(p), join, 'linux'),
-            ['NEUTRINO runs on Windows only: leave the NEUTRINO folder empty here and set up a DiffSinger voices folder']);
-        assert.deepEqual(neutrinoFolderProblems('', () => true, join, 'darwin'), []);
-    });
 });
 
 describe('the manifest', () => {
@@ -534,14 +496,13 @@ describe('the manifest', () => {
 
     it('puts the general settings first, the engines in alphabetical order, the developer\'s last', () => {
         const sections = [...manifest.contributes.configuration].sort((a: { order: number }, b: { order: number }) => a.order - b.order);
-        assert.deepEqual(sections.map((c: { title: string }) => c.title), ['General', 'DiffSinger', 'NEUTRINO', 'Sinsy', 'UTAU', 'VOICEVOX', 'Developer']);
+        assert.deepEqual(sections.map((c: { title: string }) => c.title), ['General', 'DiffSinger', 'Sinsy', 'UTAU', 'VOICEVOX', 'Developer']);
     });
 
     it('groups the settings by what they are for', () => {
         const groups = Object.fromEntries(manifest.contributes.configuration.map((c: { title: string; properties: object }) => [c.title, Object.keys(c.properties).map(k => k.replace('cantoria.', '')).sort()]));
         assert.deepEqual(groups, {
             General: ['general.cacheSizeMB', 'general.defaultFemaleVoice', 'general.defaultMaleVoice', 'general.useGPU'],
-            NEUTRINO: ['neutrino.installFolder', 'neutrino.threads'],
             DiffSinger: ['diffsinger.vocoderFolder', 'diffsinger.voicesFolder'],
             Sinsy: ['sinsy.voicesFolder'],
             UTAU: ['utau.voicesFolder'],
@@ -576,13 +537,12 @@ describe('the manifest', () => {
     const commands = (manifest.contributes.commands as { command: string }[]).map(c => c.command);
 
     it('holds the settings, each engine setting machine-overridable', () => {
-        for (const name of ['cantoria.neutrino.installFolder', 'cantoria.diffsinger.voicesFolder', 'cantoria.diffsinger.vocoderFolder', 'cantoria.voicevox.installFolder', 'cantoria.voicevox.address', 'cantoria.general.defaultFemaleVoice', 'cantoria.general.defaultMaleVoice', 'cantoria.general.useGPU', 'cantoria.neutrino.threads', 'cantoria.developer.program', 'cantoria.general.cacheSizeMB']) {
+        for (const name of ['cantoria.diffsinger.voicesFolder', 'cantoria.diffsinger.vocoderFolder', 'cantoria.voicevox.installFolder', 'cantoria.voicevox.address', 'cantoria.general.defaultFemaleVoice', 'cantoria.general.defaultMaleVoice', 'cantoria.general.useGPU', 'cantoria.developer.program', 'cantoria.general.cacheSizeMB']) {
             assert.ok(props[name], `${name} is contributed`);
             assert.equal(props[name].scope, 'machine-overridable', name);
         }
         assert.equal(props['cantoria.general.defaultFemaleVoice'].default, '');
         assert.equal(props['cantoria.general.defaultMaleVoice'].default, '');
-        assert.match(props['cantoria.neutrino.installFolder'].markdownDescription, /command:cantoria\.chooseNeutrinoFolder/);
         assert.match(props['cantoria.general.defaultFemaleVoice'].markdownDescription, /command:cantoria\.chooseFemaleVoice/);
         assert.match(props['cantoria.general.defaultMaleVoice'].markdownDescription, /command:cantoria\.chooseMaleVoice/);
         assert.match(props['cantoria.diffsinger.voicesFolder'].markdownDescription, /command:cantoria\.chooseVoicesFolder/);
@@ -590,8 +550,8 @@ describe('the manifest', () => {
         assert.match(props['cantoria.utau.voicesFolder'].markdownDescription, /command:cantoria\.chooseUtauFolder/);
     });
 
-    it('contributes the twelve commands and starts on nothing but them and the API', () => {
-        assert.deepEqual(commands.sort(), ['cantoria.addOwnVoice', 'cantoria.checkSetup', 'cantoria.chooseFemaleVoice', 'cantoria.chooseMaleVoice', 'cantoria.chooseNeutrinoFolder', 'cantoria.chooseUtauFolder', 'cantoria.chooseVocoderFolder', 'cantoria.chooseVoicesFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.forgetVoices']);
+    it('contributes the eleven commands and starts on nothing but them and the API', () => {
+        assert.deepEqual(commands.sort(), ['cantoria.addOwnVoice', 'cantoria.checkSetup', 'cantoria.chooseFemaleVoice', 'cantoria.chooseMaleVoice', 'cantoria.chooseUtauFolder', 'cantoria.chooseVocoderFolder', 'cantoria.chooseVoicesFolder', 'cantoria.chooseVoicevoxFolder', 'cantoria.downloadVoice', 'cantoria.findEngines', 'cantoria.forgetVoices']);
         assert.deepEqual(manifest.activationEvents, []);
         assert.equal(manifest.main, './out/extension.js');
         assert.equal(manifest.license, 'Apache-2.0');
@@ -660,7 +620,7 @@ describe('finding the engines where their programs put them', () => {
         return findEngines(platform, home, e, w.listDirs, w.exists, (...p: string[]) => p.join(sep), w.listFiles);
     };
 
-    it('finds nothing on a computer with none, and never NEUTRINO', () => {
+    it('finds nothing on a computer with none', () => {
         assert.deepEqual(find([]), {});
         assert.deepEqual(find(['C:\\NEUTRINO\\bin\\neutrino.exe', `${H}\\Documents\\OpenUtau\\Singers\\utau\\readme.txt`]), {});
     });

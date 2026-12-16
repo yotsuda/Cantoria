@@ -55,29 +55,28 @@ export interface CantoriaScore {
     notes: CantoriaNote[];
 }
 
-/** The engines this extension sings through; the first is what a bare voice name means. */
-export const ENGINES = ['neutrino', 'diffsinger', 'voicevox', 'sinsy', 'utau'] as const;
+/** The engines this extension sings through. */
+export const ENGINES = ['diffsinger', 'voicevox', 'sinsy', 'utau'] as const;
 export type EngineName = typeof ENGINES[number];
 
-/** A voice as the API names it: `engine/name`, e.g. `neutrino/MERROW` — the form `sing`'s
+/** A voice as the API names it: `engine/name`, e.g. `diffsinger/Qixuan` — the form `sing`'s
  *  `voice`, the default-voice settings and `status().voice` take, so a second engine's voice
  *  needs no new setting. */
 export interface VoiceEntry {
     /** `engine/name`. */
     id: string;
     engine: EngineName;
-    /** The engine's own name for the voice: for NEUTRINO, its folder under `model\`; for DiffSinger, its folder under the voices folder. */
+    /** The engine's own name for the voice: for DiffSinger, its folder under the voices folder; for VOICEVOX, its singing style. */
     name: string;
-    /** What the voice calls itself (NEUTRINO's `info.toml` speaker name, a DiffSinger voice's `character.yaml` name), else `name`. */
+    /** What the voice calls itself (a DiffSinger voice's `character.yaml` name, an UTAU voicebank's `character.txt` one), else `name`. */
     label: string;
     /** The language it sings, as a BCP-47 tag where known (`ja`); the first of `languages` when it has several. */
     language?: string;
     /** Every language it sings, where it says (a DiffSinger voice's dictionaries the engine can read). */
     languages?: string[];
-    /** `male` or `female`, where the voice says (NEUTRINO's `info.toml`). */
+    /** `male` or `female`, where the voice says (its `cantoria.yaml`) or Cantoria's table does. */
     gender?: string;
-    /** The terms it is used under, where the voice or its engine states them; a NEUTRINO voice
-     *  leaves it to NEUTRINO's agreement and says nothing here. */
+    /** The terms it is used under, where the voice or its engine states them. */
     licence?: string;
 }
 
@@ -108,7 +107,8 @@ export function genderOfWord(word: string): VoiceGender | undefined {
     return ['male', 'tenor', 'baritone', 'bass'].includes(word) ? 'male' : undefined;
 }
 
-function normalVoice(text: string): string { const v = splitVoiceId(text); return voiceId(v.engine, v.name); }
+/** A voice as written, as its `engine/name`, the engine in lower case; a bare name, which names no voice, as it is written (`NormalVoice`). */
+function normalVoice(text: string): string { const v = splitVoiceId(text); return v.engine ? voiceId(v.engine, v.name) : v.name; }
 
 /**
  * The default voice of a gender on this machine: the setting's, else the first installed voice that
@@ -156,21 +156,13 @@ export function languageProblem(voice: Pick<VoiceEntry, 'id' | 'language' | 'lan
         ? `${voice.id} sings ${(voice.languages ?? [voice.language]).join(', ')}, and these words are ${language}` : undefined;
 }
 
-/** The engine and the name a voice setting or option means: `neutrino/MERROW`; a bare `MERROW`
- *  is the first engine's; empty is its default voice. The engine is not checked here. */
+/** The engine and the name a voice setting or option means: `diffsinger/Qixuan`. A bare name or an
+ *  empty one names no engine (`engine` is ''). The engine is not checked here. */
 export function splitVoiceId(text: string | undefined): { engine: string; name: string } {
     const t = (text ?? '').trim();
     const slash = t.indexOf('/');
-    if (slash < 0) { return { engine: ENGINES[0], name: t || 'MERROW' }; }
-    return { engine: t.slice(0, slash).trim().toLowerCase() || ENGINES[0], name: t.slice(slash + 1).trim() || 'MERROW' };
-}
-
-/** What a NEUTRINO voice's `info.toml` says of its speaker: `[speaker] name = "Merrow"` and
- *  `language = "Japanese"`, `gender = "female"`; any missing when the file does not say. */
-export function speakerOf(toml: string): { name?: string; language?: string; gender?: string } {
-    const section = /^\s*\[speaker\]\s*$([\s\S]*?)(?=^\s*\[|(?![\s\S]))/m.exec(toml)?.[1] ?? '';
-    const value = (key: string) => new RegExp(`^\\s*${key}\\s*=\\s*"([^"]*)"`, 'm').exec(section)?.[1]?.trim() || undefined;
-    return { name: value('name'), language: value('language'), gender: value('gender') };
+    if (slash < 0) { return { engine: '', name: t }; }
+    return { engine: t.slice(0, slash).trim().toLowerCase(), name: t.slice(slash + 1).trim() };
 }
 
 const LANGUAGE_TAGS: Record<string, string> = { japanese: 'ja', english: 'en', chinese: 'zh', mandarin: 'zh', korean: 'ko' };
@@ -180,20 +172,6 @@ export function languageTag(name: string | undefined): string | undefined {
     const n = (name ?? '').trim();
     if (!n) { return undefined; }
     return LANGUAGE_TAGS[n.toLowerCase()] ?? (/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(n) ? n : undefined);
-}
-
-/** The voices under a NEUTRINO folder as the API lists them: voicesIn, each read for its speaker. */
-export function voiceEntriesIn(folder: string, listDirs: (dir: string) => string[], exists: (p: string) => boolean,
-    readText: (p: string) => string | undefined, join: (...parts: string[]) => string): VoiceEntry[] {
-    return voicesIn(folder, listDirs, exists, join).map(name => {
-        const info = readText(join(folder, 'model', name, 'info.toml'));
-        const speaker = info ? speakerOf(info) : {};
-        const entry: VoiceEntry = { id: voiceId('neutrino', name), engine: 'neutrino', name, label: speaker.name || name };
-        const language = languageTag(speaker.language);
-        if (language) { entry.language = language; }
-        if (speaker.gender) { entry.gender = speaker.gender.toLowerCase(); }
-        return entry;
-    });
 }
 
 /** The DiffSinger voices under a folder: its subfolders holding a `dsconfig.yaml` (as the engine lists them). */
@@ -255,7 +233,7 @@ export function moveVoiceUp(folder: string, deep: VoiceTooDeep, ops: MoveOps, jo
 /** The lines that show where a DiffSinger voice goes, for a message: the voices folder, two voices in it, and the mistake. */
 export function voicesFolderPicture(folder: string): string {
     return [
-        `${folder}   ← the DiffSinger voices folder (only DiffSinger's: NEUTRINO and VOICEVOX keep their own voices)`,
+        `${folder}   ← the DiffSinger voices folder (only DiffSinger's: Sinsy, UTAU and VOICEVOX keep their own voices)`,
         '    Qixuan\\dsconfig.yaml   →   diffsinger/Qixuan',
         '    MyVoice\\dsconfig.yaml   →   diffsinger/MyVoice',
         'Not one folder deeper, as "Extract All" leaves a zip that holds a folder of its own:',
@@ -377,7 +355,7 @@ export function defaultUtauFolder(home: string, join: (...parts: string[]) => st
 
 /** The extension's settings the program reads from `cantoria.json` too: each `''` when not set. */
 export interface ProgramSettings {
-    neutrinoFolder: string; voicesFolder: string; vocoderFolder: string; sinsyFolder: string; utauFolder: string;
+    voicesFolder: string; vocoderFolder: string; sinsyFolder: string; utauFolder: string;
     voicevoxUrl: string; defaultFemale: string; defaultMale: string;
 }
 
@@ -424,7 +402,6 @@ export function programSettingsText(current: string | undefined, s: ProgramSetti
         json[section] = { ...at, [key]: value };
         changed = true;
     };
-    put('neutrino', 'folder', s.neutrinoFolder);
     put('diffsinger', 'voices', s.voicesFolder);
     put('diffsinger', 'vocoder', s.vocoderFolder);
     put('sinsy', 'voices', s.sinsyFolder);
@@ -565,7 +542,7 @@ export interface FoundEngines { voicevoxFolder?: string; diffsingerVoicesFolder?
  *   with no vv-engine in it, and at its first start the engine came down to
  *   %APPDATA%\voicevox\vvpp-engines\VOICEVOX_Engine+<uuid>\run.exe (its manifest's command is
  *   run.exe); this function found that folder, and the engine started from it answered /singers.
- * NEUTRINO is unpacked wherever its user likes: it has no place to look in.
+ * Sinsy's voices come by Download a Voice: they have no other place to look in.
  * `home` is the user's folder; `env` the environment's variables that name the others.
  */
 export function findEngines(platform: string, home: string, env: Record<string, string | undefined>,
@@ -748,9 +725,9 @@ export class SingError extends Error {
 
 /** One line of `cantoria serve`'s stdout. */
 export interface ServeAnswer {
-    ready?: boolean; backend?: string; voices?: string[];
+    ready?: boolean; voices?: string[];
     id?: string; wav?: string; duration?: number; sampleRate?: number; seconds?: number; error?: string;
-    /** Where a DiffSinger voice's models ran: `DirectML` or `CPU` (0.4.0); absent for NEUTRINO. */
+    /** Where a DiffSinger voice's models ran: `DirectML` or `CPU` (0.4.0); absent for another engine. */
     provider?: string;
     /** The credit the voice's terms ask of a published work (`VoiceCredits`), where Cantoria has it written down. */
     credit?: string;
@@ -854,9 +831,9 @@ export function cancelLine(id: string): string {
 /** The shutdown request. */
 export const SHUTDOWN_LINE = '{"command":"shutdown"}\n';
 
-/** The arguments of the resident engine: where the WAVs go, the GPU or not, the threads, the DiffSinger folders when set, the disk its renders may take. */
-export function serveArgs(outDir: string, gpu: boolean, threads: number, voicesFolder = '', vocoderFolder = '', cacheSizeMB = 0, sinsyFolder = '', utauFolder = ''): string[] {
-    const args = ['serve', '--out-dir', outDir, '--threads', String(Math.max(1, Math.floor(threads) || 1))];
+/** The arguments of the resident engine: where the WAVs go, the GPU or not, the engines' folders when set, the disk its renders may take. */
+export function serveArgs(outDir: string, gpu: boolean, voicesFolder = '', vocoderFolder = '', cacheSizeMB = 0, sinsyFolder = '', utauFolder = ''): string[] {
+    const args = ['serve', '--out-dir', outDir];
     if (!gpu) { args.push('--cpu'); }
     if (voicesFolder.trim()) { args.push('--voices-dir', voicesFolder.trim()); }
     if (vocoderFolder.trim()) { args.push('--vocoder-dir', vocoderFolder.trim()); }
@@ -905,32 +882,3 @@ export function programCandidates(platform: string, arch: string, extensionPath:
     return list;
 }
 
-/** The voices installed under NEUTRINO's folder: the folders of `model/` that hold an `info.toml`
- *  (as the engine lists them). */
-export function voicesIn(folder: string, listDirs: (dir: string) => string[], exists: (p: string) => boolean,
-    join: (...parts: string[]) => string): string[] {
-    const model = join(folder, 'model');
-    if (!exists(model)) { return []; }
-    return listDirs(model).filter(name => exists(join(model, name, 'info.toml'))).sort();
-}
-
-/** What a NEUTRINO folder must hold to be one; an empty setting is no problem of its own (another engine may be set up).
- *  NEUTRINO runs on Windows only: a folder set elsewhere is told so instead of being searched. */
-export function neutrinoFolderProblems(folder: string, exists: (p: string) => boolean, join: (...parts: string[]) => string,
-    platform: string = 'win32'): string[] {
-    const f = folder.trim();
-    if (!f) { return []; }
-    if (platform !== 'win32') { return ['NEUTRINO runs on Windows only: leave the NEUTRINO folder empty here and set up a DiffSinger voices folder']; }
-    const problems: string[] = [];
-    if (!exists(f)) { return [`the NEUTRINO folder does not exist: ${f}`]; }
-    // Either package (the engine's NeutrinoOptions.Validate): the one with the tuning tool has the
-    // server and its client, the plain one neutrino.exe alone, which sings without a server.
-    const has = (name: string) => exists(join(f, 'bin', name));
-    if (!(has('neutrino_server.exe') && has('neutrino_client.exe')) && !has('neutrino.exe')) {
-        return [`not a NEUTRINO (Tau v3.2+) folder: neither bin\\neutrino_server.exe with bin\\neutrino_client.exe nor bin\\neutrino.exe is under ${f}`];
-    }
-    for (const file of [['bin', 'musicXMLtoLabel.exe'], ['settings', 'dic']]) {
-        if (!exists(join(f, ...file))) { problems.push(`not a NEUTRINO (Tau v3.2+) folder: ${file.join('\\')} is missing under ${f}`); break; }
-    }
-    return problems;
-}

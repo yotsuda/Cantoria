@@ -15,8 +15,8 @@ import { DefaultVoices, PlanAsk, Said, ServeAnswer, SingError, SingParameter, Si
  *  ask of a published work, where Cantoria has it written down. */
 export interface RenderedVoice { wav: string; duration: number; sampleRate: number; notes?: string[]; said?: Said[]; credit?: string }
 
-/** How the engine is to run: the program, NEUTRINO's folder (its environment), the DiffSinger voices and vocoder folders, the GPU, the threads, the disk its renders may take. */
-export interface EngineSetup { program: string; neutrinoFolder: string; voicesFolder: string; vocoderFolder: string; sinsyFolder: string; utauFolder: string; gpu: boolean; threads: number; cacheSizeMB: number }
+/** How the engine is to run: the program, the DiffSinger voices and vocoder folders, the Sinsy and UTAU folders, the GPU, the disk its renders may take. */
+export interface EngineSetup { program: string; voicesFolder: string; vocoderFolder: string; sinsyFolder: string; utauFolder: string; gpu: boolean; cacheSizeMB: number }
 
 /**
  * The resident engine: started on the first render, spoken to on stdin, answered on stdout one
@@ -50,8 +50,7 @@ export class Engine {
     private start(): cp.ChildProcess {
         fs.mkdirSync(this.outDir, { recursive: true });
         const env = { ...process.env };
-        if (this.setup.neutrinoFolder) { env.CANTORIA_NEUTRINO_DIR = this.setup.neutrinoFolder; } else { delete env.CANTORIA_NEUTRINO_DIR; }
-        const args = serveArgs(this.outDir, this.setup.gpu, this.setup.threads, this.setup.voicesFolder, this.setup.vocoderFolder, this.setup.cacheSizeMB, this.setup.sinsyFolder, this.setup.utauFolder);
+        const args = serveArgs(this.outDir, this.setup.gpu, this.setup.voicesFolder, this.setup.vocoderFolder, this.setup.cacheSizeMB, this.setup.sinsyFolder, this.setup.utauFolder);
         // The bundled program is packed on Windows, where a VSIX carries no file modes: on Linux and
         // macOS it arrives without its execute bit, so it is given one before the first start.
         if (process.platform !== 'win32' && path.isAbsolute(this.setup.program)) {
@@ -72,7 +71,7 @@ export class Engine {
         if (!answer) { this.log(line); return; }
         if (answer.ready) {
             this.voices = answer.voices ?? [];
-            this.log(`engine ready (${answer.backend ?? '?'}): ${this.voices.join(', ') || 'no voice installed'}`);
+            this.log(`engine ready: ${this.voices.join(', ') || 'no voice installed'}`);
             return;
         }
         if (answer.progress) {
@@ -213,7 +212,7 @@ export class Engine {
         return removed;
     }
 
-    /** Asks the engine to shut down (NEUTRINO's server with it) and lets go of it. */
+    /** Asks the engine to shut down and lets go of it. */
     dispose(): void {
         const child = this.child;
         if (!child) { return; }

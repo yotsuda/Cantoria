@@ -140,9 +140,9 @@ describe('when a VOICEVOX voice is needed', () => {
 
     it('is when the score names one, or the default is one, for words to sing', () => {
         assert.equal(needsVoicevox('voicevox/ず-ノーマル', none, 5, 'ja'), true);
-        assert.equal(needsVoicevox('neutrino/MERROW', none, 5, 'ja'), false);
+        assert.equal(needsVoicevox('sinsy/nitech_jp_song070_f001', none, 5, 'ja'), false);
         assert.equal(needsVoicevox('', { female: 'voicevox/ず-ノーマル', male: '' }, 5, 'ja'), true);
-        assert.equal(needsVoicevox('neutrino/MERROW', { female: 'voicevox/ず-ノーマル', male: '' }, 5, 'ja'), false);
+        assert.equal(needsVoicevox('sinsy/nitech_jp_song070_f001', { female: 'voicevox/ず-ノーマル', male: '' }, 5, 'ja'), false);
         assert.equal(needsVoicevox('', none, 5, 'ja'), false);
     });
 
