@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - **Breaking: NEUTRINO is no longer an engine.** Its terms, revised on 11 December 2026, restrict its use from other products, and Cantoria no longer sings through it: the `neutrino/` voices, the settings `cantoria.neutrino.installFolder` and `cantoria.neutrino.threads`, **Choose NEUTRINO Folder…**, and the program's `--neutrino-dir`, `CANTORIA_NEUTRINO_DIR`, `neutrino.folder` in `cantoria.json`, `--threads` and `--keep` are gone. For Japanese, **Download a Voice** offers NIT SONG070 F001 (Sinsy: 5 MB, no GPU) and Qixuan (DiffSinger); UTAU voicebanks and VOICEVOX sing Japanese too. A score or a setting that names a `neutrino/` voice is sung by the default voice of its gender, and says so.
 - **Breaking: a voice names its engine.** A bare name, which was a NEUTRINO voice, names no voice now, and `--backend` is gone. Given no voice, `sing` and `serve` sing with the default voice for the words, as `plan` answers (the one set, else the first installed female voice that sings them; it was MERROW); and `status()` has no `neutrinoFolder` (its `backend` is `''` when no voice is installed). The kind `phrase-failed`, which only NEUTRINO said, is gone.
 - The README names Windows ARM64 among the packages.
+- YamlDotNet 18.1.2, which reads a voice's configuration: the 15.1.2 it took could exhaust the stack on a YAML file built to recurse (GHSA-r5w3-c3gf-w53h).
 
 ## 0.7.1
 

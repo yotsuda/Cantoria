@@ -5,7 +5,13 @@ DiffSinger (プロセス内の ONNX)、Sinsy・UTAU (プロセス内)、VOICEVOX
 リポジトリは `C:\MyProj\Cantoria` (GitHub: yotsuda/Cantoria)。下のパスはリポジトリの根から。
 2026-11-21 に作った (それまで引き継ぎのファイルはなかった)。
 
-## 現在地 (2026-12-16)
+## 現在地 (2026-12-27)
+
+- **0.8.0 の用意をした** (2026-12-27、オーナーの指示「進めて」。Lily# 0.21.0 の前に出す)。版は 5 か所 (`package.json`・`package-lock.json` の 2 つ・
+  Cli と Core の csproj)、CHANGELOG の Unreleased を `## 0.8.0` に。**YamlDotNet を 15.1.2 → 18.1.2** (NU1903、GHSA-r5w3-c3gf-w53h が
+  2026-12-02 に出て、警告がエラーなので build が止まっていた。API はそのまま通った)。dotnet test 404・npm test 65 が通り、`cantoria voices` が
+  Qixuan と NIT SONG070 F001 を挙げ、`examples/yukiyakonko.json` を Qixuan が歌った。**次**: オーナーが push → CI (4 OS と macOS singing) が緑なら
+  タグ `v0.8.0` → Marketplace に 4 ターゲット。そのあと Lily# が `CANTORIA_MIN_VERSION` を 0.8.0 に上げて 0.21.0 を出す。
 
 - **NEUTRINO をエンジンから外した** (2026-12-16、オーナーの決定)。経緯: Cantoria が呼ぶ Tau v3.2.x は 2026-11 で配布終了、規約は 2026-12-11 に改定
   (第4条(3)・第6条2項: 外部製品で歌声生成を提供するなら事前の個別許諾)。Cantoria は許諾を持たないので外した。設計の記録は design.md §3.1。
@@ -24,6 +30,7 @@ DiffSinger (プロセス内の ONNX)、Sinsy・UTAU (プロセス内)、VOICEVOX
     例の声は diffsinger/Qixuan・diffsinger/TIGER・sinsy/nitech_jp_song070_f001 に、site の Zunda-to-Metan は voicevox/ずんだもん-ノーマル と
     voicevox/四国めたん-ノーマル に (スタイル名は VOICEVOX を起こして確かめた)。songs-body.html の公開済み動画のクレジット (NEUTRINO) は残した。
     **Cantoria 0.8.0 は Lily# のこの版と合わせて出す** (Lily# の古い版は、なくなった `cantoria.chooseNeutrinoFolder` を呼ぶボタンを出す)。
+    順は Cantoria 0.8.0 が先 (2026-12-27): Lily# 0.21.0 は最低版を 0.8.0 に上げ、NEUTRINO で歌う 0.7.1 の上では動かない。
 
 - **0.7.1 を出した** (2026-12-14)。タグ `v0.7.1` = `7d160a7`、Release (run 49125563642) は緑で、4 ターゲットとも「is listed」。
   GitHub Release に VSIX 4 つ。12-12 に強化したワークフローで初めての公開も通った。Lily# 0.20.0 より先に出した (Cantoria は Lily# の版に頼らない)。

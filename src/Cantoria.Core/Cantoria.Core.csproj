@@ -10,7 +10,7 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <RootNamespace>Cantoria</RootNamespace>
     <PackageId>Cantoria.Core</PackageId>
-    <Version>0.7.1</Version>
+    <Version>0.8.0</Version>
     <Authors>Yoshifumi Tsuda</Authors>
     <Description>A singing engine for notation software: notes with lyrics in, a voice out.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -46,7 +46,7 @@
          otherwise (every platform, the tests). Switching needs a restore: `dotnet build -p:UseDirectML=true`. -->
     <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.23.0" Condition="'$(UseDirectML)' == 'true'" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.0" Condition="'$(UseDirectML)' != 'true'" />
-    <PackageReference Include="YamlDotNet" Version="15.1.2" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
