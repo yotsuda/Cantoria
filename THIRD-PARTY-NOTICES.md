@@ -154,8 +154,9 @@ the package's `ThirdPartyNotices.txt`.
 https://github.com/aaubry/YamlDotNet
 
 Referenced by `Cantoria.Core` as the NuGet package `YamlDotNet`, to read the
-voices' `dsconfig.yaml`, `vocoder.yaml` and dictionaries. Not copied. Its
-license is in the package.
+voices' `dsconfig.yaml`, `vocoder.yaml` and dictionaries. Not copied. The
+package names its license (MIT) without its text, so the text is kept in
+`tools/licenses/YamlDotNet-LICENSE.txt` and ships in each VSIX's `licenses`.
 
 ### Sinsy and hts_engine API — Modified BSD (compiled into the program)
 

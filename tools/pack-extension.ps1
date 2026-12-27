@@ -62,7 +62,9 @@ try {
                 'dotnet-THIRD-PARTY-NOTICES.txt'     = "$packages\microsoft.netcore.app.runtime.$rid\$runtime\THIRD-PARTY-NOTICES.TXT"
                 'onnxruntime-LICENSE.txt'            = "$(PackageDir $onnxId)\LICENSE"
                 'onnxruntime-ThirdPartyNotices.txt'  = "$(PackageDir $onnxId)\ThirdPartyNotices.txt"
-                'YamlDotNet-LICENSE.txt'             = "$(PackageDir 'YamlDotNet')\LICENSE.txt"
+                # (18.1.2's package names its license as an expression, MIT, and carries no text: this is the
+                # LICENSE.txt of the commit its nuspec names, 96e95091 for 18.1.2, the same text 15.1.2 carried)
+                'YamlDotNet-LICENSE.txt'             = "$root\tools\licenses\YamlDotNet-LICENSE.txt"
             }
             if ($windows) {
                 # (DirectML reaches the program as a native file, so the program's libraries do not name it: ONNX Runtime's package says which)

@@ -10,7 +10,10 @@ DiffSinger (プロセス内の ONNX)、Sinsy・UTAU (プロセス内)、VOICEVOX
 - **0.8.0 の用意をした** (2026-12-27、オーナーの指示「進めて」。Lily# 0.21.0 の前に出す)。版は 5 か所 (`package.json`・`package-lock.json` の 2 つ・
   Cli と Core の csproj)、CHANGELOG の Unreleased を `## 0.8.0` に。**YamlDotNet を 15.1.2 → 18.1.2** (NU1903、GHSA-r5w3-c3gf-w53h が
   2026-12-02 に出て、警告がエラーなので build が止まっていた。API はそのまま通った)。dotnet test 404・npm test 65 が通り、`cantoria voices` が
-  Qixuan と NIT SONG070 F001 を挙げ、`examples/yukiyakonko.json` を Qixuan が歌った。**次**: オーナーが push → CI (4 OS と macOS singing) が緑なら
+  Qixuan と NIT SONG070 F001 を挙げ、`examples/yukiyakonko.json` を Qixuan が歌った。`72058f8` の push 後の CI・macOS singing は緑。
+  release.yml の空打ち (run 52058419285) は Pack で赤: 18.1.2 のパッケージに LICENSE.txt が無い (ライセンスは式 MIT だけ) → 本文を
+  `tools/licenses/YamlDotNet-LICENSE.txt` に置いて写す (「Pack: YamlDotNet's license text…」の commit。win-x64 の VSIX をローカルで作り、licenses に入るのを見た)。
+  **次**: オーナーが push → 空打ちをもう一度 (入力なし) → 緑なら
   タグ `v0.8.0` → Marketplace に 4 ターゲット。そのあと Lily# が `CANTORIA_MIN_VERSION` を 0.8.0 に上げて 0.21.0 を出す。
 
 - **NEUTRINO をエンジンから外した** (2026-12-16、オーナーの決定)。経緯: Cantoria が呼ぶ Tau v3.2.x は 2026-11 で配布終了、規約は 2026-12-11 に改定
